@@ -17,6 +17,14 @@ This uses the evaluator's deterministic `tests/fake_agent.py` backend and no liv
 
 This validates the portable evaluation pipeline, not the quality of a real model or the correctness of a native CLI adapter.
 
+`tools/validate.py` also runs adversarial backend-contract tests
+(`components/skills/style-evaluator/tests/`): non-zero exits, timeouts,
+malformed JSON/UTF-8, missing response fields, invalid usage payloads, lost
+multi-turn sessions, body truncation, and deterministic grading/comparison/
+report output. `run_eval.py --strict` and `grade.py --strict` fail a run when a
+backend or judge error is recorded instead of leaving partial scores looking
+successful.
+
 ## Live evaluation
 
 A live run additionally requires agent and judge backend commands implementing `components/skills/style-evaluator/references/schemas.md`. Follow `components/skills/style-evaluator/SKILL.md`. Use one run for adapter debugging and at least three runs per prompt for behavioral comparisons. Report live results separately from the offline smoke test.

@@ -91,13 +91,13 @@ def run_multi_turn(
             returned_session_id = result["session_id"]
             if returned_session_id:
                 session_id = returned_session_id
-            if i < len(turns) - 1 and not session_id:
-                errors.append(f"turn {i + 1}: backend supplied no session ID for continuation")
-                break
             response_text = result["response"]
             total_tokens_in += result["tokens_in"] or 0
             total_tokens_out += result["tokens_out"] or 0
             full_response += f"\n\n--- TURN {i + 1} ---\n{response_text}"
+            if i < len(turns) - 1 and not session_id:
+                errors.append(f"turn {i + 1}: backend supplied no session ID for continuation")
+                break
         except AgentBackendError as exc:
             total_duration += time.time() - start
             errors.append(f"turn {i + 1}: {exc}")
@@ -222,6 +222,11 @@ def main() -> None:
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--parallel", type=int, default=4)
     p.add_argument("--output-dir", type=Path, default=Path("results"))
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero when any backend execution recorded an error",
+    )
     args = p.parse_args()
     if args.runs < 1 or args.parallel < 1:
         p.error("--runs and --parallel must be at least 1")
@@ -287,6 +292,14 @@ def main() -> None:
 
     write_progress(now_iso())
     print(f"\nWrote {out_path}", flush=True)
+    if args.strict:
+        failed = [o for o in outputs if o.get("errors")]
+        if failed:
+            print(
+                f"Backend errors in {len(failed)} execution(s); failing because --strict was set.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
 
 if __name__ == "__main__":

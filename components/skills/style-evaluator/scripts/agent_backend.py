@@ -81,6 +81,8 @@ def call_agent(
         )
     except subprocess.TimeoutExpired as exc:
         raise AgentBackendError(f"backend timeout after {timeout}s") from exc
+    except UnicodeDecodeError as exc:
+        raise AgentBackendError("backend returned non-UTF-8 output") from exc
     except OSError as exc:
         raise AgentBackendError(f"could not execute backend: {exc}") from exc
 
@@ -100,10 +102,22 @@ def call_agent(
     response = payload.get("response", payload.get("result"))
     if not isinstance(response, str):
         raise AgentBackendError("backend response is missing string field 'response'")
-    usage = payload.get("usage") or {}
+    usage = payload.get("usage")
+    if usage is None:
+        usage = {}
+    if not isinstance(usage, dict):
+        raise AgentBackendError("backend response field 'usage' must be an object")
+    tokens = {}
+    for key in ("input_tokens", "output_tokens"):
+        value = usage.get(key)
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool)):
+            raise AgentBackendError(
+                f"backend response usage.{key} must be an integer when present"
+            )
+        tokens[key] = value
     return {
         "response": response,
         "session_id": payload.get("session_id"),
-        "tokens_in": usage.get("input_tokens"),
-        "tokens_out": usage.get("output_tokens"),
+        "tokens_in": tokens["input_tokens"],
+        "tokens_out": tokens["output_tokens"],
     }

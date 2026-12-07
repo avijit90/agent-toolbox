@@ -121,6 +121,11 @@ def main() -> None:
     p.add_argument("--judge-command", default=os.environ.get("AGENT_EVAL_JUDGE_COMMAND"), help="Executable JSON judge adapter")
     p.add_argument("--judge-model", default=None)
     p.add_argument("--parallel", type=int, default=4)
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero when any judge call recorded an error",
+    )
     args = p.parse_args()
 
     run = json.loads((args.run_dir / "run.json").read_text(encoding="utf-8"))
@@ -164,6 +169,14 @@ def main() -> None:
 
     write_progress()
     print(f"Wrote {out_path}", flush=True)
+    if args.strict:
+        failed = [j for j in judgments if "_error" in j]
+        if failed:
+            print(
+                f"Judge errors in {len(failed)} judgment(s); failing because --strict was set.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
 
 if __name__ == "__main__":
