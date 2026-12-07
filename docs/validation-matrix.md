@@ -44,8 +44,9 @@ variables.
 | `lgtm-property` | unit | 400 seeded cases, malformed payloads, glob edges, precedence, logging | Not a formal proof of the matcher |
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
+| `skill-creator-backend` | contract | Skill-creator backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
-| `mutation` | mutation | 14 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
+| `mutation` | mutation | 17 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
 ## Artifact contracts
 
@@ -82,6 +83,7 @@ model follows the prose.
 | Native hook envelope translation and blocking | Source has no adapter | Distribution adapter + host contract test |
 | Style activation/resume in a real harness | Source has no adapter | Distribution adapter + pinned-harness smoke |
 | Live model style quality | Probabilistic, not deterministic | Repeated-run evaluation with a calibrated judge |
+| Live skill-trigger probes and description optimization | Needs an adapter that registers a skill and detects invocation | Distribution adapter implementing `skill-creator`'s backend contract |
 | Remote-session spawn/list/resume/kill | No runtime implementation | Distribution adapter + disposable-session integration runner |
 | Install/discovery in a fresh host config | No installer in this repo | Distribution repository |
 | Telegram/process assertions against arbitrary sessions | Unsafe and host-specific | Pinned disposable sessions only |
@@ -113,7 +115,9 @@ coverage gap and fails the mutation suite. Current mutants cover:
 - preview writing before acceptance and a removed overwrite guard;
 - deny becoming allow, unknown rules becoming allowed, malformed input
   becoming allow;
-- a swallowed backend non-zero exit and a dropped style payload.
+- a swallowed backend non-zero exit and a dropped style payload;
+- a swallowed skill-creator backend exit, a failed trigger probe scored as a
+  miss, and an adapted component that loses its upstream license.
 
 ## CI
 

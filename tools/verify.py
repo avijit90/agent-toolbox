@@ -31,6 +31,13 @@ EXPECTED_PLUGINS = {
     "telegram-tower",
     "lgtm",
     "principal-engineer-eval",
+    "authoring-kit",
+}
+# Components adapted from third-party sources must keep the upstream license
+# and a provenance record naming the source commit and the changes made.
+ADAPTED_COMPONENTS = {
+    "components/skills/skill-creator",
+    "components/skills/plugin-creator",
 }
 
 passes = 0
@@ -117,7 +124,7 @@ def main() -> None:
         for directory in dirs:
             check(f"{kind}/{directory.name} has {marker}", (directory / marker).is_file())
 
-    check("all four legacy plugins have source definitions", set(discovered.get("plugins", [])) != set() and {p.name for p in discovered["plugins"]} == EXPECTED_PLUGINS)
+    check("every expected plugin has a source definition", set(discovered.get("plugins", [])) != set() and {p.name for p in discovered["plugins"]} == EXPECTED_PLUGINS)
 
     plugin_components: dict[str, list[str]] = {}
     for plugin_dir in discovered.get("plugins", []):
@@ -167,6 +174,28 @@ def main() -> None:
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
+    check("authoring-kit composes skill-creator and plugin-creator", set(plugin_components.get("authoring-kit", [])) == {"components/skills/skill-creator", "components/skills/plugin-creator"})
+
+    for rel in sorted(ADAPTED_COMPONENTS):
+        adapted = ROOT / rel
+        license_text = (adapted / "LICENSE.txt").read_text(encoding="utf-8") if (adapted / "LICENSE.txt").is_file() else ""
+        check(f"{rel} keeps the upstream Apache-2.0 license", "Apache License" in license_text and "Version 2.0" in license_text)
+        notice = (adapted / "NOTICE.md").read_text(encoding="utf-8") if (adapted / "NOTICE.md").is_file() else ""
+        check(f"{rel} records provenance (source, commit, changes)", "**Source:**" in notice and re.search(r"\*\*Commit:\*\* `[0-9a-f]{40}`", notice) is not None and "What was changed" in notice)
+
+    for skill_dir in discovered.get("skills", []):
+        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        missing = sorted(
+            ref for ref in set(re.findall(r"`((?:references|scripts|agents|assets|eval-viewer)/[A-Za-z0-9_./-]+)`", text))
+            if not (skill_dir / ref).exists()
+        )
+        check(f"skill {skill_dir.name} references resolve inside the component", not missing, ", ".join(missing))
+
+    creator = COMPONENTS / "skills" / "skill-creator"
+    for script in ("agent_backend.py", "run_eval.py", "improve_description.py", "run_loop.py", "aggregate_benchmark.py", "quick_validate.py"):
+        check(f"skill-creator bundles {script}", (creator / "scripts" / script).is_file())
+    check("skill-creator documents its backend contract", (creator / "references" / "backend-contract.md").is_file())
+    check("skill-creator ships an offline fake backend", (creator / "tests" / "fake_backend.py").is_file())
 
     hook = COMPONENTS / "hooks" / "lgtm"
     hook_data = parse_simple_yaml(hook / "hook.yaml")
