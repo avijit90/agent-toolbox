@@ -213,7 +213,7 @@ async function readStdin() {
   });
 }
 
-(async function main() {
+async function main() {
   let payload;
   try {
     payload = JSON.parse(await readStdin());
@@ -242,4 +242,12 @@ async function readStdin() {
   } catch (e) {
     emit('defer', `lgtm: evaluator error: ${e.message}; deferring to the host permission engine`);
   }
-})();
+}
+
+if (require.main === module) {
+  main().catch((e) => {
+    emit('defer', `lgtm: evaluator error: ${e.message}; deferring to the host permission engine`);
+  });
+}
+
+module.exports = { fnmatch, pathMatches, parseRule, matchRule, evaluate };
