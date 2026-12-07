@@ -198,7 +198,10 @@ def main() -> None:
         check(f"skill {skill_dir.name} references resolve inside the component", not missing, ", ".join(missing))
 
     init_docs = COMPONENTS / "skills" / "init-repo-docs"
-    check("repo-docs composes init-repo-docs and reevaluate-docs", {"components/skills/init-repo-docs", "components/skills/reevaluate-docs"} <= set(plugin_components.get("repo-docs", [])))
+    check("repo-docs composes init-repo-docs, reevaluate-docs and setup-repo-knowledge", {"components/skills/init-repo-docs", "components/skills/reevaluate-docs", "components/skills/setup-repo-knowledge"} == set(plugin_components.get("repo-docs", [])))
+    knowledge = COMPONENTS / "skills" / "setup-repo-knowledge"
+    check("setup-repo-knowledge bundles check_knowledge.py", (knowledge / "scripts" / "check_knowledge.py").is_file())
+    check("setup-repo-knowledge bundles its ADR template", (knowledge / "assets" / "adr-template.md").is_file())
     for left, right in SHARED_COPIES:
         same = (ROOT / left).is_file() and (ROOT / right).is_file() and (ROOT / left).read_bytes() == (ROOT / right).read_bytes()
         check(f"shared copy stays identical: {Path(right).name}", same, f"{left} vs {right}")
