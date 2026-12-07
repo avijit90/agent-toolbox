@@ -7,6 +7,7 @@ loop against the deterministic fake adapter. No live model is called.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shlex
@@ -213,6 +214,10 @@ class AdaptationInvariantTests(unittest.TestCase):
     # The catalog-static suite's native-token scan covers harness-specific
     # calls in scripts/; this class covers what that scan cannot.
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("yaml"),
+        "scripts/quick_validate.py is unchanged upstream code that requires PyYAML",
+    )
     def test_quick_validate_accepts_this_skill(self):
         from scripts.quick_validate import validate_skill
         ok, message = validate_skill(SKILL)
