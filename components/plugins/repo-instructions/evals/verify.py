@@ -8,8 +8,7 @@ Verifies, from the repository itself (no live agent sessions required):
   3. The drafter skill is self-contained (bundled references exist and are named).
   4. The auditor agent is self-contained (bundled rubric + conventions exist and are named).
   5. The AGENTS.md template and the rubric agree with the documented artifact shape.
-  6. The reused evaluation fixtures contain what the draft and audit workflows need.
-  7. The legacy Claude marketplace still points to valid packages.
+  6. The evaluation fixtures contain what the draft and audit workflows need.
 
 Live agent runs (drafting/auditing a fixture in a real session) are NOT covered
 here; see evals/README.md for the manual procedure.
@@ -28,19 +27,18 @@ REPO_ROOT = None  # resolved below
 def find_repo_root(start: Path) -> Path:
     cur = start
     for _ in range(10):
-        if (cur / ".claude-plugin" / "marketplace.json").is_file():
+        if (cur / "components").is_dir() and (cur / "README.md").is_file():
             return cur
         if cur.parent == cur:
             break
         cur = cur.parent
-    raise SystemExit("verify.py: could not locate repo root (.claude-plugin/marketplace.json not found)")
+    raise SystemExit("verify.py: could not locate repo root (components/ and README.md not found)")
 
 
 REPO_ROOT = find_repo_root(Path(__file__).resolve().parent)
 PLUGIN_DIR = REPO_ROOT / "components" / "plugins" / "repo-instructions"
 SKILL_DIR = REPO_ROOT / "components" / "skills" / "draft-repo-instructions"
 AUDITOR_DIR = REPO_ROOT / "components" / "agents" / "repo-instructions-auditor"
-MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 failures: list[str] = []
 passes: list[str] = []
@@ -68,9 +66,9 @@ def parse_plugin_yaml(path: Path) -> dict | None:
         if not line.strip():
             continue
         if re.match(r"^\S", line):
-            in_components = False
             key, _, val = line.partition(":")
             data[key.strip()] = val.strip().strip("'\"")
+            in_components = key.strip() == "components"
         elif line.startswith("  - ") and in_components:
             list_items.append(line[4:].strip().strip("'\""))
         elif line.startswith("  ") and not in_components:
@@ -209,19 +207,6 @@ def main() -> None:
         "audit fixture section headers cover the 7-section contract (incl. one missing for replacement walk)",
         "## Currency" not in audit_doc and "## Architecture" in audit_doc,
     )
-
-    # ------------------------------------------------------------------ 6. legacy marketplace stays valid
-    check("marketplace catalog exists", MARKETPLACE.is_file())
-    if MARKETPLACE.is_file():
-        catalog = json.loads(MARKETPLACE.read_text())
-        entries = catalog.get("plugins", [])
-        check("marketplace lists plugins", len(entries) >= 1, f"{len(entries)} entries")
-        for entry in entries:
-            src = REPO_ROOT / entry.get("source", "")
-            check(f"marketplace source resolves: {entry.get('name')}", src.is_dir())
-            check(f"marketplace package manifest valid: {entry.get('name')}", (src / ".claude-plugin" / "plugin.json").is_file())
-        legacy_org = REPO_ROOT / "plugins" / "org-repo-manifest"
-        check("legacy org-repo-manifest still present (components stay available during migration)", legacy_org.is_dir() and (legacy_org / ".claude-plugin" / "plugin.json").is_file())
 
     # ------------------------------------------------------------------ report
     print()

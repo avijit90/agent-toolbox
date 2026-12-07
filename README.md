@@ -1,91 +1,147 @@
 # Agent Toolbox
 
-Source repository for reusable coding-agent components. Components describe behavior for any coding agent — the source assumes no particular coding CLI. Consumers select one component or a named plugin that groups several components.
+Source repository for reusable coding-agent components. Consumers can select an individual component or a named plugin that groups several components. The authoring source does not assume one coding CLI.
+
+A future distribution repository owns adapters, native manifests, registries, and installation. This repository owns behavior, dependencies, references, scripts, and evaluation assets.
+
+## Component model
+
+The full component taxonomy is documented in [`docs/component-model.md`](./docs/component-model.md). It supports:
+
+- **Rules** — persistent instructions and conventions
+- **Skills** — reusable procedures
+- **Agents** — specialist roles
+- **Commands** — explicit entry points into skills or workflows
+- **Hooks** — event-driven behavior and portable decision logic
+- **MCP** — shared tools and server implementations
+- **Workflows** — multi-step or multi-session orchestration
+- **Output styles** — response-behavior instructions
+- **Policies** — intended permission behavior
+- **Plugins** — compositions of other components
+
+Only types with actual content appear in the tree. Scripts, templates, references, and fixtures stay with the component that needs them. Commands declare their skill/workflow dependencies with repository-relative paths.
 
 ## Source catalog
 
-Everything under `components/` is the authoring layout: self-contained, install-independent, referenced by repository-relative paths.
-
-```
+```text
 components/
 ├── skills/
-│   └── draft-repo-instructions/    # drafting skill
-│       ├── SKILL.md
-│       └── references/             # template, conventions, section guides, heuristics, exemplar
+│   ├── draft-repo-instructions/
+│   └── style-evaluator/
 ├── agents/
-│   └── repo-instructions-auditor/  # read-only auditor
-│       ├── agent.md
-│       └── references/             # rubric, canonical conventions
+│   ├── repo-instructions-auditor/
+│   └── style-grader/
+├── workflows/
+│   └── remote-session-dispatch/
+├── commands/
+│   ├── spawn-rc/
+│   ├── list-sessions/
+│   ├── resume-rc/
+│   ├── list-rc/
+│   ├── kill-rc/
+│   ├── test-lgtm/
+│   └── eval-style/
+├── hooks/
+│   └── lgtm/
+├── output-styles/
+│   ├── radical-candor-v1/
+│   └── radical-candor-v2/
 └── plugins/
-    └── repo-instructions/          # plugin definition (composition, no copies)
-        ├── plugin.yaml
-        └── evals/
+    ├── repo-instructions/
+    ├── telegram-tower/
+    ├── lgtm/
+    └── principal-engineer-eval/
 ```
-
-Component types in the catalog so far: **skills**, **agents**, **plugins**. Rules, hooks, and MCP servers join the catalog when there is content to put in them.
 
 ### Skills
 
 | Component | Purpose |
 |---|---|
-| [`draft-repo-instructions`](./components/skills/draft-repo-instructions) | Produces repository guidance in `AGENTS.md` for coding agents: detects the build stack, auto-fills Commands, then interactively prompts for Purpose, Features, Architecture, Gotchas, and Conventions selection. Previews before writing; bundled template, canonical conventions, section guides, and heuristics. |
+| [`draft-repo-instructions`](./components/skills/draft-repo-instructions) | Produces repository guidance in `AGENTS.md`: stack detection, Commands extraction, interactive prose prompts, conventions selection, and preview before writing. |
+| [`style-evaluator`](./components/skills/style-evaluator) | Evaluates output styles against baselines across six behavioral categories. Includes 28 prompts, code fixtures, deterministic and judge grading, comparison, HTML reporting, and a harness-neutral backend contract. |
 
 ### Agents
 
 | Component | Purpose |
 |---|---|
-| [`repo-instructions-auditor`](./components/agents/repo-instructions-auditor) | Read-only auditor for `AGENTS.md`. Scores against a 7-criterion rubric (A–F per criterion), returns findings **with evidence**, and proposes full-section replacements. Carries its own rubric and canonical-conventions reference, so it works when selected on its own. |
+| [`repo-instructions-auditor`](./components/agents/repo-instructions-auditor) | Read-only `AGENTS.md` auditor with per-criterion grades, evidence-backed findings, and full-section replacements. |
+| [`style-grader`](./components/agents/style-grader) | Strict calibrated judge for premise checking, position holding, uncertainty, and code-review quality. Returns one JSON judgment per call. |
+
+### Workflows
+
+| Component | Purpose |
+|---|---|
+| [`remote-session-dispatch`](./components/workflows/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
+
+### Hooks
+
+| Component | Purpose |
+|---|---|
+| [`lgtm`](./components/hooks/lgtm) | Portable before-tool-call decision engine: allow unmatched calls, deny clear rule matches, and safely defer ambiguity. Bundles its normalized JSON contract and self-tests. |
+
+### Output styles
+
+| Component | Purpose |
+|---|---|
+| [`radical-candor-v1`](./components/output-styles/radical-candor-v1) | Terse, rule-driven truth-first communication. |
+| [`radical-candor-v2`](./components/output-styles/radical-candor-v2) | Structured principal-engineer pairing voice with premise checks, evidence discipline, and calibrated critique. |
+
+### Commands
+
+Commands are thin, independently addressable entry points. Their `command.md` frontmatter declares the skill or workflow they invoke.
+
+| Command | Invokes |
+|---|---|
+| [`spawn-rc`](./components/commands/spawn-rc) | `remote-session-dispatch` — spawn |
+| [`list-sessions`](./components/commands/list-sessions) | `remote-session-dispatch` — list saved |
+| [`resume-rc`](./components/commands/resume-rc) | `remote-session-dispatch` — resume |
+| [`list-rc`](./components/commands/list-rc) | `remote-session-dispatch` — list running |
+| [`kill-rc`](./components/commands/kill-rc) | `remote-session-dispatch` — stop safely |
+| [`test-lgtm`](./components/commands/test-lgtm) | `lgtm` — run decision-engine tests |
+| [`eval-style`](./components/commands/eval-style) | `style-evaluator` — evaluate a supplied style |
 
 ### Plugins
 
-| Plugin | Description | Components (repo-relative) |
-|---|---|---|
-| [`repo-instructions`](./components/plugins/repo-instructions) | Draft and audit repository guidance for coding agents. | [`components/skills/draft-repo-instructions`](./components/skills/draft-repo-instructions), [`components/agents/repo-instructions-auditor`](./components/agents/repo-instructions-auditor) |
+A `plugin.yaml` references component directories and contains no copies of their content.
 
-A plugin is a composition of independently addressable components. The `plugin.yaml` definition is a Toolbox source file: it references component directories and contains no copies of their content. Distribution tooling — not this repository — will produce the manifests each target harness expects. Eval fixtures for the plugin's workflows live with the plugin (`evals/`), including a static verifier:
+| Plugin | Components |
+|---|---|
+| [`repo-instructions`](./components/plugins/repo-instructions) | Drafting skill + auditor |
+| [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session workflow + five command entry points |
+| [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
+| [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 
-```
+## Verification
+
+Static catalog checks:
+
+```bash
+python3 tools/verify.py
 python3 components/plugins/repo-instructions/evals/verify.py
 ```
 
-Static checks cover the plugin references, component self-containment, fixture completeness, and legacy-marketplace validity. Live agent runs of the drafting/audit workflows are separate, manual, and documented in [`components/plugins/repo-instructions/evals/README.md`](./components/plugins/repo-instructions/evals/README.md).
+Local behavioral checks with no live agent:
 
-## Legacy Claude marketplace
-
-During the migration to the source catalog above, this repo also remains the `avi-claude-forge` Claude Code marketplace. Existing entries and the directories they reference stay valid.
-
-| Plugin | Purpose |
-|---|---|
-| [`org-repo-manifest`](./plugins/org-repo-manifest) | Draft and audit CLAUDE.md files against an org rubric. The `repo-instructions` source components are the portable migration of this workflow. |
-| [`telegram-tower`](./plugins/telegram-tower) | Spawn, list, resume, and kill Claude Code sessions with Remote Control enabled. Telegram-driven dispatcher pattern. |
-| [`lgtm`](./plugins/lgtm) | PreToolUse hook that stamps "LGTM" on tool calls unless they match deny rules; bundled self-test and decision log. |
-| [`principal-engineer-eval`](./plugins/principal-engineer-eval) | Radical-candor output styles plus a quantitative evaluation harness for style behavior. |
-
-### Install
-
-```
-/plugin marketplace add avijit90/agent-toolbox
-/plugin install org-repo-manifest@avi-claude-forge
+```bash
+node components/hooks/lgtm/scripts/run-tests.js
+python3 components/plugins/principal-engineer-eval/evals/smoke.py
 ```
 
-After install, run `/reload-plugins` to activate.
+The first command tests 19 normalized policy cases. The second exercises the complete evaluation pipeline with a deterministic fake backend, including style delivery, multi-turn continuation, grading, comparison, and HTML reporting.
 
-### Update
-
-```
-/plugin marketplace update avi-claude-forge
-```
+These checks do **not** prove native adapter behavior or live model quality. Repo-instructions live drafting/auditing remains manual and is documented in [`components/plugins/repo-instructions/evals/README.md`](./components/plugins/repo-instructions/evals/README.md). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md).
 
 ## What is deferred
 
-- **Adapter generation and per-harness manifests** — turning `plugin.yaml` into the packages each harness consumes belongs in a future distribution repository. Microsoft APM and Rulesync are candidates for that work.
-- **Registries and installation** — no installer ships with this slice.
-- **Migration of the remaining marketplace plugins** — `telegram-tower` (needs Claude Remote Control and macOS), `lgtm` (depends on Claude's permission behavior), and `principal-engineer-eval` (Claude-specific runner) stay in place until their portable and harness-specific parts can be evaluated separately.
+- **Adapters and per-harness manifests** — a future distribution repository will translate component contracts into native packages. Microsoft APM and Rulesync are candidates.
+- **Registries and installation** — no installer ships with this source repository.
+- **Runtime compatibility claims** — each target must be tested against the capabilities it declares, especially blocking hooks, style activation, and remote-session control.
 
 ## Design history
 
-- [`docs/implementation-handoff.md`](./docs/implementation-handoff.md) — the handoff defining this source-layout slice.
-- [`docs/superpowers/`](./docs/superpowers/) — design specs and review rounds for the legacy `org-repo-manifest` plugin.
+- [`docs/component-model.md`](./docs/component-model.md) — source types, dependencies, and source/distribution boundaries.
+- [`docs/implementation-handoff.md`](./docs/implementation-handoff.md) — the original first-slice handoff.
+- [`docs/superpowers/`](./docs/superpowers/) — design specs and review rounds for the retired `org-repo-manifest` implementation. Older Claude-specific packages remain available in Git history.
 
 ## License
 

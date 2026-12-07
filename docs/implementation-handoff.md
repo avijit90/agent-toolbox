@@ -1,5 +1,7 @@
 # Agent Toolbox implementation handoff
 
+> **Status:** Completed. All four legacy plugins have since been migrated and the legacy marketplace and `plugins/` tree removed; `components/` is now the sole source layout.
+
 Agent Toolbox is the source repository for reusable coding-agent components. A consumer should be able to select one component or a named plugin that groups several components. The source should describe their behavior without assuming one coding CLI.
 
 Repository: https://github.com/avijit90/agent-toolbox
@@ -38,7 +40,7 @@ Add component types such as rules, hooks, and MCP when there is content to put i
 
 ## First implementation slice
 
-1. Use the existing [org-repo-manifest plugin](../plugins/org-repo-manifest/README.md) as the starting point. Reuse its drafting workflow, stack detection guidance, and audit rubric.
+1. Use the existing `org-repo-manifest` plugin as the starting point. Reuse its drafting workflow, stack detection guidance, and audit rubric.
 2. Create a portable drafting skill that produces repo guidance in `AGENTS.md`. Replace Claude-specific command dispatch and tool names with instructions that work in a normal agent session. Bundle the template and other resources the skill needs. Preserve the preview before writing.
 3. Create a separately usable auditor prompt. Give it its own access to the rubric and any required references. Preserve the read-only audit and include evidence in findings.
 4. Define the `repo-instructions` plugin with references to both directories. Update the root README to describe the source catalog and show how to locate each individual component and the plugin. Existing Claude marketplace entries and their referenced directories should stay available during this migration.

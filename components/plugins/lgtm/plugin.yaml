@@ -1,0 +1,5 @@
+name: lgtm
+description: Enforce deny rules while automatically allowing unmatched tool calls, with safe deferral for ambiguous policy.
+components:
+  - components/hooks/lgtm
+  - components/commands/test-lgtm

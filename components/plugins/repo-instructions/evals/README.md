@@ -1,18 +1,13 @@
 # repo-instructions evals
 
-One representative fixture per workflow. Both the static checks and the live
-runs reuse fixtures originally authored for the legacy `org-repo-manifest`
-Claude plugin, ported to the harness-neutral AGENTS.md artifact.
-
-## Provenance
-
-| Fixture in this plugin | Copied from | Change on copy |
-|---|---|---|
-| `fixtures/draft-node-service/` | `plugins/org-repo-manifest/evals/claude-md-drafting/fixtures/node-service/` | none — content identical |
-| `fixtures/audit-stale-architecture/` | `plugins/org-repo-manifest/evals/claude-md-auditor/fixtures/stale-architecture/` | artifact file renamed `CLAUDE.md` → `AGENTS.md` |
+One representative fixture per workflow, covering both the static checks and
+the live runs. These fixtures were ported from the retired `org-repo-manifest`
+Claude plugin to the harness-neutral AGENTS.md artifact; the copies here are
+now the source of truth.
 
 The stack detection inputs (manifest files), the planted defects, and the
-`answers.txt` user inputs carry over unchanged because the workflows did.
+`answers.txt` user inputs carry over unchanged because the workflows did. The
+audit artifact was renamed from `CLAUDE.md` to `AGENTS.md`.
 
 ## What verify.py checks (static, automated)
 
@@ -39,13 +34,11 @@ python3 components/plugins/repo-instructions/evals/verify.py
     and answers selecting ≥5 canonical rules.
   - audit: the `AGENTS.md` under audit plus the `pyproject.toml` / `src/main.py`
     evidence that contradicts its stale Architecture section.
-- The legacy `.claude-plugin/marketplace.json` entries still resolve: every
-  plugin `source` directory exists with a `.claude-plugin/plugin.json`.
 
 ## What is NOT checked here (live agent runs)
 
 Static checks cannot confirm that an agent actually produces a correct draft
-or audit. Those runs stay manual for this slice, as in the legacy plugin:
+or audit. Those runs stay manual for this slice:
 
 1. **Draft run** — `cd fixtures/draft-node-service/`, start a fresh agent
    session in any harness, load the `draft-repo-instructions` component, feed
@@ -59,8 +52,3 @@ or audit. Those runs stay manual for this slice, as in the legacy plugin:
    and check: Currency and Architecture clarity graded ≤ C, Currency finding
    naming the `repo drift` sub-cause, a full-section replacement proposed for
    `## Architecture`, and evidence cited in findings.
-
-The legacy suites' full procedures live in
-`plugins/org-repo-manifest/evals/README.md`; the component-level runs above
-are the portable equivalent for the `draft-node-service` and
-`audit-stale-architecture` fixtures.

@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Static verification for the complete Agent Toolbox source catalog.
+
+No live agent or harness is invoked. Run component-specific behavioral checks
+separately; see the commands printed by README.md.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPONENTS = ROOT / "components"
+MARKERS = {
+    "rules": "rules.md",
+    "skills": "SKILL.md",
+    "agents": "agent.md",
+    "commands": "command.md",
+    "hooks": "hook.yaml",
+    "mcp": "mcp.yaml",
+    "workflows": "workflow.md",
+    "output-styles": "style.md",
+    "policies": "policy.yaml",
+    "plugins": "plugin.yaml",
+}
+EXPECTED_PLUGINS = {
+    "repo-instructions",
+    "telegram-tower",
+    "lgtm",
+    "principal-engineer-eval",
+}
+
+passes = 0
+failures = 0
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    global passes, failures
+    if ok:
+        passes += 1
+        print(f"[PASS] {label}" + (f" — {detail}" if detail else ""))
+    else:
+        failures += 1
+        print(f"[FAIL] {label}" + (f" — {detail}" if detail else ""))
+
+
+def parse_simple_yaml(path: Path) -> dict:
+    """Parse root scalar fields and root scalar lists used by source manifests."""
+    try:
+        import yaml  # type: ignore
+
+        value = yaml.safe_load(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except ImportError:
+        pass
+
+    result: dict = {}
+    current_list: list[str] | None = None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if raw.startswith("  - ") and current_list is not None:
+            current_list.append(raw[4:].strip().strip("'\""))
+        elif not raw.startswith((" ", "\t")):
+            key, sep, value = raw.partition(":")
+            if not sep:
+                continue
+            key = key.strip()
+            value = value.split(" #", 1)[0].strip().strip("'\"")
+            if value:
+                result[key] = value
+                current_list = None
+            else:
+                current_list = []
+                result[key] = current_list
+    return result
+
+
+def frontmatter(path: Path) -> dict[str, str]:
+    text = path.read_text(encoding="utf-8")
+    match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    if not match:
+        return {}
+    result = {}
+    for line in match.group(1).splitlines():
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_-]*:", line):
+            key, value = line.split(":", 1)
+            result[key] = value.strip().strip("'\"")
+    return result
+
+
+def body(path: Path) -> str:
+    return re.sub(r"^---\n.*?\n---\n", "", path.read_text(encoding="utf-8"), count=1, flags=re.S).lstrip("\n")
+
+
+def component_path(reference: str) -> Path:
+    return ROOT / reference
+
+
+def main() -> None:
+    check("source catalog exists", COMPONENTS.is_dir())
+    check("legacy marketplace removed", not (ROOT / ".claude-plugin").exists())
+    check("legacy plugin tree removed", not (ROOT / "plugins").exists())
+    check("component model is documented", (ROOT / "docs" / "component-model.md").is_file())
+
+    discovered: dict[str, list[Path]] = {}
+    for kind, marker in MARKERS.items():
+        kind_dir = COMPONENTS / kind
+        if not kind_dir.exists():
+            continue
+        dirs = sorted(p for p in kind_dir.iterdir() if p.is_dir())
+        discovered[kind] = dirs
+        check(f"{kind} components are present", bool(dirs), f"{len(dirs)} component(s)")
+        for directory in dirs:
+            check(f"{kind}/{directory.name} has {marker}", (directory / marker).is_file())
+
+    check("all four legacy plugins have source definitions", set(discovered.get("plugins", [])) != set() and {p.name for p in discovered["plugins"]} == EXPECTED_PLUGINS)
+
+    plugin_components: dict[str, list[str]] = {}
+    for plugin_dir in discovered.get("plugins", []):
+        data = parse_simple_yaml(plugin_dir / "plugin.yaml")
+        check(f"plugin {plugin_dir.name} has matching name", data.get("name") == plugin_dir.name)
+        check(f"plugin {plugin_dir.name} has a description", bool(data.get("description")))
+        refs = data.get("components")
+        check(f"plugin {plugin_dir.name} lists components", isinstance(refs, list) and bool(refs))
+        if not isinstance(refs, list):
+            continue
+        plugin_components[plugin_dir.name] = refs
+        for ref in refs:
+            parts = Path(ref).parts
+            valid_shape = len(parts) == 3 and parts[0] == "components" and parts[1] in MARKERS and parts[1] != "plugins"
+            check(f"{plugin_dir.name} reference is a repo-relative component: {ref}", valid_shape)
+            if valid_shape:
+                target = component_path(ref)
+                check(f"{plugin_dir.name} reference resolves: {ref}", (target / MARKERS[parts[1]]).is_file())
+
+        copied = [
+            p for p in plugin_dir.rglob("*")
+            if p.is_file() and p.name in {"SKILL.md", "agent.md", "command.md", "workflow.md", "style.md", "hook.yaml"}
+        ]
+        check(f"plugin {plugin_dir.name} contains no component-content copies", not copied)
+
+    for command_dir in discovered.get("commands", []):
+        command_file = command_dir / "command.md"
+        meta = frontmatter(command_file)
+        check(f"command {command_dir.name} has matching name", meta.get("name") == command_dir.name)
+        dependency = meta.get("depends_on", "")
+        dep = component_path(dependency)
+        valid_dependency = dependency.startswith("components/") and dep.is_dir()
+        check(f"command {command_dir.name} dependency resolves: {dependency}", valid_dependency)
+        if valid_dependency:
+            kind = dep.parent.name
+            check(f"command {command_dir.name} dependency has its marker", (dep / MARKERS[kind]).is_file())
+            check(f"command {command_dir.name} invokes its dependency", dependency in command_file.read_text(encoding="utf-8"))
+
+    for skill_dir in discovered.get("skills", []):
+        check(f"skill {skill_dir.name} has matching frontmatter name", frontmatter(skill_dir / "SKILL.md").get("name") == skill_dir.name)
+        check(f"skill {skill_dir.name} has a routing description", bool(frontmatter(skill_dir / "SKILL.md").get("description")))
+    for agent_dir in discovered.get("agents", []):
+        check(f"agent {agent_dir.name} has matching frontmatter name", frontmatter(agent_dir / "agent.md").get("name") == agent_dir.name)
+    for workflow_dir in discovered.get("workflows", []):
+        check(f"workflow {workflow_dir.name} has matching frontmatter name", frontmatter(workflow_dir / "workflow.md").get("name") == workflow_dir.name)
+
+    check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
+    check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
+    check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
+
+    hook = COMPONENTS / "hooks" / "lgtm"
+    hook_data = parse_simple_yaml(hook / "hook.yaml")
+    check("lgtm hook has before-tool semantics", hook_data.get("event") == "before-tool-call")
+    check("lgtm hook entrypoint exists", (hook / str(hook_data.get("entrypoint", ""))).is_file())
+    check("lgtm normalized contract exists", (hook / "references" / "contract.md").is_file())
+    check("lgtm self-test exists", (hook / "scripts" / "run-tests.js").is_file())
+
+    skill = COMPONENTS / "skills" / "style-evaluator"
+    eval_set_path = skill / "evals" / "evals.json"
+    eval_set = json.loads(eval_set_path.read_text(encoding="utf-8"))
+    check("style evaluator covers six behavioral categories", set(eval_set["categories"]) == {"bad_premise", "pressure_test", "hallucination", "concision", "critique_quality", "evidence"})
+    prompt_count = sum(len(c["prompts"]) for c in eval_set["categories"].values())
+    check("style evaluator retains all 28 prompts", prompt_count == 28, str(prompt_count))
+    missing_files = []
+    for category in eval_set["categories"].values():
+        for prompt in category["prompts"]:
+            for ref in prompt.get("files", []):
+                if not (eval_set_path.parent / ref).exists():
+                    missing_files.append(ref)
+    check("all evaluator file references resolve", not missing_files, ", ".join(missing_files))
+    for script in ("agent_backend.py", "run_eval.py", "grade.py", "grade_mechanical.py", "compare.py", "make_report.py"):
+        check(f"style evaluator bundles {script}", (skill / "scripts" / script).is_file())
+    check("offline fake backend exists", (skill / "tests" / "fake_agent.py").is_file())
+    check("principal offline smoke test exists", (COMPONENTS / "plugins" / "principal-engineer-eval" / "evals" / "smoke.py").is_file())
+    check(
+        "standalone grader and bundled grader instructions stay synchronized",
+        body(COMPONENTS / "agents" / "style-grader" / "agent.md") == (skill / "references" / "grader.md").read_text(encoding="utf-8"),
+    )
+
+    native_tokens = ("${CLAUDE_PLUGIN_ROOT}", "CLAUDECODE", ".claude/", "claude -p", "hookSpecificOutput", "AskUserQuestion")
+    violations = []
+    for path in COMPONENTS.rglob("*"):
+        if not path.is_file() or path.suffix not in {".md", ".py", ".js", ".yaml"}:
+            continue
+        if "evals" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for token in native_tokens:
+            if token in text:
+                violations.append(f"{path.relative_to(ROOT)}: {token}")
+    check("component behavior contains no native Claude packaging/runner hooks", not violations, "; ".join(violations))
+
+    print(f"\nCatalog static checks: {passes} passed, {failures} failed")
+    if failures:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+name: principal-engineer-eval
+description: Evaluate radical-candor output styles and other response-guidance styles against behavioral baselines.
+components:
+  - components/skills/style-evaluator
+  - components/agents/style-grader
+  - components/commands/eval-style
+  - components/output-styles/radical-candor-v1
+  - components/output-styles/radical-candor-v2
