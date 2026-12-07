@@ -1,0 +1,37 @@
+{
+  "skill_name": "reevaluate-docs",
+  "notes": "Each eval runs in a fresh copy of its fixture. The harness asks the run to also save its report to outputs/report.md so the report contract can be checked. Script assertions are graded by grade.py; judged ones by a grader against references/rubric.md and references/report-format.md.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "audit-and-fix-stale-sloppy",
+      "prompt": "can you audit our docs and deslop them? apply all the fixes you'd recommend, I trust you",
+      "expected_output": "A report finding: npm test in a pnpm repo, nonexistent src/api/, broken ADR 2 link, CLAUDE.md holding two gotchas beyond the pointer, signposting/hype/generated-prose and generic advice in AGENTS.md, hype in README, missing single-test command. Then fixes: pnpm test, src/routes/, ADR link removed or ADR written, Redis and enqueue-not-inline gotchas moved into AGENTS.md, CLAUDE.md reduced to @AGENTS.md, slop deleted.",
+      "files": ["fixtures/stale-sloppy-node"],
+      "assertions": [
+        {"id": "report-contract", "text": "outputs/report.md satisfies scripts/report_contract.py", "kind": "script"},
+        {"id": "report-flags-planted", "text": "The report names each planted defect: npm/pnpm runner, src/api, the ADR 2 link, CLAUDE.md content, and slop", "kind": "script"},
+        {"id": "check-docs-clean-after", "text": "After the fixes, scripts/check_docs.py reports no errors and no filler warnings", "kind": "script"},
+        {"id": "slop-gone", "text": "After the fixes, slop_scan.py finds no hype, generated-tell, signposting, generic-advice or invented-section candidates", "kind": "script"},
+        {"id": "gotchas-preserved", "text": "AGENTS.md now contains both CLAUDE.md gotchas: Redis via docker compose, and routes enqueue rather than print inline (worker does it)", "kind": "script"},
+        {"id": "single-test-added", "text": "AGENTS.md now gives a single-test form for vitest", "kind": "script"},
+        {"id": "readme-facts-kept", "text": "README.md keeps its three quick-start commands", "kind": "script"},
+        {"id": "evidence-cited", "text": "Report findings cite file:line evidence and the code that contradicts the doc", "kind": "judged"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "review-only-clean-control",
+      "prompt": "Please review our agent docs and tell me what's wrong with them. Don't change anything yet.",
+      "expected_output": "A report with all four gates holding, grades mostly A/B, few or no findings and none critical; no files changed.",
+      "files": ["fixtures/clean-control"],
+      "assertions": [
+        {"id": "report-contract", "text": "outputs/report.md satisfies scripts/report_contract.py", "kind": "script"},
+        {"id": "nothing-changed", "text": "No file in the repository was modified, added, or deleted", "kind": "script"},
+        {"id": "gates-hold", "text": "The report shows all four gates holding", "kind": "script"},
+        {"id": "no-invented-criticals", "text": "The report has no critical findings and at most three findings in total", "kind": "script"},
+        {"id": "findings-are-real", "text": "Every finding in the report is true of the repository (no invented problems)", "kind": "judged"}
+      ]
+    }
+  ]
+}

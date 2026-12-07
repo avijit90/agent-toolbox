@@ -27,7 +27,6 @@ MARKERS = {
     "plugins": "plugin.yaml",
 }
 EXPECTED_PLUGINS = {
-    "repo-instructions",
     "telegram-tower",
     "lgtm",
     "principal-engineer-eval",
@@ -39,7 +38,13 @@ EXPECTED_PLUGINS = {
 ADAPTED_COMPONENTS = {
     "components/skills/skill-creator",
     "components/skills/plugin-creator",
+    "components/skills/reevaluate-docs",
 }
+# Files that two components each bundle (to stay standalone) and must keep identical.
+SHARED_COPIES = [
+    ("components/skills/init-repo-docs/references/rubric.md", "components/skills/reevaluate-docs/references/rubric.md"),
+    ("components/skills/init-repo-docs/scripts/check_docs.py", "components/skills/reevaluate-docs/scripts/check_docs.py"),
+]
 
 passes = 0
 failures = 0
@@ -193,7 +198,13 @@ def main() -> None:
         check(f"skill {skill_dir.name} references resolve inside the component", not missing, ", ".join(missing))
 
     init_docs = COMPONENTS / "skills" / "init-repo-docs"
-    check("repo-docs composes init-repo-docs", "components/skills/init-repo-docs" in plugin_components.get("repo-docs", []))
+    check("repo-docs composes init-repo-docs and reevaluate-docs", {"components/skills/init-repo-docs", "components/skills/reevaluate-docs"} <= set(plugin_components.get("repo-docs", [])))
+    for left, right in SHARED_COPIES:
+        same = (ROOT / left).is_file() and (ROOT / right).is_file() and (ROOT / left).read_bytes() == (ROOT / right).read_bytes()
+        check(f"shared copy stays identical: {Path(right).name}", same, f"{left} vs {right}")
+    reevaluate = COMPONENTS / "skills" / "reevaluate-docs"
+    for script in ("check_docs.py", "slop_scan.py", "report_contract.py"):
+        check(f"reevaluate-docs bundles {script}", (reevaluate / "scripts" / script).is_file())
     check("init-repo-docs bundles its deterministic checker", (init_docs / "scripts" / "check_docs.py").is_file())
     check("init-repo-docs bundles its rubric", (init_docs / "references" / "rubric.md").is_file())
     init_evals = json.loads((init_docs / "evals" / "evals.json").read_text(encoding="utf-8"))
@@ -241,12 +252,6 @@ def main() -> None:
         "components/hooks/lgtm/scripts/fuzz-tests.js",
         "components/skills/style-evaluator/tests/test_backend.py",
         "components/skills/style-evaluator/tests/test_pipeline.py",
-        "components/plugins/repo-instructions/evals/artifact_contract.py",
-        "components/plugins/repo-instructions/evals/workflow_harness.py",
-        "components/plugins/repo-instructions/evals/test_artifact_contract.py",
-        "components/plugins/repo-instructions/evals/test_workflow_contract.py",
-        "components/plugins/repo-instructions/evals/fixtures/expected/draft-node-service.AGENTS.md",
-        "components/plugins/repo-instructions/evals/fixtures/expected/audit-stale-architecture.report.md",
         "components/plugins/telegram-tower/evals/spec_check.py",
     ]
     for rel in validation_assets:

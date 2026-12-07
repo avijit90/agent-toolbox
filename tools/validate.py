@@ -89,11 +89,11 @@ class SuiteSelectionError(ValueError):
 
 def load_suites() -> list[Suite]:
     """The complete offline suite registry."""
-    evals = ROOT / "components" / "plugins" / "repo-instructions" / "evals"
     lgtm = ROOT / "components" / "hooks" / "lgtm"
     style = ROOT / "components" / "skills" / "style-evaluator"
     creator = ROOT / "components" / "skills" / "skill-creator"
     init_docs = ROOT / "components" / "skills" / "init-repo-docs"
+    reevaluate = ROOT / "components" / "skills" / "reevaluate-docs"
     return [
         Suite(
             "catalog-static",
@@ -101,27 +101,6 @@ def load_suites() -> list[Suite]:
             "Catalog inventory, plugin references, component markers, native-token scan",
             (PYTHON, "tools/verify.py"),
             ROOT,
-        ),
-        Suite(
-            "repo-instructions-static",
-            "static",
-            "repo-instructions plugin, component self-containment, fixture sufficiency",
-            (PYTHON, "components/plugins/repo-instructions/evals/verify.py"),
-            ROOT,
-        ),
-        Suite(
-            "repo-instructions-artifact-contract",
-            "contract",
-            "Draft/audit artifact validators and planted-defect fixtures",
-            (PYTHON, "-m", "unittest", "test_artifact_contract", "-v"),
-            evals,
-        ),
-        Suite(
-            "repo-instructions-workflow-contract",
-            "contract",
-            "Scripted draft/audit workflow guards: preview, cancel, overwrite, read-only",
-            (PYTHON, "-m", "unittest", "test_workflow_contract", "-v"),
-            evals,
         ),
         Suite(
             "telegram-spec-invariants",
@@ -173,6 +152,13 @@ def load_suites() -> list[Suite]:
             "Reference README/AGENTS.md/CLAUDE.md outputs pass every scripted eval assertion; defect matrix",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             init_docs,
+        ),
+        Suite(
+            "reevaluate-docs-contract",
+            "contract",
+            "Reference audit reports and fixed docs pass every scripted eval assertion; report-contract and slop-scan defect matrices",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            reevaluate,
         ),
         Suite(
             "runner-self-tests",
