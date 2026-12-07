@@ -1,0 +1,5 @@
+name: authoring-kit
+description: Create, evaluate, and improve skills, and plan and build harness-neutral plugins and components.
+components:
+  - components/skills/skill-creator
+  - components/skills/plugin-creator

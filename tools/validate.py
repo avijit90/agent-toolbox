@@ -92,6 +92,7 @@ def load_suites() -> list[Suite]:
     evals = ROOT / "components" / "plugins" / "repo-instructions" / "evals"
     lgtm = ROOT / "components" / "hooks" / "lgtm"
     style = ROOT / "components" / "skills" / "style-evaluator"
+    creator = ROOT / "components" / "skills" / "skill-creator"
     return [
         Suite(
             "catalog-static",
@@ -159,6 +160,13 @@ def load_suites() -> list[Suite]:
             ROOT,
         ),
         Suite(
+            "skill-creator-backend",
+            "contract",
+            "Skill-creator backend contract, failure modes, trigger scoring, optimization loop on a fake",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            creator,
+        ),
+        Suite(
             "runner-self-tests",
             "unit",
             "This runner's own pass/fail/skip/timeout and artifact behavior",
@@ -210,7 +218,7 @@ def isolated_env(home: Path, tmp: Path) -> dict[str, str]:
         "CI": "1",
         "LGTM_LOG_FILE": "",
     })
-    for key in ("AGENT_EVAL_COMMAND", "AGENT_EVAL_JUDGE_COMMAND", "FAKE_AGENT_LOG"):
+    for key in ("AGENT_EVAL_COMMAND", "AGENT_EVAL_JUDGE_COMMAND", "FAKE_AGENT_LOG", "SKILL_EVAL_COMMAND", "FAKE_BACKEND_LOG"):
         env.pop(key, None)
     return env
 

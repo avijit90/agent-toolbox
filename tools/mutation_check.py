@@ -55,6 +55,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
     "style-smoke": ("", (sys.executable, "components/plugins/principal-engineer-eval/evals/smoke.py")),
+    "skill-creator": (
+        "components/skills/skill-creator",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
 }
 
 MUTANTS = [
@@ -164,6 +168,29 @@ MUTANTS = [
         "style-backend",
         find="if result.returncode != 0:",
         replace="if False:",
+    ),
+    Mutant(
+        "skill-creator-backend-swallows-nonzero-exit",
+        "skill-creator backend non-zero exit is treated as success",
+        "components/skills/skill-creator/scripts/agent_backend.py",
+        "skill-creator",
+        find="if result.returncode != 0:",
+        replace="if False:",
+    ),
+    Mutant(
+        "skill-creator-failure-scored-as-miss",
+        "a failed trigger probe is counted as 'did not trigger'",
+        "components/skills/skill-creator/scripts/run_eval.py",
+        "skill-creator",
+        find="query_errors[query].append(str(e))",
+        replace="query_triggers[query].append(False)",
+    ),
+    Mutant(
+        "catalog-adapted-license-removed",
+        "an adapted component loses its upstream license",
+        "components/skills/plugin-creator/LICENSE.txt",
+        "catalog",
+        delete=True,
     ),
     Mutant(
         "style-smoke-drops-style-payload",
