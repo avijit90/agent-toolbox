@@ -113,23 +113,25 @@ A `plugin.yaml` references component directories and contains no copies of their
 
 ## Verification
 
-Static catalog checks:
+One command runs every offline check, writes per-suite logs and summaries, and exits non-zero on failure:
 
 ```bash
-python3 tools/verify.py
-python3 components/plugins/repo-instructions/evals/verify.py
+python3 tools/validate.py
 ```
 
-Local behavioral checks with no live agent:
+CI runs the same command with `--require-all`, so an unavailable runtime is reported as unsupported and fails the run instead of being counted as a pass. Artifacts land in `artifacts/validation/<run-id>/` (`summary.json`, `summary.md`, and `logs/`).
 
-```bash
-node components/hooks/lgtm/scripts/run-tests.js
-python3 components/plugins/principal-engineer-eval/evals/smoke.py
-```
+The offline suites are classified deliberately:
 
-The first command tests 19 normalized policy cases. The second exercises the complete evaluation pipeline with a deterministic fake backend, including style delivery, multi-turn continuation, grading, comparison, and HTML reporting.
+- **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
+- **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
+- **Artifact contracts** — the exact shape of a draft `AGENTS.md` and an audit report, proven by a defect matrix.
+- **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions).
+- **Mutation** — 14 deliberately injected bugs across those suites, each of which must be rejected.
 
-These checks do **not** prove native adapter behavior or live model quality. Repo-instructions live drafting/auditing remains manual and is documented in [`components/plugins/repo-instructions/evals/README.md`](./components/plugins/repo-instructions/evals/README.md). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md).
+`python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
+
+These checks do **not** prove native adapter behavior, live harness enforcement, or live model quality. Repo-instructions live drafting/auditing remains manual and is documented in [`components/plugins/repo-instructions/evals/README.md`](./components/plugins/repo-instructions/evals/README.md). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md). Live results must be reported separately from offline checks.
 
 ## What is deferred
 
@@ -140,6 +142,7 @@ These checks do **not** prove native adapter behavior or live model quality. Rep
 ## Design history
 
 - [`docs/component-model.md`](./docs/component-model.md) — source types, dependencies, and source/distribution boundaries.
+- [`docs/validation-matrix.md`](./docs/validation-matrix.md) — check classes, automated coverage, and explicitly unsupported capabilities.
 - [`docs/implementation-handoff.md`](./docs/implementation-handoff.md) — the original first-slice handoff.
 - [`docs/superpowers/`](./docs/superpowers/) — design specs and review rounds for the retired `org-repo-manifest` implementation. Older Claude-specific packages remain available in Git history.
 
