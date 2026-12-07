@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -124,6 +125,27 @@ class RunnerSemanticsTests(unittest.TestCase):
         self.assertEqual(env["HOME"], str(Path(self._tmp.name) / "home"))
         self.assertEqual(env["TMPDIR"], str(Path(self._tmp.name) / "tmp"))
         self.assertEqual(env["PYTHONDONTWRITEBYTECODE"], "1")
+
+    def test_relative_artifact_dir_yields_an_absolute_temp_dir(self):
+        previous = os.getcwd()
+        os.chdir(self._tmp.name)
+        self.addCleanup(os.chdir, previous)
+        probe = suite(
+            "temp-probe",
+            command=[
+                sys.executable,
+                "-c",
+                "import os, pathlib; p = pathlib.Path(os.environ['TMPDIR']); "
+                "print(p); assert p.is_absolute() and p.is_dir()",
+            ],
+            cwd=Path.cwd(),
+        )
+        run = validate.run_suites(
+            [probe], artifacts_dir=Path("relative-artifacts"), timeout=30,
+            require_all=True, resolver=lambda name: name, run_id="relative-run",
+        )
+        self.assertEqual(run.results[0].status, "PASS", run.results[0].detail)
+        self.assertTrue((Path(self._tmp.name) / "relative-artifacts" / "relative-run").is_dir())
 
 
 class RegistryIntegrityTests(unittest.TestCase):

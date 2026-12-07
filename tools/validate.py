@@ -194,6 +194,8 @@ def select_suites(suites: list[Suite], only: list[str], skip: list[str]) -> list
 
 def isolated_env(home: Path, tmp: Path) -> dict[str, str]:
     """Environment with a throwaway HOME/TMPDIR and no live-backend overrides."""
+    home = Path(home).expanduser().resolve()
+    tmp = Path(tmp).expanduser().resolve()
     home.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -234,7 +236,7 @@ def run_suites(
     run_id: str | None = None,
 ) -> RunResult:
     run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_dir = Path(artifacts_dir) / run_id
+    run_dir = Path(artifacts_dir).expanduser().resolve() / run_id
     log_dir = run_dir / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     env = isolated_env(run_dir / "home", run_dir / "tmp")
