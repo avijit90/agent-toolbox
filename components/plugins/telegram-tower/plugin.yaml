@@ -1,0 +1,9 @@
+name: telegram-tower
+description: Orchestrate named remote coding-agent sessions from a controller or chat channel.
+components:
+  - components/workflows/remote-session-dispatch
+  - components/commands/spawn-rc
+  - components/commands/list-sessions
+  - components/commands/resume-rc
+  - components/commands/list-rc
+  - components/commands/kill-rc

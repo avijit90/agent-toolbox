@@ -1,0 +1,11 @@
+name: lgtm
+description: Allow tool calls that match no deny rule, deny clear matches, and defer ambiguous rules to the host permission engine.
+event: before-tool-call
+matcher: "*"
+entrypoint: scripts/evaluate.js
+input: references/contract.md#input
+output: references/contract.md#output
+requirements:
+  - blocking-before-tool-call-event
+  - allow-deny-defer-decisions
+  - resolved-deny-rule-snapshot

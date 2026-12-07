@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Mutation/fault-injection check: prove the offline suites have teeth.
+
+Each mutant copies the repository to a throwaway directory, breaks exactly one
+behavior, then runs the suite that is supposed to catch it. A mutant is
+"killed" when the suite exits non-zero. Surviving mutants are validation gaps.
+
+A pristine baseline run of every referenced suite must pass first, so a copied
+tree cannot be blamed for a kill.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+sys.path.insert(0, str(TOOLS))
+import validate  # noqa: E402
+
+
+@dataclass(frozen=True)
+class Mutant:
+    id: str
+    description: str
+    path: str
+    suite: str
+    find: str | None = None
+    replace: str | None = None
+    delete: bool = False
+
+
+SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "catalog": ("", (sys.executable, "tools/verify.py")),
+    "repo-static": ("", (sys.executable, "components/plugins/repo-instructions/evals/verify.py")),
+    "repo-artifact": (
+        "components/plugins/repo-instructions/evals",
+        (sys.executable, "-m", "unittest", "test_artifact_contract"),
+    ),
+    "repo-workflow": (
+        "components/plugins/repo-instructions/evals",
+        (sys.executable, "-m", "unittest", "test_workflow_contract"),
+    ),
+    "lgtm": ("components/hooks/lgtm", ("node", "scripts/run-tests.js")),
+    "style-backend": (
+        "components/skills/style-evaluator",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
+    "style-smoke": ("", (sys.executable, "components/plugins/principal-engineer-eval/evals/smoke.py")),
+}
+
+MUTANTS = [
+    Mutant(
+        "catalog-missing-contract",
+        "lgtm normalized contract file removed",
+        "components/hooks/lgtm/references/contract.md",
+        "catalog",
+        delete=True,
+    ),
+    Mutant(
+        "catalog-broken-plugin-reference",
+        "lgtm plugin points at a nonexistent component",
+        "components/plugins/lgtm/plugin.yaml",
+        "catalog",
+        find="components/hooks/lgtm",
+        replace="components/hooks/not-lgtm",
+    ),
+    Mutant(
+        "repo-template-header-renamed",
+        "draft template renames the Purpose header",
+        "components/skills/draft-repo-instructions/references/AGENTS.md.template",
+        "repo-static",
+        find="## Purpose",
+        replace="## Goal",
+    ),
+    Mutant(
+        "repo-reference-draft-missing-command",
+        "reference draft drops the start command",
+        "components/plugins/repo-instructions/evals/fixtures/expected/draft-node-service.AGENTS.md",
+        "repo-artifact",
+        find="npm start\n",
+        replace="",
+    ),
+    Mutant(
+        "repo-reference-audit-loses-subcause",
+        "reference audit drops the Currency sub-cause",
+        "components/plugins/repo-instructions/evals/fixtures/expected/audit-stale-architecture.report.md",
+        "repo-artifact",
+        find="repo drift:",
+        replace="drifted:",
+    ),
+    Mutant(
+        "repo-draft-validator-weakens-conventions",
+        "draft validator accepts fewer than five rules",
+        "components/plugins/repo-instructions/evals/artifact_contract.py",
+        "repo-artifact",
+        find="if len(referenced) < 5:",
+        replace="if len(referenced) < 0:",
+    ),
+    Mutant(
+        "repo-audit-validator-weakens-evidence",
+        "audit validator stops requiring evidence",
+        "components/plugins/repo-instructions/evals/artifact_contract.py",
+        "repo-artifact",
+        find='if "*Evidence:*" not in block:',
+        replace="if False:",
+    ),
+    Mutant(
+        "repo-workflow-preview-writes",
+        "preview writes the artifact before acceptance",
+        "components/plugins/repo-instructions/evals/workflow_harness.py",
+        "repo-workflow",
+        find="        self.previewed = True\n        return self.artifact",
+        replace=(
+            "        self.previewed = True\n"
+            "        self.target.write_text(self.artifact, encoding=\"utf-8\")\n"
+            "        return self.artifact"
+        ),
+    ),
+    Mutant(
+        "repo-workflow-overwrite-guard-removed",
+        "accept overwrites an existing AGENTS.md without confirmation",
+        "components/plugins/repo-instructions/evals/workflow_harness.py",
+        "repo-workflow",
+        find="if self.target.exists() and not overwrite_confirmed:",
+        replace="if False:",
+    ),
+    Mutant(
+        "lgtm-deny-becomes-allow",
+        "a matched deny rule emits allow",
+        "components/hooks/lgtm/scripts/evaluate.js",
+        "lgtm",
+        find="return { decision: 'deny', reason:",
+        replace="return { decision: 'allow', reason:",
+    ),
+    Mutant(
+        "lgtm-unknown-rule-allows",
+        "unsupported rule syntax no longer defers",
+        "components/hooks/lgtm/scripts/evaluate.js",
+        "lgtm",
+        find="if (status === 'unknown') ambiguous.push(rule);",
+        replace="if (false) ambiguous.push(rule);",
+    ),
+    Mutant(
+        "lgtm-malformed-payload-allows",
+        "malformed JSON emits allow instead of defer",
+        "components/hooks/lgtm/scripts/evaluate.js",
+        "lgtm",
+        find="emit('defer', 'lgtm: malformed payload, deferring to the host permission engine');",
+        replace="emit('allow', 'lgtm: malformed payload, deferring to the host permission engine');",
+    ),
+    Mutant(
+        "style-backend-swallows-nonzero-exit",
+        "backend non-zero exit is treated as success",
+        "components/skills/style-evaluator/scripts/agent_backend.py",
+        "style-backend",
+        find="if result.returncode != 0:",
+        replace="if False:",
+    ),
+    Mutant(
+        "style-smoke-drops-style-payload",
+        "run_eval stops sending the treatment style",
+        "components/skills/style-evaluator/scripts/run_eval.py",
+        "style-smoke",
+        find='    if unit["is_multi_turn"]:',
+        replace='    style = None\n    if unit["is_multi_turn"]:',
+    ),
+]
+
+IGNORE = shutil.ignore_patterns(
+    ".git", "artifacts", "results", "__pycache__", "*.pyc", ".idea", "node_modules", ".pytest_cache"
+)
+
+
+def run_command(cwd: Path, command: tuple[str, ...], timeout: float) -> tuple[int | None, str]:
+    env = validate.isolated_env(cwd / ".home", cwd / ".tmp")
+    try:
+        completed = subprocess.run(
+            list(command), cwd=cwd, env=env, capture_output=True, text=True,
+            timeout=timeout, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None, f"timeout after {timeout}s"
+    output = (completed.stdout or "") + (completed.stderr or "")
+    return completed.returncode, output[-1500:]
+
+
+def apply_mutant(target_root: Path, mutant: Mutant) -> None:
+    path = target_root / mutant.path
+    if mutant.delete:
+        path.unlink()
+        return
+    text = path.read_text(encoding="utf-8")
+    if mutant.find is None or mutant.replace is None:
+        raise ValueError(f"{mutant.id}: find/replace missing")
+    occurrences = text.count(mutant.find)
+    if occurrences != 1:
+        raise ValueError(f"{mutant.id}: expected exactly one match, found {occurrences}")
+    path.write_text(text.replace(mutant.find, mutant.replace, 1), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Kill injected bugs with the offline suites.")
+    parser.add_argument("--only", action="append", default=[], metavar="ID")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--timeout", type=float, default=180.0)
+    parser.add_argument("--keep", action="store_true", help="Keep the temporary mutated trees")
+    args = parser.parse_args(argv)
+
+    mutants = MUTANTS
+    if args.only:
+        mutants = [m for m in mutants if m.id in set(args.only)]
+        missing = sorted(set(args.only) - {m.id for m in mutants})
+        if missing:
+            parser.error(f"unknown mutant id(s): {', '.join(missing)}")
+    if args.list:
+        for mutant in MUTANTS:
+            print(f"{mutant.id:42} {mutant.suite:14} {mutant.description}")
+        return 0
+
+    for mutant in mutants:
+        if mutant.suite not in SUITES:
+            parser.error(f"{mutant.id}: unknown suite {mutant.suite}")
+        if not mutant.delete:
+            target = ROOT / mutant.path
+            if not target.is_file():
+                parser.error(f"{mutant.id}: target missing: {mutant.path}")
+            if mutant.find is None or target.read_text(encoding="utf-8").count(mutant.find) != 1:
+                parser.error(f"{mutant.id}: find string must appear exactly once in {mutant.path}")
+
+    work_root = Path(tempfile.mkdtemp(prefix="agent-toolbox-mutants-"))
+    summary_dir = Path(os.environ.get("VALIDATION_RUN_DIR") or work_root)
+    summary_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    try:
+        for suite_id in dict.fromkeys(m.suite for m in mutants):
+            cwd_rel, command = SUITES[suite_id]
+            tree = work_root / f"baseline-{suite_id}"
+            shutil.copytree(ROOT, tree, ignore=IGNORE)
+            code, output = run_command(tree / cwd_rel, command, args.timeout)
+            ok = code == 0
+            rows.append({"kind": "baseline", "suite": suite_id, "status": "PASS" if ok else "FAIL", "detail": "" if ok else output[-300:]})
+
+        for index, mutant in enumerate(mutants, start=1):
+            cwd_rel, command = SUITES[mutant.suite]
+            tree = work_root / f"mutant-{index:02d}-{mutant.id}"
+            shutil.copytree(ROOT, tree, ignore=IGNORE)
+            try:
+                apply_mutant(tree, mutant)
+            except (OSError, ValueError) as exc:
+                rows.append({"kind": "mutation", "id": mutant.id, "suite": mutant.suite, "status": "INVALID", "detail": str(exc)})
+                continue
+            code, output = run_command(tree / cwd_rel, command, args.timeout)
+            if code is None:
+                status = "ERROR"
+            elif code != 0:
+                status = "KILLED"
+            else:
+                status = "SURVIVED"
+            rows.append({"kind": "mutation", "id": mutant.id, "suite": mutant.suite, "status": status, "detail": "" if status == "KILLED" else output[-500:]})
+            log_path = summary_dir / "mutation-logs" / f"{mutant.id}.log"
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_path.write_text(output, encoding="utf-8")
+
+        baseline_failures = [r for r in rows if r["kind"] == "baseline" and r["status"] != "PASS"]
+        killed = sum(1 for r in rows if r["status"] == "KILLED")
+        survived = [r for r in rows if r["status"] == "SURVIVED"]
+        invalid = [r for r in rows if r["status"] in {"INVALID", "ERROR"}]
+
+        print("Baselines:")
+        for row in (r for r in rows if r["kind"] == "baseline"):
+            print(f"  [{row['status']}] {row['suite']}")
+        print("\nMutants:")
+        for row in (r for r in rows if r["kind"] == "mutation"):
+            print(f"  [{row['status']:8}] {row['id']} ({row['suite']})")
+        print(f"\nmutations: {killed} killed, {len(survived)} survived, {len(invalid)} invalid")
+        for row in survived:
+            print(f"\nSURVIVED: {row['id']}\n{row['detail']}", file=sys.stderr)
+        for row in invalid:
+            print(f"\nINVALID/ERROR: {row['id']}\n{row['detail']}", file=sys.stderr)
+        for row in baseline_failures:
+            print(f"\nBASELINE FAILED: {row['suite']}\n{row['detail']}", file=sys.stderr)
+
+        result = {
+            "baselines": [r for r in rows if r["kind"] == "baseline"],
+            "mutants": [r for r in rows if r["kind"] == "mutation"],
+            "killed": killed,
+            "survived": len(survived),
+            "invalid": len(invalid),
+        }
+        (summary_dir / "mutation-summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(f"summary: {summary_dir / 'mutation-summary.json'}")
+        return 0 if not (baseline_failures or survived or invalid) else 1
+    finally:
+        if not args.keep:
+            shutil.rmtree(work_root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

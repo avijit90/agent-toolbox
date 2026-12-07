@@ -1,0 +1,5 @@
+name: repo-instructions
+description: Draft and audit repository guidance for coding agents.
+components:
+  - components/skills/draft-repo-instructions
+  - components/agents/repo-instructions-auditor
