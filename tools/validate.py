@@ -93,6 +93,7 @@ def load_suites() -> list[Suite]:
     lgtm = ROOT / "components" / "hooks" / "lgtm"
     style = ROOT / "components" / "skills" / "style-evaluator"
     creator = ROOT / "components" / "skills" / "skill-creator"
+    init_docs = ROOT / "components" / "skills" / "init-repo-docs"
     return [
         Suite(
             "catalog-static",
@@ -165,6 +166,13 @@ def load_suites() -> list[Suite]:
             "Skill-creator backend contract, failure modes, trigger scoring, optimization loop on a fake",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             creator,
+        ),
+        Suite(
+            "init-repo-docs-contract",
+            "contract",
+            "Reference README/AGENTS.md/CLAUDE.md outputs pass every scripted eval assertion; defect matrix",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            init_docs,
         ),
         Suite(
             "runner-self-tests",

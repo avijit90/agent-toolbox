@@ -27,6 +27,7 @@ Only types with actual content appear in the tree. Scripts, templates, reference
 components/
 ├── skills/
 │   ├── draft-repo-instructions/
+│   ├── init-repo-docs/
 │   ├── plugin-creator/
 │   ├── skill-creator/
 │   └── style-evaluator/
@@ -53,7 +54,8 @@ components/
     ├── telegram-tower/
     ├── lgtm/
     ├── principal-engineer-eval/
-    └── authoring-kit/
+    ├── authoring-kit/
+    └── repo-docs/
 ```
 
 ### Skills
@@ -61,6 +63,7 @@ components/
 | Component | Purpose |
 |---|---|
 | [`draft-repo-instructions`](./components/skills/draft-repo-instructions) | Produces repository guidance in `AGENTS.md`: stack detection, Commands extraction, interactive prose prompts, conventions selection, and preview before writing. |
+| [`init-repo-docs`](./components/skills/init-repo-docs) | AGENTS.md-first repo docs: writes AGENTS.md (everything an agent needs), a README for people, and a one-line CLAUDE.md that imports AGENTS.md. Migrates old CLAUDE.md and other agents' rule files, corrects stale facts against the code, and ships a rubric, a deterministic checker, and evals with reviewed reference outputs. |
 | [`skill-creator`](./components/skills/skill-creator) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a harness-neutral backend contract. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
 | [`plugin-creator`](./components/skills/plugin-creator) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
 | [`style-evaluator`](./components/skills/style-evaluator) | Evaluates output styles against baselines across six behavioral categories. Includes 28 prompts, code fixtures, deterministic and judge grading, comparison, HTML reporting, and a harness-neutral backend contract. |
@@ -116,6 +119,7 @@ A `plugin.yaml` references component directories and contains no copies of their
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
+| [`repo-docs`](./components/plugins/repo-docs) | Init repo docs |
 
 ## Verification
 
@@ -131,9 +135,9 @@ The offline suites are classified deliberately:
 
 - **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
 - **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
-- **Artifact contracts** — the exact shape of a draft `AGENTS.md` and an audit report, proven by a defect matrix.
+- **Artifact contracts** — the exact shape of a draft `AGENTS.md` and an audit report, proven by a defect matrix; reviewed init-repo-docs outputs that must pass every scripted eval assertion, plus a defect matrix for its checker.
 - **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the skill-creator trigger evaluation and description-optimization loop against its own fake backend.
-- **Mutation** — 17 deliberately injected bugs across those suites, each of which must be rejected.
+- **Mutation** — 19 deliberately injected bugs across those suites, each of which must be rejected.
 
 `python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
 

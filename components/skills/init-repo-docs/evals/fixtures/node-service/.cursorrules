@@ -1,0 +1,3 @@
+Use pnpm, never npm or yarn.
+All money values are integers in cents; never use floats for money.
+Route handlers must validate request bodies with the zod schemas in src/schemas/.

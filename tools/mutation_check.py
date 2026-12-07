@@ -55,6 +55,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
     "style-smoke": ("", (sys.executable, "components/plugins/principal-engineer-eval/evals/smoke.py")),
+    "init-repo-docs": (
+        "components/skills/init-repo-docs",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
     "skill-creator": (
         "components/skills/skill-creator",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
@@ -184,6 +188,22 @@ MUTANTS = [
         "skill-creator",
         find="query_errors[query].append(str(e))",
         replace="query_triggers[query].append(False)",
+    ),
+    Mutant(
+        "init-docs-pointer-check-weakened",
+        "check_docs accepts a CLAUDE.md with content besides the pointer",
+        "components/skills/init-repo-docs/scripts/check_docs.py",
+        "init-repo-docs",
+        find="if lines != [POINTER_LINE]:",
+        replace="if not lines:",
+    ),
+    Mutant(
+        "init-docs-command-check-disabled",
+        "check_docs stops verifying package.json scripts",
+        "components/skills/init-repo-docs/scripts/check_docs.py",
+        "init-repo-docs",
+        find="if script in scripts or (not explicit_run and script in PM_BUILTINS):",
+        replace="if True:",
     ),
     Mutant(
         "catalog-adapted-license-removed",
