@@ -86,7 +86,7 @@ Only those that apply, in one short list:
 
 - `docs/` has no glossary, ADRs, or feature maps and the repo is big enough to need them → suggest the docs-setup skill (`setup-repo-knowledge`) if available.
 - Other agents' rule files now duplicate AGENTS.md → offer to replace them with pointers too.
-- Docs drift as code changes → suggest re-running this skill, or a docs re-evaluation, after large changes.
+- Docs drift as code changes → suggest the `reevaluate-docs` skill after large changes, or at the end of a session to capture what was learned.
 
 ## Reference files
 

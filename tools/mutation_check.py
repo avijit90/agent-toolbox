@@ -40,15 +40,6 @@ class Mutant:
 
 SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
     "catalog": ("", (sys.executable, "tools/verify.py")),
-    "repo-static": ("", (sys.executable, "components/plugins/repo-instructions/evals/verify.py")),
-    "repo-artifact": (
-        "components/plugins/repo-instructions/evals",
-        (sys.executable, "-m", "unittest", "test_artifact_contract"),
-    ),
-    "repo-workflow": (
-        "components/plugins/repo-instructions/evals",
-        (sys.executable, "-m", "unittest", "test_workflow_contract"),
-    ),
     "lgtm": ("components/hooks/lgtm", ("node", "scripts/run-tests.js")),
     "style-backend": (
         "components/skills/style-evaluator",
@@ -57,6 +48,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
     "style-smoke": ("", (sys.executable, "components/plugins/principal-engineer-eval/evals/smoke.py")),
     "init-repo-docs": (
         "components/skills/init-repo-docs",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
+    "reevaluate-docs": (
+        "components/skills/reevaluate-docs",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
     "skill-creator": (
@@ -80,66 +75,6 @@ MUTANTS = [
         "catalog",
         find="components/hooks/lgtm",
         replace="components/hooks/not-lgtm",
-    ),
-    Mutant(
-        "repo-template-header-renamed",
-        "draft template renames the Purpose header",
-        "components/skills/draft-repo-instructions/references/AGENTS.md.template",
-        "repo-static",
-        find="## Purpose",
-        replace="## Goal",
-    ),
-    Mutant(
-        "repo-reference-draft-missing-command",
-        "reference draft drops the start command",
-        "components/plugins/repo-instructions/evals/fixtures/expected/draft-node-service.AGENTS.md",
-        "repo-artifact",
-        find="npm start\n",
-        replace="",
-    ),
-    Mutant(
-        "repo-reference-audit-loses-subcause",
-        "reference audit drops the Currency sub-cause",
-        "components/plugins/repo-instructions/evals/fixtures/expected/audit-stale-architecture.report.md",
-        "repo-artifact",
-        find="repo drift:",
-        replace="drifted:",
-    ),
-    Mutant(
-        "repo-draft-validator-weakens-conventions",
-        "draft validator accepts fewer than five rules",
-        "components/plugins/repo-instructions/evals/artifact_contract.py",
-        "repo-artifact",
-        find="if len(referenced) < 5:",
-        replace="if len(referenced) < 0:",
-    ),
-    Mutant(
-        "repo-audit-validator-weakens-evidence",
-        "audit validator stops requiring evidence",
-        "components/plugins/repo-instructions/evals/artifact_contract.py",
-        "repo-artifact",
-        find='if "*Evidence:*" not in block:',
-        replace="if False:",
-    ),
-    Mutant(
-        "repo-workflow-preview-writes",
-        "preview writes the artifact before acceptance",
-        "components/plugins/repo-instructions/evals/workflow_harness.py",
-        "repo-workflow",
-        find="        self.previewed = True\n        return self.artifact",
-        replace=(
-            "        self.previewed = True\n"
-            "        self.target.write_text(self.artifact, encoding=\"utf-8\")\n"
-            "        return self.artifact"
-        ),
-    ),
-    Mutant(
-        "repo-workflow-overwrite-guard-removed",
-        "accept overwrites an existing AGENTS.md without confirmation",
-        "components/plugins/repo-instructions/evals/workflow_harness.py",
-        "repo-workflow",
-        find="if self.target.exists() and not overwrite_confirmed:",
-        replace="if False:",
     ),
     Mutant(
         "lgtm-deny-becomes-allow",
@@ -204,6 +139,30 @@ MUTANTS = [
         "init-repo-docs",
         find="if script in scripts or (not explicit_run and script in PM_BUILTINS):",
         replace="if True:",
+    ),
+    Mutant(
+        "reevaluate-report-summary-unchecked",
+        "report contract stops comparing summary counts with the tables",
+        "components/skills/reevaluate-docs/scripts/report_contract.py",
+        "reevaluate-docs",
+        find="if actual != value:",
+        replace="if False:",
+    ),
+    Mutant(
+        "reevaluate-slop-scan-reads-code",
+        "slop scan stops skipping fenced code blocks",
+        "components/skills/reevaluate-docs/scripts/slop_scan.py",
+        "reevaluate-docs",
+        find="in_fence = not in_fence",
+        replace="in_fence = False",
+    ),
+    Mutant(
+        "catalog-shared-rubric-drifts",
+        "reevaluate-docs' copy of the shared rubric diverges from init-repo-docs'",
+        "components/skills/reevaluate-docs/references/rubric.md",
+        "catalog",
+        find="| G4 No invention |",
+        replace="| G4 No guessing |",
     ),
     Mutant(
         "catalog-adapted-license-removed",

@@ -26,13 +26,12 @@ Only types with actual content appear in the tree. Scripts, templates, reference
 ```text
 components/
 ├── skills/
-│   ├── draft-repo-instructions/
 │   ├── init-repo-docs/
 │   ├── plugin-creator/
+│   ├── reevaluate-docs/
 │   ├── skill-creator/
 │   └── style-evaluator/
 ├── agents/
-│   ├── repo-instructions-auditor/
 │   └── style-grader/
 ├── workflows/
 │   └── remote-session-dispatch/
@@ -50,7 +49,6 @@ components/
 │   ├── radical-candor-v1/
 │   └── radical-candor-v2/
 └── plugins/
-    ├── repo-instructions/
     ├── telegram-tower/
     ├── lgtm/
     ├── principal-engineer-eval/
@@ -62,8 +60,8 @@ components/
 
 | Component | Purpose |
 |---|---|
-| [`draft-repo-instructions`](./components/skills/draft-repo-instructions) | Produces repository guidance in `AGENTS.md`: stack detection, Commands extraction, interactive prose prompts, conventions selection, and preview before writing. |
 | [`init-repo-docs`](./components/skills/init-repo-docs) | AGENTS.md-first repo docs: writes AGENTS.md (everything an agent needs), a README for people, and a one-line CLAUDE.md that imports AGENTS.md. Migrates old CLAUDE.md and other agents' rule files, corrects stale facts against the code, and ships a rubric, a deterministic checker, and evals with reviewed reference outputs. |
+| [`reevaluate-docs`](./components/skills/reevaluate-docs) | Re-evaluate and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, nested files, other agents' rule files, `docs/`): grades against the shared rubric, checks every claim against the code, flags slop, reports with file:line evidence before editing, then applies approved fixes. Also captures session learnings. Adapted from Anthropic's claude-md-management (Apache-2.0; see its `NOTICE.md`). |
 | [`skill-creator`](./components/skills/skill-creator) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a harness-neutral backend contract. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
 | [`plugin-creator`](./components/skills/plugin-creator) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
 | [`style-evaluator`](./components/skills/style-evaluator) | Evaluates output styles against baselines across six behavioral categories. Includes 28 prompts, code fixtures, deterministic and judge grading, comparison, HTML reporting, and a harness-neutral backend contract. |
@@ -72,7 +70,6 @@ components/
 
 | Component | Purpose |
 |---|---|
-| [`repo-instructions-auditor`](./components/agents/repo-instructions-auditor) | Read-only `AGENTS.md` auditor with per-criterion grades, evidence-backed findings, and full-section replacements. |
 | [`style-grader`](./components/agents/style-grader) | Strict calibrated judge for premise checking, position holding, uncertainty, and code-review quality. Returns one JSON judgment per call. |
 
 ### Workflows
@@ -114,12 +111,11 @@ A `plugin.yaml` references component directories and contains no copies of their
 
 | Plugin | Components |
 |---|---|
-| [`repo-instructions`](./components/plugins/repo-instructions) | Drafting skill + auditor |
 | [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session workflow + five command entry points |
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
-| [`repo-docs`](./components/plugins/repo-docs) | Init repo docs |
+| [`repo-docs`](./components/plugins/repo-docs) | Init repo docs + re-evaluate docs |
 
 ## Verification
 
@@ -135,13 +131,13 @@ The offline suites are classified deliberately:
 
 - **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
 - **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
-- **Artifact contracts** — the exact shape of a draft `AGENTS.md` and an audit report, proven by a defect matrix; reviewed init-repo-docs outputs that must pass every scripted eval assertion, plus a defect matrix for its checker.
+- **Artifact contracts** — reviewed outputs of real init-repo-docs and reevaluate-docs runs (docs and audit reports) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, and report contract catch what they claim to.
 - **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the skill-creator trigger evaluation and description-optimization loop against its own fake backend.
-- **Mutation** — 19 deliberately injected bugs across those suites, each of which must be rejected.
+- **Mutation** — 15 deliberately injected bugs across those suites, each of which must be rejected.
 
 `python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
 
-These checks do **not** prove native adapter behavior, live harness enforcement, or live model quality. Repo-instructions live drafting/auditing remains manual and is documented in [`components/plugins/repo-instructions/evals/README.md`](./components/plugins/repo-instructions/evals/README.md). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md). Live results must be reported separately from offline checks.
+These checks do **not** prove native adapter behavior, live harness enforcement, or live model quality. Live runs of the docs skills are manual and documented, with results, in [`components/skills/init-repo-docs/evals/README.md`](./components/skills/init-repo-docs/evals/README.md) and [`components/skills/reevaluate-docs/evals/README.md`](./components/skills/reevaluate-docs/evals/README.md). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md). Live results must be reported separately from offline checks.
 
 ## What is deferred
 

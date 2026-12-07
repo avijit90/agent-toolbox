@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Deterministic checks for a repository's README.md / AGENTS.md / CLAUDE.md.
 
-The checks encode the parts of references/rubric.md that a script can decide.
+The checks encode the parts of references/rubric.md that a script can decide:
+the CLAUDE.md pointer, presence, length, placeholders, links, package/make/just
+commands, the package manager, backticked repo paths, filler, tree dumps, and
+README/AGENTS.md duplication.
 They never judge prose quality; the rubric's judged criteria cover that.
 
 Usage:
@@ -42,6 +45,8 @@ IMPORT = re.compile(r"(?:^|\s)@([A-Za-z0-9_./-]+\.md)\b")
 JS_RUN = re.compile(r"`(npm run|pnpm run|yarn run|bun run|pnpm|yarn)\s+([A-Za-z0-9:_.-]+)")
 MAKE_RUN = re.compile(r"`make\s+([A-Za-z0-9_.-]+)")
 JUST_RUN = re.compile(r"`just\s+([A-Za-z0-9_-]+)")
+REPO_PATH = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+/?)`")
+NPM_USE = re.compile(r"`npm (?:run|install|i|test|ci)\b[^`]*`")
 # Subcommands a bare `pnpm X` / `yarn X` may name without X being a script.
 PM_BUILTINS = {"install", "i", "add", "remove", "exec", "dlx", "test", "update", "outdated", "why", "list", "ls", "init", "create", "audit", "link"}
 
@@ -166,6 +171,36 @@ def check_commands(repo: Path, name: str, text: str, out: list[Finding]) -> None
                 out.append(Finding("unknown-command", "error", name, f"`just {recipe}` is not a justfile recipe"))
 
 
+def _package_manager(repo: Path) -> str | None:
+    text = _read(repo / "package.json")
+    if text:
+        try:
+            declared = (json.loads(text).get("packageManager") or "").split("@", 1)[0]
+        except json.JSONDecodeError:
+            declared = ""
+        if declared:
+            return declared
+    for lockfile, manager in (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lockb", "bun")):
+        if (repo / lockfile).is_file():
+            return manager
+    return None
+
+
+def check_runner(repo: Path, name: str, text: str, out: list[Finding]) -> None:
+    manager = _package_manager(repo)
+    if manager and manager != "npm":
+        for match in NPM_USE.findall(text):
+            out.append(Finding("wrong-runner", "error", name, f"{match} but the repo uses {manager}"))
+
+
+def check_paths(repo: Path, name: str, text: str, out: list[Finding]) -> None:
+    """Backticked repo-relative paths whose first segment exists must exist."""
+    for path in sorted(set(REPO_PATH.findall(_outside_code(text)))):
+        first = path.split("/", 1)[0]
+        if (repo / first).exists() and not (repo / path.rstrip("/")).exists():
+            out.append(Finding("stale-path", "error", name, f"`{path}` does not exist"))
+
+
 def check_filler(name: str, text: str, out: list[Finding]) -> None:
     lowered = text.lower()
     for phrase in FILLER:
@@ -204,6 +239,8 @@ def check(repo: Path, max_agents_lines: int = DEFAULT_MAX_AGENTS_LINES) -> list[
             check_placeholders(name, text, findings)
             check_links(repo, name, text, findings)
             check_commands(repo, name, text, findings)
+            check_runner(repo, name, text, findings)
+            check_paths(repo, name, text, findings)
             check_filler(name, text, findings)
     if agents and readme:
         check_duplication(agents, readme, findings)

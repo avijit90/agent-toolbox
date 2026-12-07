@@ -162,6 +162,18 @@ class DefectMatrixTests(RepoCase):
         readme.write_text(readme.read_text(encoding="utf-8").split("\n", 1)[1], encoding="utf-8")
         self.assertIn("readme-title", self.ids(repo))
 
+    def test_npm_in_pnpm_repo(self):
+        repo = self.mutate("fresh-node-service", "AGENTS.md", None, "\n- Install: `npm install`\n")
+        self.assertIn("wrong-runner", self.ids(repo))
+
+    def test_stale_path(self):
+        repo = self.mutate("fresh-node-service", "AGENTS.md", None, "\n- Handlers live in `src/api/`.\n")
+        self.assertIn("stale-path", self.ids(repo))
+
+    def test_path_outside_repo_dirs_is_ignored(self):
+        repo = self.mutate("fresh-node-service", "AGENTS.md", None, "\n- Build output goes to `dist/server.js`.\n")
+        self.assertNotIn("stale-path", self.ids(repo))
+
     def test_cli_exit_codes(self):
         good = self.repo("fresh-node-service")
         self.assertEqual(check_docs.main([str(good), "--json"]), 0)
