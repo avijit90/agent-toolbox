@@ -192,6 +192,31 @@ def main() -> None:
         check(f"style evaluator bundles {script}", (skill / "scripts" / script).is_file())
     check("offline fake backend exists", (skill / "tests" / "fake_agent.py").is_file())
     check("principal offline smoke test exists", (COMPONENTS / "plugins" / "principal-engineer-eval" / "evals" / "smoke.py").is_file())
+
+    validation_assets = [
+        "tools/validate.py",
+        "tools/mutation_check.py",
+        "tools/tests/test_validate.py",
+        "docs/validation-matrix.md",
+        ".github/workflows/ci.yml",
+        "components/hooks/lgtm/scripts/fuzz-tests.js",
+        "components/skills/style-evaluator/tests/test_backend.py",
+        "components/skills/style-evaluator/tests/test_pipeline.py",
+        "components/plugins/repo-instructions/evals/artifact_contract.py",
+        "components/plugins/repo-instructions/evals/workflow_harness.py",
+        "components/plugins/repo-instructions/evals/test_artifact_contract.py",
+        "components/plugins/repo-instructions/evals/test_workflow_contract.py",
+        "components/plugins/repo-instructions/evals/fixtures/expected/draft-node-service.AGENTS.md",
+        "components/plugins/repo-instructions/evals/fixtures/expected/audit-stale-architecture.report.md",
+        "components/plugins/telegram-tower/evals/spec_check.py",
+    ]
+    for rel in validation_assets:
+        check(f"validation asset exists: {rel}", (ROOT / rel).is_file())
+    matrix = (ROOT / "docs" / "validation-matrix.md").read_text(encoding="utf-8")
+    check(
+        "validation matrix reports unsupported capabilities explicitly",
+        "unsupported" in matrix.lower() and "live model" in matrix.lower(),
+    )
     check(
         "standalone grader and bundled grader instructions stay synchronized",
         body(COMPONENTS / "agents" / "style-grader" / "agent.md") == (skill / "references" / "grader.md").read_text(encoding="utf-8"),

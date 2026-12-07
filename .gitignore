@@ -14,3 +14,6 @@ __pycache__/
 
 # Evaluation results (generated runtime artifacts, not source)
 results/
+
+# Validation artifacts (logs and summaries, not source)
+artifacts/
