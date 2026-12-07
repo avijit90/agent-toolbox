@@ -1,0 +1,4 @@
+name: repo-docs
+description: Create and maintain a repository's agent and human docs, AGENTS.md-first.
+components:
+  - components/skills/init-repo-docs

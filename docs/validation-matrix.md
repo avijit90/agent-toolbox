@@ -45,8 +45,9 @@ variables.
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
 | `skill-creator-backend` | contract | Skill-creator backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
+| `init-repo-docs-contract` | contract | Reviewed reference outputs pass every scripted eval assertion; raw fixtures fail; defect matrix for pointer, commands, links, placeholders, length, filler, tree dumps, duplication, stale facts | Judged rubric criteria need a grader; live runs are manual |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
-| `mutation` | mutation | 17 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
+| `mutation` | mutation | 19 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
 ## Artifact contracts
 
@@ -117,7 +118,9 @@ coverage gap and fails the mutation suite. Current mutants cover:
   becoming allow;
 - a swallowed backend non-zero exit and a dropped style payload;
 - a swallowed skill-creator backend exit, a failed trigger probe scored as a
-  miss, and an adapted component that loses its upstream license.
+  miss, and an adapted component that loses its upstream license;
+- an init-repo-docs checker that accepts a CLAUDE.md with content, or stops
+  verifying package.json scripts.
 
 ## CI
 

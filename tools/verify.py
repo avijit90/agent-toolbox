@@ -32,6 +32,7 @@ EXPECTED_PLUGINS = {
     "lgtm",
     "principal-engineer-eval",
     "authoring-kit",
+    "repo-docs",
 }
 # Components adapted from third-party sources must keep the upstream license
 # and a provenance record naming the source commit and the changes made.
@@ -190,6 +191,15 @@ def main() -> None:
             if not (skill_dir / ref).exists()
         )
         check(f"skill {skill_dir.name} references resolve inside the component", not missing, ", ".join(missing))
+
+    init_docs = COMPONENTS / "skills" / "init-repo-docs"
+    check("repo-docs composes init-repo-docs", "components/skills/init-repo-docs" in plugin_components.get("repo-docs", []))
+    check("init-repo-docs bundles its deterministic checker", (init_docs / "scripts" / "check_docs.py").is_file())
+    check("init-repo-docs bundles its rubric", (init_docs / "references" / "rubric.md").is_file())
+    init_evals = json.loads((init_docs / "evals" / "evals.json").read_text(encoding="utf-8"))
+    for case in init_evals["evals"]:
+        check(f"init-repo-docs eval {case['name']} fixture exists", all((init_docs / "evals" / f).is_dir() for f in case["files"]))
+        check(f"init-repo-docs eval {case['name']} has reference outputs", all((init_docs / "evals" / "expected" / case["name"] / d).is_file() for d in ("AGENTS.md", "README.md", "CLAUDE.md")))
 
     creator = COMPONENTS / "skills" / "skill-creator"
     for script in ("agent_backend.py", "run_eval.py", "improve_description.py", "run_loop.py", "aggregate_benchmark.py", "quick_validate.py"):
