@@ -44,8 +44,9 @@ variables.
 | `skill-creator-backend` | contract | Skill-creator backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
 | `init-repo-docs-contract` | contract | Reviewed reference outputs pass every scripted eval assertion; raw fixtures fail; defect matrix for pointer, commands, links, placeholders, length, filler, tree dumps, duplication, stale facts | Judged rubric criteria need a grader; live runs are manual |
 | `reevaluate-docs-contract` | contract | Reference audit reports and fixed docs pass every scripted eval assertion; review-only runs that edit fail; report-contract and slop-scan defect matrices | Judged criteria need a grader; live runs are manual |
+| `setup-repo-knowledge-contract` | contract | Reference glossary, ADRs, and feature maps pass every scripted eval assertion; defect matrix for glossary order/duplicates/thin entries, ADR numbering/titles/status/index, feature-map sections and paths, AGENTS.md pointers | Truth of definitions and rationale is judged; live runs are manual |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
-| `mutation` | mutation | 15 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
+| `mutation` | mutation | 17 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
 ## Artifact contracts
 
@@ -114,7 +115,9 @@ coverage gap and fails the mutation suite. Current mutants cover:
 - an init-repo-docs checker that accepts a CLAUDE.md with content, or stops
   verifying package.json scripts;
 - a report contract that stops checking summary counts, a slop scan that reads
-  code blocks, and a shared rubric copy that drifts.
+  code blocks, and a shared rubric copy that drifts;
+- a knowledge checker that accepts gapped ADR numbers or stops requiring
+  AGENTS.md pointers.
 
 ## CI
 

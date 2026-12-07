@@ -94,6 +94,7 @@ def load_suites() -> list[Suite]:
     creator = ROOT / "components" / "skills" / "skill-creator"
     init_docs = ROOT / "components" / "skills" / "init-repo-docs"
     reevaluate = ROOT / "components" / "skills" / "reevaluate-docs"
+    knowledge = ROOT / "components" / "skills" / "setup-repo-knowledge"
     return [
         Suite(
             "catalog-static",
@@ -159,6 +160,13 @@ def load_suites() -> list[Suite]:
             "Reference audit reports and fixed docs pass every scripted eval assertion; report-contract and slop-scan defect matrices",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             reevaluate,
+        ),
+        Suite(
+            "setup-repo-knowledge-contract",
+            "contract",
+            "Reference glossary/ADR/feature-map outputs pass every scripted eval assertion; check_knowledge defect matrix",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            knowledge,
         ),
         Suite(
             "runner-self-tests",

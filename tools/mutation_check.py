@@ -50,6 +50,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
         "components/skills/init-repo-docs",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
+    "setup-repo-knowledge": (
+        "components/skills/setup-repo-knowledge",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
     "reevaluate-docs": (
         "components/skills/reevaluate-docs",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
@@ -163,6 +167,22 @@ MUTANTS = [
         "catalog",
         find="| G4 No invention |",
         replace="| G4 No guessing |",
+    ),
+    Mutant(
+        "knowledge-adr-numbering-unchecked",
+        "check_knowledge accepts ADR numbers with gaps",
+        "components/skills/setup-repo-knowledge/scripts/check_knowledge.py",
+        "setup-repo-knowledge",
+        find="if numbers and numbers != list(range(1, len(numbers) + 1)):",
+        replace="if False:",
+    ),
+    Mutant(
+        "knowledge-pointer-check-disabled",
+        "check_knowledge stops requiring AGENTS.md pointers",
+        "components/skills/setup-repo-knowledge/scripts/check_knowledge.py",
+        "setup-repo-knowledge",
+        find="if present[key] and target not in text:",
+        replace="if False:",
     ),
     Mutant(
         "catalog-adapted-license-removed",
