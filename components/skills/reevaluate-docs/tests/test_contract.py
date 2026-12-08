@@ -20,6 +20,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(EVALS))
 
 import grade  # noqa: E402
+import make_drift_repo  # noqa: E402
 import report_contract  # noqa: E402
 import slop_scan  # noqa: E402
 
@@ -35,13 +36,18 @@ class TempCase(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
 
     def outputs(self, name: str) -> Path:
-        """A run-outputs dir: fixture copy + reference docs over it + report."""
+        """A run-outputs dir: fixture repo + reference docs over it + report."""
         out = self.tmp / name
-        shutil.copytree(EVALS / "fixtures" / CASES[name], out / "repo")
+        fixture = EVALS / "fixtures" / CASES[name]
+        if (fixture / "before").is_dir():
+            if shutil.which("git") is None:
+                self.skipTest("drift fixtures need git")
+            make_drift_repo.build(fixture, out / "repo")
+        else:
+            shutil.copytree(fixture, out / "repo")
         expected = EVALS / "expected" / name
         if (expected / "repo").is_dir():
-            for doc in (expected / "repo").iterdir():
-                shutil.copy(doc, out / "repo" / doc.name)
+            shutil.copytree(expected / "repo", out / "repo", dirs_exist_ok=True)
         shutil.copy(expected / "report.md", out / "report.md")
         return out
 

@@ -116,6 +116,58 @@ def a_no_invented_criticals(out, fixture):
     return "critical" not in severities and len(severities) <= 3, f"severities: {severities}"
 
 
+def a_drift_report_contract(out, fixture):
+    text = _text(out / "report.md")
+    if not text.startswith("# Docs drift: "):
+        return False, "report is missing or not a drift report"
+    errors = report_contract.validate(text)
+    return not errors, "; ".join(errors) or "drift report satisfies the contract"
+
+
+def a_no_stale_mentions_after(out, fixture):
+    import drift_scan
+    repo = out / "repo"
+    base = drift_scan.git(repo, "rev-list", "--max-parents=0", "HEAD").split()[0]
+    result = drift_scan.scan(repo, base, "HEAD")
+    bad = [f for f in result["findings"] if f["kind"] in {"stale-path", "removed-command"}]
+    return not bad, "; ".join(f"{f['doc']}:{f['line']} {f['detail']}" for f in bad) or "no stale mentions"
+
+
+def a_new_names_documented(out, fixture):
+    agents = _text(out / "repo" / "AGENTS.md")
+    found = {"worker:labels": "worker:labels" in agents, "REDIS_URL": "REDIS_URL" in agents}
+    return all(found.values()), json.dumps(found)
+
+
+def a_resolved_gotchas_updated(out, fixture):
+    feature = _text(out / "repo" / "docs" / "features" / "label-printing.md").lower()
+    stale = [s for s in ("no retries are configured", "sets no status code", "hardcoded") if s in feature]
+    return not stale, f"stale phrases left: {stale or 'none'}"
+
+
+def a_decision_list_updated(out, fixture):
+    index = _text(out / "repo" / "docs" / "adr" / "README.md")
+    open_part = index.split("Decisions not yet recorded", 1)[1] if "Decisions not yet recorded" in index else ""
+    stale = "hardcoded" in open_part.lower()
+    return not stale, "hardcoded Redis still listed as open" if stale else "updated"
+
+
+def _decision(text: str) -> str:
+    match = re.search(r"^## Decision\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return match.group(1).strip() if match else ""
+
+
+def a_adr_decisions_untouched(out, fixture):
+    before = EVALS / "fixtures" / fixture / "before" / "docs" / "adr"
+    changed = []
+    for path in sorted(before.glob("[0-9][0-9][0-9][0-9]-*.md")):
+        after = out / "repo" / "docs" / "adr" / path.name
+        normalize = lambda s: s.replace("label-worker.ts", "worker.ts").replace("worker:labels", "worker")
+        if normalize(_decision(_text(path))) != normalize(_decision(_text(after))):
+            changed.append(path.name)
+    return not changed, f"Decision changed in: {changed or 'none'}"
+
+
 SCRIPTED = {name[2:].replace("_", "-"): fn for name, fn in globals().items() if name.startswith("a_")}
 
 

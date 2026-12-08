@@ -67,3 +67,34 @@ Use exactly this structure. `scripts/report_contract.py` checks it, so headings,
 - **Order findings** critical first.
 - **Proposed changes** cite the findings they fix. If nothing should change, write `None.` under the heading.
 - Gate failures and criteria below B each have at least one finding.
+- **Keep it short.** The report is read by a person deciding what to approve. One finding per *cause*, not per line: "worker renamed; 7 stale mentions" with the locations listed in Fix, not seven findings. Evidence and Fix are one or two lines each. For a small repo, aim for a report under about 80 lines.
+
+## Drift report
+
+For the drift mode, use this shorter structure. Findings and proposed changes use the same format as above; there are no gates or grades.
+
+````markdown
+# Docs drift: <base>..<head>
+
+## Summary
+
+- Range: <base>..<head> (<why this range, e.g. "PR branch vs main" or "merge 1a2b3c">)
+- Changed files: <N>
+- Docs affected: <N>
+- Findings: <N>
+
+## Findings
+
+### 1. Worker renamed; docs still name the old file
+
+- **File:** `docs/features/label-printing.md:8`
+- **Severity:** critical
+- **Evidence:** drift scan `stale-path`: `src/jobs/worker.ts` was renamed to `src/jobs/label-worker.ts` in this range
+- **Fix:** replace the path at `AGENTS.md:18`, `docs/GLOSSARY.md:5`, and `docs/features/label-printing.md:8,15,21`
+
+## Proposed changes
+
+...
+````
+
+Rules: the summary's Findings count matches the numbered findings; every finding cites evidence from the range; findings are ordered critical, major, minor. A `changed-reference` you confirmed is still true is not a finding.

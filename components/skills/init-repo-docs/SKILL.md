@@ -1,6 +1,6 @@
 ---
 name: init-repo-docs
-description: Set up or redo a repository's agent and human docs, AGENTS.md-first. Writes AGENTS.md (everything a coding agent needs to work in the repo), a README.md for people, and a one-line CLAUDE.md that imports AGENTS.md. Use when the user asks to init, bootstrap, generate, or regenerate a README, AGENTS.md, or CLAUDE.md, wants /init-style docs, wants to migrate an existing CLAUDE.md or Cursor/Copilot rules into AGENTS.md, or says their agent docs are missing, stale, or bloated.
+description: Create or regenerate a repo's README.md, AGENTS.md, and a one-line CLAUDE.md that imports AGENTS.md, from evidence in the code. Use for /init-style setup, writing or redoing these files, or migrating an old CLAUDE.md or Cursor/Copilot rules into AGENTS.md.
 ---
 
 # Init repo docs

@@ -1,6 +1,6 @@
 ---
 name: setup-repo-knowledge
-description: Set up a repository's knowledge base under docs/, built from evidence in the code: a GLOSSARY.md of domain terms, ADRs for decisions already made (docs/adr/), and feature maps showing how each feature is wired (docs/features/), all linked from AGENTS.md with a note on when to read each. Use when the user asks for a glossary, ADRs or architecture decision records, feature maps, a docs/ knowledge base, or "document the domain/decisions/features", or when AGENTS.md is getting too long and needs somewhere deeper to point.
+description: Build a docs/ knowledge base from evidence in the code: GLOSSARY.md, ADRs for decisions already made, and feature maps of how each feature is wired, linked from AGENTS.md. Use when asked for a glossary, ADRs, feature maps, or somewhere deeper for AGENTS.md to point.
 ---
 
 # Set up repo knowledge

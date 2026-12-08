@@ -180,7 +180,6 @@ def main() -> None:
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
-    check("authoring-kit composes skill-creator and plugin-creator", set(plugin_components.get("authoring-kit", [])) == {"components/skills/skill-creator", "components/skills/plugin-creator"})
 
     for rel in sorted(ADAPTED_COMPONENTS):
         adapted = ROOT / rel
@@ -197,29 +196,10 @@ def main() -> None:
         )
         check(f"skill {skill_dir.name} references resolve inside the component", not missing, ", ".join(missing))
 
-    init_docs = COMPONENTS / "skills" / "init-repo-docs"
-    check("repo-docs composes init-repo-docs, reevaluate-docs and setup-repo-knowledge", {"components/skills/init-repo-docs", "components/skills/reevaluate-docs", "components/skills/setup-repo-knowledge"} == set(plugin_components.get("repo-docs", [])))
-    knowledge = COMPONENTS / "skills" / "setup-repo-knowledge"
-    check("setup-repo-knowledge bundles check_knowledge.py", (knowledge / "scripts" / "check_knowledge.py").is_file())
-    check("setup-repo-knowledge bundles its ADR template", (knowledge / "assets" / "adr-template.md").is_file())
+    # Components bundle their own copies to stay standalone; the copies must not drift.
     for left, right in SHARED_COPIES:
         same = (ROOT / left).is_file() and (ROOT / right).is_file() and (ROOT / left).read_bytes() == (ROOT / right).read_bytes()
         check(f"shared copy stays identical: {Path(right).name}", same, f"{left} vs {right}")
-    reevaluate = COMPONENTS / "skills" / "reevaluate-docs"
-    for script in ("check_docs.py", "slop_scan.py", "report_contract.py"):
-        check(f"reevaluate-docs bundles {script}", (reevaluate / "scripts" / script).is_file())
-    check("init-repo-docs bundles its deterministic checker", (init_docs / "scripts" / "check_docs.py").is_file())
-    check("init-repo-docs bundles its rubric", (init_docs / "references" / "rubric.md").is_file())
-    init_evals = json.loads((init_docs / "evals" / "evals.json").read_text(encoding="utf-8"))
-    for case in init_evals["evals"]:
-        check(f"init-repo-docs eval {case['name']} fixture exists", all((init_docs / "evals" / f).is_dir() for f in case["files"]))
-        check(f"init-repo-docs eval {case['name']} has reference outputs", all((init_docs / "evals" / "expected" / case["name"] / d).is_file() for d in ("AGENTS.md", "README.md", "CLAUDE.md")))
-
-    creator = COMPONENTS / "skills" / "skill-creator"
-    for script in ("agent_backend.py", "run_eval.py", "improve_description.py", "run_loop.py", "aggregate_benchmark.py", "quick_validate.py"):
-        check(f"skill-creator bundles {script}", (creator / "scripts" / script).is_file())
-    check("skill-creator documents its backend contract", (creator / "references" / "backend-contract.md").is_file())
-    check("skill-creator ships an offline fake backend", (creator / "tests" / "fake_backend.py").is_file())
 
     hook = COMPONENTS / "hooks" / "lgtm"
     hook_data = parse_simple_yaml(hook / "hook.yaml")

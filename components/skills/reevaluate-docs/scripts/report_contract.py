@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a docs re-evaluation report against references/report-format.md.
+"""Validate a docs re-evaluation or drift report against references/report-format.md.
 
 Usage:
     report_contract.py <report.md> [--json]
@@ -45,7 +45,59 @@ def _summary_value(summary: str, label: str) -> str | None:
     return match.group(1).strip() if match else None
 
 
+def _findings(text: str, errors: list[str]) -> list[str]:
+    """Validate numbered findings and return their numbers."""
+    findings_text = _section(text, "## Findings")
+    blocks = re.split(r"^### (\d+)\. ", findings_text, flags=re.M)
+    numbers, bodies = blocks[1::2], blocks[2::2]
+    if [int(n) for n in numbers] != list(range(1, len(numbers) + 1)):
+        errors.append(f"findings must be numbered 1..N; found {numbers}")
+    severities = []
+    for number, body in zip(numbers, bodies):
+        for field in ("File", "Severity", "Evidence", "Fix"):
+            match = re.search(rf"^- \*\*{field}:\*\*\s*(\S.*)$", body, re.M)
+            if not match:
+                errors.append(f"finding {number} is missing **{field}:**")
+            elif field == "Severity":
+                value = match.group(1).strip()
+                if value not in SEVERITIES:
+                    errors.append(f"finding {number} has severity {value!r}; use one of {SEVERITIES}")
+                severities.append(value)
+    ranks = [SEVERITIES.index(s) for s in severities if s in SEVERITIES]
+    if ranks != sorted(ranks):
+        errors.append("findings must be ordered critical, then major, then minor")
+    return numbers
+
+
+DRIFT_SECTIONS = ["## Summary", "## Findings", "## Proposed changes"]
+
+
+def validate_drift(text: str) -> list[str]:
+    errors: list[str] = []
+    positions = [text.find(h + "\n") for h in DRIFT_SECTIONS]
+    for heading, pos in zip(DRIFT_SECTIONS, positions):
+        if pos < 0:
+            errors.append(f"missing section {heading!r}")
+    if errors:
+        return errors
+    if positions != sorted(positions):
+        errors.append("sections are out of order")
+    numbers = _findings(text, errors)
+    if not _section(text, "## Proposed changes").strip():
+        errors.append("'## Proposed changes' is empty; write 'None.' if nothing should change")
+    summary = _section(text, "## Summary")
+    for label in ("Range", "Changed files", "Docs affected"):
+        if _summary_value(summary, label) is None:
+            errors.append(f"summary is missing '{label}'")
+    actual = _summary_value(summary, "Findings")
+    if actual != str(len(numbers)):
+        errors.append(f"summary 'Findings' is {actual!r}; findings say {str(len(numbers))!r}")
+    return errors
+
+
 def validate(text: str) -> list[str]:
+    if re.match(r"^# Docs drift: \S", text):
+        return validate_drift(text)
     errors: list[str] = []
     if not re.match(r"^# Docs re-evaluation: \S", text):
         errors.append("report must start with '# Docs re-evaluation: <repo name>'")
@@ -83,25 +135,7 @@ def validate(text: str) -> list[str]:
             graded += 1
             at_b += row[2] in {"A", "B"}
 
-    findings_text = _section(text, "## Findings")
-    blocks = re.split(r"^### (\d+)\. ", findings_text, flags=re.M)
-    numbers, bodies = blocks[1::2], blocks[2::2]
-    if [int(n) for n in numbers] != list(range(1, len(numbers) + 1)):
-        errors.append(f"findings must be numbered 1..N; found {numbers}")
-    severities = []
-    for number, body in zip(numbers, bodies):
-        for field in ("File", "Severity", "Evidence", "Fix"):
-            match = re.search(rf"^- \*\*{field}:\*\*\s*(\S.*)$", body, re.M)
-            if not match:
-                errors.append(f"finding {number} is missing **{field}:**")
-            elif field == "Severity":
-                value = match.group(1).strip()
-                if value not in SEVERITIES:
-                    errors.append(f"finding {number} has severity {value!r}; use one of {SEVERITIES}")
-                severities.append(value)
-    ranks = [SEVERITIES.index(s) for s in severities if s in SEVERITIES]
-    if ranks != sorted(ranks):
-        errors.append("findings must be ordered critical, then major, then minor")
+    numbers = _findings(text, errors)
     failing = (len(gates) - holding) + (graded - at_b)
     if failing and not numbers:
         errors.append("gate failures or grades below B need at least one finding")

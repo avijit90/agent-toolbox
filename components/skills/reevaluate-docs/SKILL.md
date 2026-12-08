@@ -1,15 +1,16 @@
 ---
 name: reevaluate-docs
-description: Re-evaluate and deslop a repository's docs (AGENTS.md, CLAUDE.md, README.md, nested agent files, other agents' rule files, and docs/ such as a glossary, ADRs, and feature maps). Grades them against a rubric, finds stale facts by checking the code, flags AI-sounding filler and padding, reports first, then applies targeted fixes the user approves. Use when the user asks to audit, review, check, refresh, clean up, deslop, or tighten their agent or repo docs, says the docs feel stale, bloated, or AI-written, or wants to capture what this session learned into AGENTS.md.
+description: Audit and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, docs/) against the code, or check what a merge or PR made stale. Reports with evidence first, then applies approved fixes; also captures session learnings. Use for doc audits, cleanup, AI-sounding filler, or docs drift after a change.
 ---
 
 # Re-evaluate docs
 
 Audit a repository's docs against the code and against `references/rubric.md`, report what is wrong with evidence, then make the smallest changes that fix it. **Report before editing, and edit only what the user approves.**
 
-This skill has two modes. Pick by the request:
+This skill has three modes. Pick by the request:
 
 - **Audit** (default): "check / review / deslop / refresh our docs". Run every phase.
+- **Drift since a change**: "update the docs after this PR", "did this merge break the docs", "what did we just make stale". Skip to `## Drift since a change` below.
 - **Capture learnings**: "update the docs with what we learned", at the end of a working session. Skip to `## Capture learnings` below.
 
 ## Phase 1: Discover
@@ -67,6 +68,23 @@ Follow `references/update-guidelines.md`:
 
 Re-run `scripts/check_docs.py` and `scripts/slop_scan.py` after editing. **Done when** both are clean for the approved scope and you have listed what changed, by finding number, plus anything skipped.
 
+## Drift since a change
+
+A full audit re-checks everything; after a change, only what the change touched can have gone stale. Scope the work to the diff.
+
+1. **Pick the range.** For a branch or PR, from its merge-base with the default branch to its head; right after a merge on the default branch, the merge itself. Then run:
+   ```bash
+   python3 scripts/drift_scan.py <repo> [--base <ref>] [--head <ref>] --json
+   ```
+   With no `--base` it chooses one of those ranges itself. Say which range you used.
+2. **Fix the certain ones.** `stale-path` and `removed-command` findings are docs naming a file or command the range removed. The suggestion names the replacement when the scan can tell (a rename, a newly added script); otherwise read the diff to find it.
+3. **Judge the review ones.** For each `changed-reference`, read `git diff <base>..<head> -- <file>` next to the doc's claim and decide: still true, or stale. Group by doc. Expect behavior changes to hide here: a gotcha the change fixed, a default it changed, a "not yet" that is now done.
+4. **Check decisions.** ADRs are history. In an existing ADR you may update a renamed path or command name, and nothing else. If the change contradicts an ADR's decision, propose a new ADR that supersedes it, and set the old one's status to `superseded by NNNN`. If it makes a consequence outdated (a "not yet" that is now done), append a dated `Update:` line rather than rewriting. If it resolves an item under "Decisions not yet recorded", update or remove that item.
+5. **Consider the additions.** For `undocumented-command` and `undocumented-env`, add a line to AGENTS.md only if it passes the line test (would an agent get it wrong without it?).
+6. **Report and apply.** Use the drift report in `references/report-format.md`, then apply what the user approves, as in Phase 5. Re-run `drift_scan.py` with the same `--base`: it reads docs from the working tree, so fixed mentions drop out.
+
+**Done when** no `stale-path` or `removed-command` findings remain, every `changed-reference` is updated or confirmed true, and `scripts/check_docs.py` reports no errors.
+
 ## Capture learnings
 
 At the end of a session, reflect on what context was missing that would have helped:
@@ -86,4 +104,5 @@ For each, decide where it belongs: AGENTS.md (team-shared, every task), a doc in
 - `references/update-guidelines.md`: what to add, what not to add, and how to propose changes
 - `scripts/check_docs.py`: deterministic doc checks (shared with `init-repo-docs`; keep identical)
 - `scripts/slop_scan.py`: phrase-level slop candidates with file and line
-- `scripts/report_contract.py`: validates a saved report's shape
+- `scripts/drift_scan.py`: maps a commit range's changes to the doc lines they may have made stale
+- `scripts/report_contract.py`: validates a saved report's shape (audit or drift)
