@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Structural checks for a repository's docs/ knowledge base.
+"""Structural checks for a repository's knowledge base.
 
-Checks docs/GLOSSARY.md, docs/adr/, and the selected implementation-map
-directory when they exist. AGENTS.md must point at each one. The skill's
-evidence rule covers whether a definition or rationale is true.
+Checks the glossary or glossary map, docs/adr/, and the selected
+implementation-map directory when they exist. Agent guidance must point at
+each one. The skill's evidence rule covers whether a definition or rationale
+is true.
 
 Usage:
-    check_knowledge.py <repo-dir> [--implementation-dir <repo-relative-path>] [--json]
+    check_knowledge.py <repo-dir> [--glossary <path>] [--implementation-dir <path>] [--json]
 
 Exit status: 0 when there are no errors (warnings allowed), 1 otherwise,
 2 on bad usage.
@@ -20,14 +21,21 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from urllib.parse import unquote
 
 ADR_NAME = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 ADR_STATUS = re.compile(r"^Status:\s*(proposed|accepted|rejected|deprecated|superseded by \S.*)\s*$", re.I | re.M)
 ADR_SECTIONS = ("## Context", "## Decision", "## Consequences")
 DEFAULT_IMPLEMENTATION_DIR = "docs/features"
 FEATURE_SECTIONS = ("## Entry points", "## Flow", "## Key files", "## Tests")
-GLOSSARY_ENTRY = re.compile(r"^- \*\*([^*]+)\*\*:\s*(.*)$")
-LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+GLOSSARY_ENTRY = re.compile(r"^(- )?\*\*([^*]+)\*\*:[ \t]*(.*)$")
+GLOSSARY_NOTE = re.compile(r"^(_Avoid_|\*Avoid\*):", re.I)
+GLOSSARY_MAP = "GLOSSARY-MAP.md"
+GLOSSARY_DESTINATIONS = (
+    (GLOSSARY_MAP, f"docs/{GLOSSARY_MAP}"),
+    ("docs/GLOSSARY.md", "GLOSSARY.md"),
+)
+LINK = re.compile(r"\[[^\]]*\]\((<[^>\n]+>|[^)\s]+)\)")
 REPO_PATH = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+/?)`")
 NON_ADR_FILES = {"INDEX.md", "README.md", "index.md", "template.md", "adr-template.md", "0000-template.md"}
 
@@ -48,12 +56,17 @@ def _outside_code(text: str) -> str:
     return re.sub(r"```.*?```", "", text, flags=re.S)
 
 
+def _local_link_path(target: str) -> str:
+    target = target.removeprefix("<").removesuffix(">")
+    if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("//"):
+        return ""
+    return unquote(target.partition("#")[0])
+
+
 def check_links_and_paths(repo: Path, path: Path, out: list[Finding]) -> None:
     text = _outside_code(path.read_text(encoding="utf-8"))
     for target in LINK.findall(text):
-        if re.match(r"^[a-z]+:", target) or target.startswith("#"):
-            continue
-        local = target.split("#", 1)[0]
+        local = _local_link_path(target)
         if local and not (path.parent / local).resolve().exists():
             out.append(Finding("broken-link", "error", _rel(repo, path), f"link target does not exist: {target}"))
     for ref in sorted(set(REPO_PATH.findall(text))):
@@ -62,31 +75,84 @@ def check_links_and_paths(repo: Path, path: Path, out: list[Finding]) -> None:
             out.append(Finding("stale-path", "error", _rel(repo, path), f"`{ref}` does not exist"))
 
 
-def check_glossary(repo: Path, out: list[Finding]) -> bool:
-    path = repo / "docs" / "GLOSSARY.md"
-    if not path.is_file():
-        return False
+def glossary_entries(text: str) -> list[tuple[str, str, bool]]:
+    entries = []
+    continuation = None
+    for line in _outside_code(text).splitlines():
+        line = line.strip()
+        match = GLOSSARY_ENTRY.fullmatch(line)
+        if match:
+            bullet, term, inline = match.groups()
+            definition = [inline] if inline else []
+            entries.append((term.strip(), definition, bool(bullet)))
+            continuation = None if bullet else definition
+        elif not line or line.startswith(("#", "- ")) or GLOSSARY_NOTE.match(line):
+            continuation = None
+        elif continuation is not None:
+            continuation.append(line)
+    return [(term, " ".join(definition), bullet) for term, definition, bullet in entries]
+
+
+def check_glossary(repo: Path, path: Path, out: list[Finding]) -> None:
     text = path.read_text(encoding="utf-8")
     rel = _rel(repo, path)
     if not text.startswith("# "):
-        out.append(Finding("glossary-title", "error", rel, "GLOSSARY.md must start with a level-1 title"))
-    entries = [GLOSSARY_ENTRY.match(ln) for ln in text.splitlines()]
-    entries = [m for m in entries if m]
+        out.append(Finding("glossary-title", "error", rel, "glossary must start with a level-1 title"))
+    entries = glossary_entries(text)
     if not entries:
-        out.append(Finding("glossary-empty", "error", rel, "no entries in the form `- **Term**: definition`"))
-        return True
-    terms = [m.group(1).strip() for m in entries]
-    lowered = [t.lower() for t in terms]
+        out.append(Finding("glossary-empty", "error", rel, "no entries in the form **Term**: or - **Term**: definition"))
+    lowered = [term.casefold() for term, _, _ in entries]
     dupes = sorted({t for t in lowered if lowered.count(t) > 1})
     if dupes:
         out.append(Finding("glossary-duplicate", "error", rel, f"duplicate terms: {dupes}"))
-    if lowered != sorted(lowered):
+    if all(bullet for _, _, bullet in entries) and lowered != sorted(lowered):
         out.append(Finding("glossary-unsorted", "error", rel, "entries must be sorted alphabetically"))
-    for term, match in zip(terms, entries):
-        if len(match.group(2).split()) < 4:
+    for term, definition, _ in entries:
+        if len(definition.split()) < 4:
             out.append(Finding("glossary-thin", "error", rel, f"definition of {term!r} is too short to be useful"))
     check_links_and_paths(repo, path, out)
-    return True
+
+
+def check_glossary_map(repo: Path, path: Path, out: list[Finding]) -> None:
+    text = _outside_code(path.read_text(encoding="utf-8"))
+    rel = _rel(repo, path)
+    if not text.startswith("# "):
+        out.append(Finding("glossary-map-title", "error", rel, "glossary map must start with a level-1 title"))
+    contexts = re.search(r"^## Contexts[ \t]*\n(.*?)(?=^#{1,2} |\Z)", text, re.I | re.M | re.S)
+    destinations = set()
+    for target in LINK.findall(contexts[1] if contexts else text):
+        local = Path(_local_link_path(target))
+        destination = (path.parent / local).resolve()
+        if (local.is_absolute() or local.suffix.lower() != ".md"
+                or not destination.is_relative_to(repo)
+                or destination.name.casefold() == GLOSSARY_MAP.casefold()
+                or destination.is_dir()):
+            out.append(Finding("glossary-map-target", "error", rel, f"context must link to a glossary in this repository: {target}"))
+            continue
+        destinations.add(destination)
+    if len(destinations) < 2:
+        out.append(Finding("glossary-map-contexts", "error", rel, "link at least two distinct context glossaries"))
+    check_links_and_paths(repo, path, out)
+    for destination in sorted(destinations):
+        if destination.is_file():
+            check_glossary(repo, destination, out)
+
+
+def _glossary_pointer(text: str, target: str) -> bool:
+    if any(Path(_local_link_path(link)).as_posix() == target for link in LINK.findall(text)):
+        return True
+    # Keep existing pointers written as plain paths or inline code.
+    pattern = rf"(?<![\w./-])(?:\./)?{re.escape(target)}(?![\w/-]|\.[\w.])"
+    return re.search(pattern, LINK.sub("", text)) is not None
+
+
+def select_glossary(repo: Path, guidance: str) -> Path | None:
+    for group in GLOSSARY_DESTINATIONS:
+        paths = (repo / spelling for name in group for spelling in (name, name.lower()))
+        existing = [path for path in paths if path.is_file()]
+        if existing:
+            return next((path for path in existing if _glossary_pointer(guidance, _rel(repo, path))), existing[0])
+    return None
 
 
 def navigation_index(directory: Path) -> Path:
@@ -170,35 +236,54 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
     return True
 
 
-def check_pointers(repo: Path, present: dict[str, bool], out: list[Finding], implementation_dir: str) -> None:
-    agents = repo / "AGENTS.md"
-    if not agents.is_file():
-        if any(present.values()):
-            out.append(Finding("agents-missing", "warn", "AGENTS.md", "no AGENTS.md to point at the knowledge base"))
+def check_pointers(
+    guidance: Path, text: str | None, glossary: str | None, present: dict[str, bool],
+    out: list[Finding], implementation_dir: str,
+) -> None:
+    if text is None:
+        if glossary or any(present.values()):
+            out.append(Finding("agents-missing", "warn", "AGENTS.md", "no AGENTS.md or CLAUDE.md to point at the knowledge base"))
         return
-    text = agents.read_text(encoding="utf-8")
-    targets = {"glossary": "docs/GLOSSARY.md", "adr": "docs/adr", "features": implementation_dir}
+    if glossary and not _glossary_pointer(text, glossary):
+        out.append(Finding("pointer-missing", "error", guidance.name, f"{guidance.name} does not point at {glossary}"))
+    targets = {"adr": "docs/adr", "features": implementation_dir}
     for key, target in targets.items():
         if present[key] and target not in text:
-            out.append(Finding("pointer-missing", "error", "AGENTS.md", f"AGENTS.md does not point at {target}"))
+            out.append(Finding("pointer-missing", "error", guidance.name, f"{guidance.name} does not point at {target}"))
 
 
-def check(repo: Path, implementation_dir: str = DEFAULT_IMPLEMENTATION_DIR) -> list[Finding]:
+def check(repo: Path, implementation_dir: str = DEFAULT_IMPLEMENTATION_DIR, glossary: Path | None = None) -> list[Finding]:
+    repo = repo.resolve()
     out: list[Finding] = []
+    guidance = repo / "AGENTS.md"
+    if not guidance.is_file() and (repo / "CLAUDE.md").is_file():
+        guidance = repo / "CLAUDE.md"
+    guidance_text = _outside_code(guidance.read_text(encoding="utf-8")) if guidance.is_file() else None
+    destination = repo / glossary if glossary else select_glossary(repo, guidance_text or "")
+    glossary_target = None
+    if destination:
+        if not destination.is_file() or not destination.resolve().is_relative_to(repo):
+            out.append(Finding("glossary-missing", "error", str(glossary or _rel(repo, destination)), "expected a glossary or glossary map file within the repository"))
+        else:
+            glossary_target = _rel(repo, destination)
+            if destination.name.casefold() == GLOSSARY_MAP.casefold():
+                check_glossary_map(repo, destination, out)
+            else:
+                check_glossary(repo, destination, out)
     present = {
-        "glossary": check_glossary(repo, out),
         "adr": check_adrs(repo, out),
         "features": check_features(repo, out, implementation_dir),
     }
-    if not any(present.values()):
-        out.append(Finding("nothing-to-check", "error", "docs", f"no docs/GLOSSARY.md, docs/adr/, or {implementation_dir}/ found"))
-    check_pointers(repo, present, out, implementation_dir)
+    if destination is None and not any(present.values()):
+        out.append(Finding("nothing-to-check", "error", "docs", f"no glossary, glossary map, docs/adr/, or {implementation_dir}/ found"))
+    check_pointers(guidance, guidance_text, glossary_target, present, out, implementation_dir)
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo")
+    parser.add_argument("--glossary", type=Path, help="glossary or glossary map file relative to the repository")
     parser.add_argument(
         "--implementation-dir",
         type=Path,
@@ -215,7 +300,11 @@ def main(argv: list[str] | None = None) -> int:
     if not implementation_dir.parts or implementation_dir.is_absolute() or ".." in implementation_dir.parts:
         print("--implementation-dir must name a directory within the repository", file=sys.stderr)
         return 2
-    findings = check(repo, implementation_dir.as_posix())
+    if args.glossary is not None and (
+            not args.glossary.parts or args.glossary.is_absolute() or ".." in args.glossary.parts):
+        print("--glossary must name a file within the repository", file=sys.stderr)
+        return 2
+    findings = check(repo, implementation_dir.as_posix(), args.glossary)
     errors = [f for f in findings if f.severity == "error"]
     if args.json:
         print(json.dumps({"ok": not errors, "findings": [asdict(f) for f in findings]}, indent=2))

@@ -124,6 +124,94 @@ class GlossaryDefectTests(RepoCase):
         self.assertIn("stale-path", self.ids(repo))
 
 
+class GlossaryNavigationTests(RepoCase):
+    def write(self, relative: str, text: str) -> Path:
+        path = self.tmp / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_fresh_glossary_with_a_conditional_pointer(self):
+        self.write("docs/GLOSSARY.md", """# Shipping
+
+Vocabulary for physical packages.
+
+## Language
+
+**Shipment**:
+A physical package sent to a customer.
+
+**Label**:
+A printed identifier
+for a **Shipment**.
+_Avoid_: UI label
+""")
+        self.write("AGENTS.md", "# Instructions\n\n## Where to look\n\n"
+                   "- [Domain terms](docs/GLOSSARY.md). Read before naming domain types.\n")
+        self.assertEqual(self.ids(self.tmp), set())
+
+    def test_default_destinations_preserve_the_location(self):
+        for destination in ("GLOSSARY.md", "docs/glossary.md"):
+            with self.subTest(destination=destination):
+                path = self.write(destination, "# Shipping\n\n- **Label**: A printed identifier for one shipment.\n")
+                self.write("AGENTS.md", f"# Instructions\n\n- Domain terms in {destination}. Read when naming types.\n")
+                self.assertEqual(self.ids(self.tmp), set())
+                path.unlink()
+
+    def test_custom_location_with_existing_claude_guidance(self):
+        destination = "packages/shipping/Domain terms.md"
+        self.write(destination, "# Shipping\n\n- **Label**: A printed identifier for one shipment.\n")
+        self.write("CLAUDE.md", f"# Instructions\n\n- [Glossary](<{destination}>). Read when naming types.\n")
+        self.assertEqual(check_knowledge.main([str(self.tmp), "--glossary", destination]), 0)
+
+    def test_glossary_link_label_cannot_stand_in_for_the_correct_destination(self):
+        self.write("GLOSSARY.md", "# Shipping\n\n**Label**:\nA printed identifier for one shipment.\n")
+        self.write("AGENTS.md", "# Instructions\n\n- [GLOSSARY.md](docs/GLOSSARY.md.bak). Read when naming types.\n")
+        self.assertEqual(self.ids(self.tmp), {"pointer-missing"})
+
+    def test_avoid_line_cannot_stand_in_for_the_definition(self):
+        self.write("GLOSSARY.md", "# Shipping\n\n**Label**:\n_Avoid_: Any word from the UI\n")
+        self.write("AGENTS.md", "# Instructions\n\n- [Glossary](GLOSSARY.md).\n")
+        self.assertEqual(self.ids(self.tmp), {"glossary-thin"})
+
+    def mapped_repo(self) -> Path:
+        self.write("packages/billing/GLOSSARY.md", "# Billing\n\n**Account**:\nThe party responsible for paying invoices.\n")
+        self.write("packages/identity/TERMS.md", "# Identity\n\n**Account**:\nThe identity a person uses to sign in.\n")
+        self.write("AGENTS.md", "# Instructions\n\n## Where to look\n\n"
+                   "- [Domain terms](docs/GLOSSARY-MAP.md). Read before changing domain types.\n")
+        return self.write("docs/GLOSSARY-MAP.md", """# Glossary Map
+
+## Contexts
+
+- [Billing](../packages/billing/GLOSSARY.md) covers invoice responsibilities.
+- [Identity](../packages/identity/TERMS.md) covers sign-in.
+
+## Relationships
+
+- See the [project instructions](../AGENTS.md) for navigation.
+""")
+
+    def test_same_term_has_distinct_meanings_in_two_contexts(self):
+        self.mapped_repo()
+        self.assertEqual(self.ids(self.tmp), set())
+
+    def test_broken_context_link(self):
+        path = self.mapped_repo()
+        self.edit(path, "../packages/identity/TERMS.md", "../packages/identity/missing.md")
+        self.assertEqual(self.ids(self.tmp), {"broken-link"})
+
+    def test_context_links_must_lead_to_distinct_glossaries(self):
+        path = self.mapped_repo()
+        self.edit(path, "../packages/identity/TERMS.md", "../packages/billing/GLOSSARY.md")
+        self.assertEqual(self.ids(self.tmp), {"glossary-map-contexts"})
+
+    def test_context_glossary_defects_are_reported(self):
+        self.mapped_repo()
+        self.edit(self.tmp / "packages/identity/TERMS.md", "The identity a person uses to sign in.", "Identity.")
+        findings = check_knowledge.check(self.tmp)
+        self.assertEqual([(f.id, f.file) for f in findings], [("glossary-thin", "packages/identity/TERMS.md")])
+
+
 class AdrDefectTests(RepoCase):
     def adr_dir(self) -> tuple[Path, Path]:
         repo = self.repo("shipments-full-knowledge-base")

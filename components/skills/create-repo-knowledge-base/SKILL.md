@@ -1,23 +1,25 @@
 ---
 name: create-repo-knowledge-base
-description: Build a repo knowledge base from evidence in the code, covering the domain glossary, ADRs for decisions already made, and implementation maps of how features are wired. Link those references from AGENTS.md. Use for documenting terminology, past design decisions, or code paths and side effects.
+description: Use when creating a repo knowledge base, creating or maintaining a domain glossary, or recording terminology agreed during design. Find candidate terms in code, resolve naming questions with the user, and link the glossary from agent guidance. Also documents evidenced past decisions and how features are wired.
 ---
 
 # Create a repo knowledge base
 
 Use `INDEX.md` for new internal navigation indexes; keep the repo-root `README.md` for onboarding. `GLOSSARY.md` contains definitions; use `GLOSSARY-MAP.md` only to link distinct domain glossaries. Feature and Journey entries keep descriptive slugs in their collections. Preserve established custom index names and offer an explicit migration instead of creating a duplicate canonical index.
 
-Create three kinds of doc under `docs/`, each answering one question an agent (or a new teammate) has to answer before changing code safely:
+Choose the documents that serve the request:
 
 | Doc | Question | Read when |
 |---|---|---|
-| `docs/GLOSSARY.md` | What does this word mean *here*? | Naming things, reading domain code, talking to the user about the domain |
+| Glossary or glossary map | What does this word mean *here*? | Naming or changing domain types, clarifying a term |
 | `docs/adr/NNNN-*.md` | Why is it built this way, and what did we give up? | Before changing something the decision covers |
 | `docs/features/<feature>.md` | Where does this feature live and how does a request flow through it? | Before changing or debugging that feature |
 
-AGENTS.md links to each with a one-line condition. The detail lives in `docs/` and loads only when relevant, so AGENTS.md stays lean.
+The repo's agent guidance links to each with a one-line condition so the detail loads when relevant.
 
 **The evidence rule governs every step:** write only what the code, existing docs, or the user support. A glossary definition, an ADR's rationale, or a feature map's flow that you inferred without evidence is worse than a gap, because agents will act on it. Where evidence is missing, ask; if the user can't answer, record the gap visibly instead of filling it.
+
+For a glossary-only request, follow [the glossary workflow](references/glossary.md) and use steps 6 and 7 for navigation and verification. When a term is settled during authorized design or documentation work, record it in its owning glossary as it is agreed. A request to review terminology can end with findings and questions.
 
 ## Step 1: Inventory
 
@@ -35,9 +37,9 @@ Propose which of the three to create, sized to the repo, and confirm with the us
 
 ## Step 3: Glossary
 
-Follow `references/glossary.md`. Harvest candidate terms from domain types, table and queue names, enum values, API resources, CLI commands, and the README. Keep a term only if it has a project-specific meaning, an agent might misuse it, or it has aliases. Define each in one sentence in the project's own terms, note aliases and confusable terms, and point at where it lives in code.
+Follow [the glossary workflow](references/glossary.md) to find terms, resolve ambiguous language, and write in the owning glossary.
 
-**Done when** every kept term has a definition traceable to code or docs, and ambiguous terms are either resolved by the user or listed as open questions.
+**Done when** every entry reflects established usage or an explicit agreement, and unsettled terms appear as open questions in the findings.
 
 ## Step 4: ADRs
 
@@ -70,7 +72,7 @@ Add or update a **Where to look** section in AGENTS.md, one line per doc, each w
 - How each feature is wired: `docs/features/`. Read the feature's map before changing or debugging it.
 ```
 
-Use the actual documentation destinations and preserve existing navigation links. If `AGENTS.md` is absent, add the pointers to the existing agent guidance file if there is one. Otherwise report that there is no guide to link from.
+Reuse the existing **Where to look** section and preserve unrelated links. Use the actual glossary destination, or the glossary map when it routes readers to distinct vocabularies. If `AGENTS.md` is absent, update the existing agent guidance, such as `CLAUDE.md`. If neither exists, report that there is no guide to link from.
 
 ## Step 7: Check, preview, write
 
@@ -78,15 +80,15 @@ Use the actual documentation destinations and preserve existing navigation links
    ```bash
    python3 scripts/check_knowledge.py <repo>
    ```
-   Pass `--implementation-dir <repo-relative-path>` if `docs/features/` is reserved for other content or implementation maps live elsewhere. For a glossary or ADRs-only run where `docs/features/` holds functional maps, pass `--implementation-dir docs/implementation-maps`. Resolve findings in the knowledge-base files in scope and report any findings outside that scope.
+   The checker recognizes a glossary map or glossary at the repo root or under `docs/`. Pass `--glossary <repo-relative-path>` to select an established file elsewhere or disambiguate between destinations. Pass `--implementation-dir <repo-relative-path>` if `docs/features/` is reserved for other content or implementation maps live elsewhere. For a glossary or ADRs-only run where `docs/features/` holds functional maps, pass `--implementation-dir docs/implementation-maps`. Resolve findings in scope and report findings outside it. If an established entry style differs from the supported styles, preserve it and report which checks apply.
 2. Show the user the file list, the glossary, each ADR's title and rationale source, each feature map's flow, and the not-yet-recorded decisions and open questions.
-3. Write after the user accepts; an earlier "go ahead and write them" counts. Don't overwrite existing knowledge files the user hasn't seen the change to.
+3. Write when authorized. An explicit request to make the glossary edit or to capture agreed terms during design authorizes those edits. For a preview request, show the proposed changes and wait for acceptance.
 
 **Done when** the files are written, `check_knowledge.py` reports no errors on the real repo, and the user has the list of gaps to fill.
 
 ## Reference files
 
-- `references/glossary.md`: what makes a term worth defining, and the entry format
+- `references/glossary.md`: initial discovery, targeted updates, context routing, and entry format
 - `references/adr.md`: what counts as a decision, the evidence rule for rationale, numbering and status
 - `references/feature-maps.md`: choosing features, tracing them, and the map format
 - `assets/adr-template.md`: the ADR template

@@ -1,41 +1,62 @@
-# Writing the glossary
+# Working with domain glossaries
 
-A glossary pins down what words mean in this project, so agents name things consistently and read domain code correctly. It is not a dictionary of programming terms.
+## Find the owning glossary
 
-## Which terms earn an entry
+Read the repo's agent guidance and follow its glossary pointer. Check for a glossary map and for established glossaries in the root, docs, and relevant packages. Reuse an existing file even when its name or location differs from the defaults.
 
-Keep a term if at least one holds:
+Start with one glossary. For a new single-context repo, use `docs/GLOSSARY.md` when the first term is established. Add a root `GLOSSARY-MAP.md` when distinct domains genuinely need separate vocabularies. Package and repo boundaries help find evidence for a split. Compare how each area uses the term before deciding where its definition belongs.
 
-- **It has a project-specific meaning.** "Label" means a printed shipping label, not a UI label.
-- **An agent would plausibly misuse it.** "Order" vs "shipment" when one order can have several shipments.
-- **It has aliases or competing names** in the code or among the team ("SKU", "item", "product").
-- **It names a domain concept the code is organized around** (types, tables, queues, resources).
+## Create the first glossary
 
-Skip general programming and framework vocabulary (`route`, `middleware`, `queue` in the generic sense) unless the project uses the word in a narrower sense.
+1. Read project guidance, onboarding docs, and representative domain code. Look at domain types, schemas, events, API resources, and tests for project-specific nouns. Compare their use across entry points to find competing names, overloaded terms, and apparent conflicts.
+2. Record each useful candidate's current meaning and where you found it. Look for consistent usage in existing docs and behavior, or a term the team has already agreed on. Skip generic framework vocabulary and incidental names.
+3. When a preferred name or definition is unclear, ask a concrete question that would distinguish the meanings. For example, if an invoice can exist before someone can sign in, ask which kind of **Account** exists at that point. Surface discrepancies between the discussion and code. Record the agreed answer when available. Keep unanswered questions and their evidence in the discovery findings so the team can revisit them.
+4. Write the established terms in the owning glossary. Keep file paths, symbols, and other implementation evidence in the discovery findings or existing implementation notes.
 
-## Where to find candidates
+## Maintain a glossary
 
-Domain type and interface names, database tables and columns, queue and job names, enum values, API paths and resource names, CLI commands and flags, event names, README and existing docs, and recurring nouns in comments.
+For a small edit, read the owning entry, its neighbors, and the evidence relevant to the requested change. Add the agreed term, correct its definition, or record a misleading synonym on the affected entry. Update a directly affected cross-reference if needed. Keep other entries, formatting, and navigation intact. During authorized design work, write a settled definition as soon as it is agreed.
+
+For a review, compare entries with current usage and flag stale definitions, competing names, and questions. Apply fixes within the requested scope. If more than one domain has a plausible claim to a term, ask which meaning the request concerns and keep the question visible while it is unresolved.
 
 ## Entry format
 
+Use a preferred term and a definition of one or two sentences. Bold related glossary terms where their relationship matters. Add an `_Avoid_:` line when a synonym could lead readers to the wrong meaning. Use a flat list of entries under `## Language` or group them under headings when the domain has natural clusters.
+
 ```markdown
-# Glossary
+# Shipping
 
-Domain terms as used in this repository. Code references show where each term lives.
+Vocabulary for packages sent to customers.
 
-- **Label**: A printed shipping label for one shipment, produced by the label worker (`src/jobs/worker.ts`). Not a UI label.
-- **Shipment**: One physical package sent to a customer; identified by `id` in `POST /shipments/:id/label` (`src/routes/shipments.ts`). One order can have several. *Not to be confused with:* order.
+## Language
+
+**Shipping label**:
+A printed identifier for a **Shipment** in transit.
+_Avoid_: Label when it could mean a label in the UI
+
+**Shipment**:
+A physical package sent to a customer.
 ```
 
-Rules:
+Follow established formatting for targeted edits. The original Workspace Kit form, `- **Term**: Definition.`, remains supported, including its alphabetical ordering and inline alias notes.
 
-- One bullet per term, `- **Term**: definition.` Entries sorted alphabetically, no duplicates.
-- Definition in one or two sentences, in the project's terms, at least a few words; say what it *is*, then what distinguishes it.
-- Add a code reference (path, and symbol where useful) when the term lives somewhere specific. The path must exist.
-- Note aliases (`*Also called:*`) and confusable terms (`*Not to be confused with:*`) when they exist.
-- If a term is overloaded in the code (one word, two meanings), don't pick one silently: ask the user, or add the entry with both meanings and flag it as an open question in your summary.
+## Map distinct vocabularies
 
-## Keeping it useful
+Use one relative Markdown link per context and a short description of when to use it. Add a relationships section when a handoff or genuinely shared concept helps readers navigate. The owning glossaries can each define **Account** when Billing means a party responsible for invoices and Identity means a representation of a sign-in identity.
 
-A glossary with 80 entries nobody reads is worse than one with 12 that settle real ambiguity. Prefer fewer, sharper entries.
+```markdown
+# Glossary Map
+
+## Contexts
+
+- [Billing](packages/billing/GLOSSARY.md) covers payment responsibilities and invoices.
+- [Identity](packages/identity/GLOSSARY.md) covers sign-in identities and access.
+
+## Relationships
+
+- Billing associates its account with an Identity account when someone signs in to manage invoices.
+```
+
+Link to the glossary or map from the existing **Where to look** section in the agent guidance. Give a condition such as “Read before naming or changing domain types.” Follow the pointer and every context link to check that readers can reach the definitions.
+
+See [Matt Pocock’s glossary format](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/GLOSSARY-FORMAT.md) for the language and map conventions.
