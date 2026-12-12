@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Resolve the independent Git checkouts that a workspace repo connects.
 
-A workspace commits ``workspace.repos.json`` (portable defaults) and ignores
-``workspace.local.json`` (machine-local overrides). For each repo this script
+A workspace commits ``.workspace/repos.json`` (portable defaults) and ignores
+``.workspace/local.json`` (machine-local overrides). For each repo this script
 picks the override when one is recorded, otherwise the manifest's
 workspace-relative fallback path, and validates the checkout through Git: it
 must be the root of a work tree (a linked ``git worktree`` counts) and one of
@@ -17,7 +17,7 @@ committed manifest, and clones only when asked to.
 Commands (``status`` is the default):
     status [--repo ID]...        report every repo (or the selected ones)
     path ID                      print one resolved checkout path
-    override ID PATH             validate PATH, then record it (made absolute) in workspace.local.json
+    override ID PATH             validate PATH, then record it (made absolute) in .workspace/local.json
     unset-override ID            remove one recorded override
     clone (ID... | --missing)    clone missing repos into their fallback paths
 
@@ -49,8 +49,9 @@ import tempfile
 from pathlib import Path
 
 SCHEMA = 1
-MANIFEST = "workspace.repos.json"
-LOCAL = "workspace.local.json"
+MANIFEST = ".workspace/repos.json"
+LOCAL = ".workspace/local.json"
+LEGACY_METADATA = ("workspace.repos.json", "workspace.local.json", ".workspace-scaffold.json")
 COMMAND = ""  # Set by main to this package and the selected workspace, for runnable fixes.
 
 EXIT_OK = 0
@@ -238,6 +239,13 @@ def machine_local_url(value: str) -> bool:
 
 
 def load_manifest(workspace: Path) -> list[dict]:
+    directory = workspace / ".workspace"
+    if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+        raise WorkspaceError(".workspace must be a directory inside the workspace, not a symlink or file")
+    legacy = [name for name in LEGACY_METADATA if os.path.lexists(workspace / name)]
+    if legacy:
+        raise WorkspaceError("legacy workspace metadata found: " + ", ".join(legacy) +
+                             "; use the packaged scaffold's migrate command before resolution; local overrides are never silently ignored")
     path = workspace / MANIFEST
     if not path.is_file():
         raise WorkspaceError(f"no {MANIFEST} in {workspace}; pass --workspace or run from the workspace root")
@@ -304,6 +312,7 @@ def write_local(workspace: Path, data: dict) -> None:
     text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     # Write through a symlinked local file, and keep the file's mode.
     target = Path(os.path.realpath(str(workspace / LOCAL)))
+    target.parent.mkdir(parents=True, exist_ok=True)
     mode = stat.S_IMODE(target.stat().st_mode) if target.exists() else 0o644
     handle, temp = tempfile.mkstemp(prefix=".workspace.local.", dir=str(target.parent))
     try:

@@ -29,7 +29,9 @@ These are optional handoffs driven by the task. Installing the plugin does not r
 
 ## Shared workspace versus each machine
 
-A maintainer runs workspace creation once and commits relative checkout defaults, shared docs, instructions, `.gitignore`, and the scaffold record. Contributors use those files directly with Git. A nonstandard checkout or worktree goes in ignored, untracked `workspace.local.json` for that machine. It never becomes a shared default merely because an updater found it there.
+Workspace configuration and internal metadata live in `.workspace/`: shared `repos.json`, ignored `local.json`, and shared `scaffold.json`. Future workspace tooling belongs there too; README, agent instructions, and knowledge docs keep their existing homes. Checkout paths are relative to the repo root, not `.workspace/`.
+
+A maintainer runs workspace creation once and commits relative checkout defaults, shared docs, instructions, `.gitignore`, and the scaffold record. Contributors use those files directly with Git. A nonstandard checkout or worktree goes in ignored, untracked `.workspace/local.json` for that machine. It never becomes a shared default merely because an updater found it there.
 
 Future agents follow the self-contained committed instructions, applying local overrides before defaults and validating the chosen checkout. Everyday work needs neither an installed setup skill nor Python. The resolver remains optional tooling inside the skill package. Maintainers periodically run the update skill and commit shared changes; local overrides and participating checkouts remain intact.
 

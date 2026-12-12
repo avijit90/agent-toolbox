@@ -21,10 +21,11 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
 │   ├── AGENTS.md                         # Agent entry point and repo map
 │   ├── CLAUDE.md                         # Imports AGENTS.md when Claude is supported
 │   ├── GLOSSARY.md                       # Project-wide terminology
-│   ├── .gitignore                        # Ignores workspace.local.json and nested checkouts
-│   ├── workspace.repos.json              # Committed checkout defaults
-│   ├── workspace.local.json              # Ignored machine-local overrides, when needed
-│   ├── .workspace-scaffold.json          # Record of generated files (see below)
+│   ├── .gitignore                        # Ignores .workspace/local.json and nested checkouts
+│   ├── .workspace/                       # Configuration, internal metadata, future workspace tooling
+│   │   ├── repos.json                    # Committed checkout defaults
+│   │   ├── local.json                    # Ignored machine-local overrides, when needed
+│   │   └── scaffold.json                 # Record of generated files (see below)
 │   └── docs/
 │       ├── adr/                          # Project-level decisions
 │       ├── conventions/                  # Project-wide working rules
@@ -115,7 +116,7 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
 
 Participating repos are ordinary independent Git checkouts: never submodules, never gitlinks, never subtrees. Siblings of the workspace are the default; existing checkouts and worktrees stay wherever the contributor keeps them.
 
-### `workspace.repos.json` (committed)
+### `.workspace/repos.json` (committed)
 
 ```json
 {
@@ -146,14 +147,14 @@ Participating repos are ordinary independent Git checkouts: never submodules, ne
 | `workspace` | no | the workspace's own id |
 | `repos[].id` | yes | stable id: letters, digits, `.`, `_`, `-`; unique |
 | `repos[].purpose` | yes | one line |
-| `repos[].clone_url` | when available | a remote URL in any form Git accepts, or a workspace-relative path; the identity a checkout's remotes must match. An absolute, `~`, or `file://` location works on one machine only: the resolver warns, and that checkout belongs in `workspace.local.json` |
+| `repos[].clone_url` | when available | a remote URL in any form Git accepts, or a workspace-relative path; the identity a checkout's remotes must match. An absolute, `~`, or `file://` location works on one machine only: the resolver warns, and that checkout belongs in `.workspace/local.json` |
 | `repos[].path` | yes | fallback checkout path, relative to the workspace root; never absolute or `~` |
 | `repos[].instructions` | yes | the repo's actual instruction files, relative to its root (may be empty) |
 | `repos[].root_commit` | no | hex prefix of a root commit; extra identity for a repo without a remote |
 
 Other keys are allowed and ignored by the resolver.
 
-### `workspace.local.json` (ignored)
+### `.workspace/local.json` (ignored)
 
 ```json
 {
@@ -164,15 +165,23 @@ Other keys are allowed and ignored by the resolver.
 }
 ```
 
-Paths are absolute or relative to the workspace root; `~` expands. `override ID PATH` resolves a relative PATH from the current directory and records the absolute path, which is fine because the file is machine-local. Hand-written relative entries keep resolving from the workspace root. The resolver writes through a symlinked local file and keeps its file mode. The default layout needs no local file. The committed `.gitignore` lists `workspace.local.json`.
+Paths are absolute or relative to the workspace root; `~` expands. `override ID PATH` resolves a relative PATH from the current directory and records the absolute path, which is fine because the file is machine-local. Hand-written relative entries keep resolving from the workspace root. The resolver writes through a symlinked local file and keeps its file mode. The default layout needs no local file. The committed `.gitignore` lists `.workspace/local.json`.
+
+### Metadata location and legacy migration
+
+Keep workspace configuration, internal metadata, and future workspace tooling in `.workspace/`. Keep README, agent instructions, and project knowledge docs in their existing homes. Commit `.workspace/repos.json` and `.workspace/scaffold.json`; ignore only `.workspace/local.json`, not the whole directory. Checkout paths remain relative to the workspace repo root, one level above `.workspace/`.
+
+Older workspaces used root-level `workspace.repos.json`, `workspace.local.json`, and `.workspace-scaffold.json`. Normal scaffold and resolver commands report these and stop instead of silently dropping a local override or creating competing metadata. Plan their migration with the packaged scaffold's `migrate --workspace WORKSPACE --json`, then use `--apply` for the reviewed moves. The command preserves manifest and local-file bytes and modes, updates file paths in the scaffold record, adds the new local ignore rule before moving personal data, and never overwrites a destination. Conflicting destinations, malformed JSON, and symlinked legacy files require reconciliation first. Filesystem errors can leave completed moves in place; the report says so, and a rerun handles remaining moves.
+
+After migrating shared files and committing them, each other machine may still have its ignored root-level local file. Run the same migration there to move that file alone; its relative paths keep the same meaning. Existing custom docs are preserved and reviewed through the usual update process. Symlinked local files must be deliberately re-established at the new path with the intended target. A migrated local file stays untracked; never stage personal paths as part of the shared move.
 
 ### Workspace lifecycle
 
 A maintainer runs `create-workspace-repo` once and commits the portable defaults, agent instructions, project docs, `.gitignore`, and scaffold record. Shared paths are workspace-relative; machine-specific checkout and tool paths never enter shared facts or generated docs.
 
-Contributors use the committed workspace directly. A default layout needs no local file. When a contributor keeps a checkout or worktree elsewhere, they record only that exception in `workspace.local.json`, which stays untracked and gitignored. An agent reads that local file only for the workspace checkout on its current machine. It never copies those paths into the manifest, shared docs, or scaffold facts.
+Contributors use the committed workspace directly. A default layout needs no local file. When a contributor keeps a checkout or worktree elsewhere, they record only that exception in `.workspace/local.json`, which stays untracked and gitignored. An agent reads that local file only for the workspace checkout on its current machine. It never copies those paths into the manifest, shared docs, or scaffold facts.
 
-Maintainers periodically run `update-workspace-repo` as repos and shared documentation grow, then review and commit shared changes. Updates preserve `workspace.local.json` and participating checkouts. A machine's missing or relocated checkout is a local resolution issue, not evidence that the shared default path or repo membership should change.
+Maintainers periodically run `update-workspace-repo` as repos and shared documentation grow, then review and commit shared changes. Updates preserve `.workspace/local.json` and participating checkouts. A machine's missing or relocated checkout is a local resolution issue, not evidence that the shared default path or repo membership should change.
 
 ### Optional packaged resolver
 
@@ -182,7 +191,7 @@ The resolver in `create-workspace-repo` or `update-workspace-repo` optionally au
 
 ### Resolution and identity
 
-1. An override in `workspace.local.json`, when recorded for the repo.
+1. An override in `.workspace/local.json`, when recorded for the repo.
 2. Otherwise the manifest's `path`, resolved from the workspace root.
 
 The chosen path must be the root of a Git work tree; a linked `git worktree` counts. When `clone_url` is recorded, one of the checkout's remotes must match it after normalization: SSH, scp-style, HTTPS, and `git://` forms of one repo are equal. The user, `.git` suffix, trailing slash, query, fragment, and host case are ignored; path case is ignored only on GitHub, GitLab, Bitbucket, and Azure DevOps, which treat paths case-insensitively; a port is ignored across transports, but within one transport a non-default port must match; Azure DevOps SSH and HTTPS paths are mapped to each other. Each remote is compared in its configured form and with `insteadOf` rewrites applied. Local paths compare by real path. Remotes are tried as `origin`, `upstream`, then the rest, so a fork whose `upstream` matches is accepted and reported as a fork. A repo without `clone_url` is validated by its Git root at the explicitly recorded path, and by `root_commit` when recorded. In a shallow clone whose history stops before the root commit, `root_commit` cannot be checked: the repo resolves with a warning instead of a mismatch.
@@ -213,7 +222,7 @@ The commands above name the packaged script, not a workspace-relative path. Invo
 
 ## Generated files and ownership
 
-The scaffold records what it generated in the committed `.workspace-scaffold.json`: template version, resolved layout, the facts used, and a SHA-256 per generated file (line endings normalized). A later run compares three versions of each file (recorded, current, newly generated):
+The scaffold records what it generated in the committed `.workspace/scaffold.json`: template version, resolved layout, the facts used, and a SHA-256 per generated file (line endings normalized). A later run compares three versions of each file (recorded, current, newly generated):
 
 | Current vs record | New output vs record | Result |
 |---|---|---|
@@ -225,4 +234,4 @@ The scaffold records what it generated in the committed `.workspace-scaffold.jso
 | generated, since deleted | n/a | `deleted`: not recreated unless asked |
 | generated, no longer produced by the facts | n/a | `orphaned`: kept and reported; dropped from the record once removed |
 
-`.gitignore` and `workspace.repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The resolver is not generated. A legacy `scripts/setup-workspace.py` recorded by an older scaffold becomes `orphaned` and stays byte-identical; an unrecorded copy stays user-owned. Both are reported for review and removal after entry points and customizations are reconciled. Removed copies are dropped from the record and never recreated, even with `--include-deleted`. `workspace.local.json` and the participating checkouts are never written by the scaffold.
+`.gitignore` and `.workspace/repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The resolver is not generated. A legacy `scripts/setup-workspace.py` recorded by an older scaffold becomes `orphaned` and stays byte-identical; an unrecorded copy stays user-owned. Both are reported for review and removal after entry points and customizations are reconciled. Removed copies are dropped from the record and never recreated, even with `--include-deleted`. `.workspace/local.json` and the participating checkouts are never written by the scaffold.

@@ -71,14 +71,14 @@ class ExistingWorkspaceTests(TempCase):
             "docs/decisions/0002-pin-toolchain.md": "# 2. Pin the ARM toolchain\n\nAccepted.\n",
             "docs/design/overview.md": "# Design overview\n\nHand-drawn.\n",
             ".gitignore": "node_modules/\n*.log\n",
-            "workspace.repos.json": json.dumps({
+            ".workspace/repos.json": json.dumps({
                 "schema": 1, "workspace": "kestrel",
                 "repos": [{"id": "kestrel-firmware", "purpose": "Firmware (hand-written entry)",
                            "clone_url": "git@github.com:kestrel-robotics/kestrel-firmware.git",
                            "path": "../kestrel-firmware", "instructions": ["AGENTS.md"], "notes": "kept by hand"}],
             }, indent=4) + "\n",
         })
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kestrel-firmware": {"path": str(moved)}}}, indent=2) + "\n", encoding="utf-8")
         self.before = tree_bytes(self.workspace)
 
@@ -90,7 +90,7 @@ class ExistingWorkspaceTests(TempCase):
         for path in ("AGENTS.md", "README.md", "docs/glossary.md"):
             self.assertEqual(actions[path], "preserve", path)
         self.assertEqual(actions[".gitignore"], "merge")
-        self.assertEqual(actions["workspace.repos.json"], "merge")
+        self.assertEqual(actions[".workspace/repos.json"], "merge")
         for path in ("CLAUDE.md", "docs/decisions/README.md", "docs/design/README.md",
                      "docs/design/c1-context.md", "docs/design/c2-containers.md", "docs/conventions/workspace-ownership.md",
                      "docs/journeys/README.md"):
@@ -110,7 +110,7 @@ class ExistingWorkspaceTests(TempCase):
         code, report = self.scaffold("apply", self.workspace, facts=kestrel_facts())
         self.assertEqual(code, 0, report)
         after = tree_bytes(self.workspace)
-        for path in ("AGENTS.md", "README.md", "docs/glossary.md", "workspace.local.json",
+        for path in ("AGENTS.md", "README.md", "docs/glossary.md", ".workspace/local.json",
                      "docs/decisions/0001-use-mqtt.md", "docs/decisions/0002-pin-toolchain.md", "docs/design/overview.md"):
             self.assertEqual(after[path], self.before[path], f"{path} must be preserved byte for byte")
         self.assertFalse((self.workspace / "docs/adr").exists(), "the existing decisions folder is reused")
@@ -119,9 +119,9 @@ class ExistingWorkspaceTests(TempCase):
 
         gitignore = after[".gitignore"].decode()
         self.assertTrue(gitignore.startswith("node_modules/\n*.log\n"))
-        self.assertIn("\nworkspace.local.json\n", gitignore)
-        manifest = json.loads(after["workspace.repos.json"])
-        self.assertEqual(manifest["repos"][0], json.loads(self.before["workspace.repos.json"])["repos"][0])
+        self.assertIn("\n.workspace/local.json\n", gitignore)
+        manifest = json.loads(after[".workspace/repos.json"])
+        self.assertEqual(manifest["repos"][0], json.loads(self.before[".workspace/repos.json"])["repos"][0])
         self.assertEqual([r["id"] for r in manifest["repos"]], ["kestrel-firmware", "kestrel-ground"])
         self.assertEqual(manifest["repos"][1]["path"], "../kestrel-ground")
 
@@ -137,7 +137,7 @@ class ExistingWorkspaceTests(TempCase):
         repos = self.by_id(payload)
         self.assertEqual((repos["kestrel-firmware"]["source"], repos["kestrel-firmware"]["path"]), ("override", str(self.moved)))
         self.assertEqual(repos["kestrel-ground"]["source"], "default")
-        self.assertEqual(git(self.workspace, "check-ignore", "workspace.local.json"), "workspace.local.json")
+        self.assertEqual(git(self.workspace, "check-ignore", ".workspace/local.json"), ".workspace/local.json")
 
     def test_reapplying_is_byte_identical(self):
         self.scaffold("apply", self.workspace, facts=kestrel_facts())
@@ -193,7 +193,7 @@ class GeneratedFileOwnershipTests(TempCase):
         self.assertEqual(code, 0, report)
         self.custom = (self.workspace / "AGENTS.md").read_text(encoding="utf-8") + "\n## Team notes\n\nDeploys freeze on Fridays.\n"
         (self.workspace / "AGENTS.md").write_text(self.custom, encoding="utf-8")
-        (self.workspace / "workspace.local.json").write_text('{"schema": 1, "repos": {}}\n', encoding="utf-8")
+        (self.workspace / ".workspace/local.json").write_text('{"schema": 1, "repos": {}}\n', encoding="utf-8")
 
     def grown_facts(self) -> dict:
         facts = orchard_facts()
@@ -202,7 +202,7 @@ class GeneratedFileOwnershipTests(TempCase):
         return facts
 
     def record(self) -> dict:
-        return json.loads((self.workspace / ".workspace-scaffold.json").read_text(encoding="utf-8"))
+        return json.loads((self.workspace / ".workspace/scaffold.json").read_text(encoding="utf-8"))
 
     def test_customized_file_without_new_output_is_kept_quietly(self):
         code, report = self.scaffold("apply", self.workspace)
@@ -213,7 +213,7 @@ class GeneratedFileOwnershipTests(TempCase):
 
     def test_customized_file_with_new_output_is_a_conflict_and_is_not_overwritten(self):
         recorded_hash = self.record()["files"]["AGENTS.md"]["sha256"]
-        local_before = (self.workspace / "workspace.local.json").read_bytes()
+        local_before = (self.workspace / ".workspace/local.json").read_bytes()
         code, report = self.scaffold("plan", self.workspace, "--diff", facts=self.grown_facts())
         self.assertEqual(code, 1)
         conflict = next(a for a in report["actions"] if a["path"] == "AGENTS.md")
@@ -227,10 +227,10 @@ class GeneratedFileOwnershipTests(TempCase):
         self.assertEqual((self.workspace / "AGENTS.md").read_text(encoding="utf-8"), self.custom)
         actions = self.actions(report)
         self.assertEqual(actions["README.md"], "update", "untouched generated files are refreshed")
-        self.assertEqual(actions["workspace.repos.json"], "merge")
+        self.assertEqual(actions[".workspace/repos.json"], "merge")
         self.assertIn("orchard-mobile", (self.workspace / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(self.record()["files"]["AGENTS.md"]["sha256"], recorded_hash, "the base stays until resolved")
-        self.assertEqual((self.workspace / "workspace.local.json").read_bytes(), local_before)
+        self.assertEqual((self.workspace / ".workspace/local.json").read_bytes(), local_before)
 
         settled = tree_bytes(self.workspace)
         code, report = self.scaffold("apply", self.workspace, facts=self.grown_facts())
@@ -278,7 +278,7 @@ class GeneratedFileOwnershipTests(TempCase):
         record = self.record()
         record["template_version"] = "1"
         record["files"]["scripts/setup-workspace.py"] = {"kind": "resolver", "sha256": hashlib.sha256(old).hexdigest()}
-        (self.workspace / ".workspace-scaffold.json").write_text(json.dumps(record, indent=2) + "\n")
+        (self.workspace / ".workspace/scaffold.json").write_text(json.dumps(record, indent=2) + "\n")
         code, report = self.scaffold("apply", self.workspace)
         self.assertEqual(code, 0, report)
         self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "orphaned")
@@ -322,7 +322,7 @@ class GeneratedFileOwnershipTests(TempCase):
     def test_recorded_layout_outside_the_workspace_is_rejected(self):
         record = self.record()
         record["layout"]["adr"] = "../escaped"
-        (self.workspace / ".workspace-scaffold.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        (self.workspace / ".workspace/scaffold.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         for command in ("plan", "apply", "inventory"):
             code, report = self.scaffold(command, self.workspace)
             self.assertEqual(code, 2, report)
@@ -382,6 +382,6 @@ class GeneratedFileOwnershipTests(TempCase):
         code, report = self.scaffold("plan", empty)
         self.assertEqual(code, 2)
         self.assertIn("no facts", report["error"])
-        (self.workspace / ".workspace-scaffold.json").write_text("{not json", encoding="utf-8")
+        (self.workspace / ".workspace/scaffold.json").write_text("{not json", encoding="utf-8")
         code, report = self.scaffold("plan", self.workspace)
         self.assertEqual(code, 2)

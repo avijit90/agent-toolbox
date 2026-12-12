@@ -58,7 +58,7 @@ class SkillMetadataTests(unittest.TestCase):
         for needle in (
             'inventory --workspace "$WORKSPACE"', 'plan --workspace "$WORKSPACE" --facts FACTS.json --diff',
             "Wait for the user's approval", "--resolve PATH", "--overwrite PATH", "--adopt PATH",
-            "workspace.local.json", "scripts/setup-workspace.py", "stale-override", "own branch",
+            ".workspace/local.json", "scripts/setup-workspace.py", "stale-override", "own branch",
             "proposes no writes", "observed", "documentation tree", "legacy",
         ):
             self.assertIn(needle, self.text)

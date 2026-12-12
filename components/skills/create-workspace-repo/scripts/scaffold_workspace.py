@@ -6,7 +6,7 @@ JSON (see ``references/scaffold-facts.md``), then decides per file:
 
   create     the file is missing                      -> written
   update     generated earlier, untouched, now stale  -> rewritten
-  merge      .gitignore / workspace.repos.json gaps   -> missing lines or repos appended
+  merge      .gitignore / .workspace/repos.json gaps   -> missing lines or repos appended
   unchanged  already matches                          -> nothing
   preserve   exists but was never generated (user-owned) -> nothing
   customized generated earlier, edited since, generator output unchanged -> nothing
@@ -16,7 +16,7 @@ JSON (see ``references/scaffold-facts.md``), then decides per file:
              from the record once removed; --adopt keeps it as user-owned)
   overwrite / resolve / adopt   explicit conflict resolutions (see flags)
 
-The committed record ``.workspace-scaffold.json`` stores the template version,
+The committed record ``.workspace/scaffold.json`` stores the template version,
 the resolved layout, the facts, and a content hash per generated file. It is
 how a later run tells an untouched generated file from a customized one. No
 timestamps are recorded, so a rerun with the same inputs is byte-identical.
@@ -54,11 +54,12 @@ import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
-TEMPLATE_VERSION = "2"
+TEMPLATE_VERSION = "3"
 SCHEMA = 1
-RECORD = ".workspace-scaffold.json"
-MANIFEST = "workspace.repos.json"
-LOCAL = "workspace.local.json"
+RECORD = ".workspace/scaffold.json"
+MANIFEST = ".workspace/repos.json"
+LOCAL = ".workspace/local.json"
+LEGACY_METADATA = {"workspace.repos.json": MANIFEST, "workspace.local.json": LOCAL, ".workspace-scaffold.json": RECORD}
 LEGACY_RESOLVER = "scripts/setup-workspace.py"
 TODO = "TODO(workspace-repo):"
 
@@ -1059,6 +1060,7 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     clone_step = "1. Clone this repo next to the repos you work on" + (f": `git clone {ws_url}`." if ws_url is not UNKNOWN else ".")
     layout_lines = [
         "- `AGENTS.md`: agent entry point and repo map",
+        "- `.workspace/`: workspace configuration, internal metadata, and future workspace tooling",
     ]
     if facts["claude_import"]:
         layout_lines.append("- `CLAUDE.md`: imports `AGENTS.md`")
@@ -1200,6 +1202,83 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
 
 # --------------------------------------------------------------------------
 # Record and decisions
+
+
+def check_metadata_layout(ws: Workspace, allow_legacy: bool = False) -> None:
+    directory = ws.path(".workspace")
+    if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+        raise UsageError(".workspace must be a directory inside the workspace, not a symlink or file")
+    if escapes(ws, RECORD):
+        raise UsageError(f"{RECORD} points outside the workspace")
+    legacy = [path for path in LEGACY_METADATA if os.path.lexists(ws.path(path))]
+    if legacy and not allow_legacy:
+        raise UsageError("legacy workspace metadata found: " + ", ".join(legacy) +
+                         "; run the packaged scaffold's migrate --workspace WORKSPACE --json, review its plan, then add --apply")
+
+
+def migrate_metadata(ws_root: Path, apply: bool) -> tuple[int, dict]:
+    """Move legacy metadata explicitly; dry-run by default and never overwrite."""
+    ws = Workspace(ws_root)
+    check_metadata_layout(ws, allow_legacy=True)
+    moves, conflicts = [], []
+    record_content = None
+    for source, target in LEGACY_METADATA.items():
+        old = ws.path(source)
+        if not os.path.lexists(old):
+            continue
+        if old.is_symlink() or not old.is_file():
+            conflicts.append(f"{source}: expected a regular file; reconcile this path before migration")
+        if os.path.lexists(ws.path(target)):
+            conflicts.append(f"{target} already exists; reconcile duplicate metadata before migration")
+        if old.is_file() and not old.is_symlink():
+            try:
+                data = json.loads(old.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("expected an object")
+                if target == RECORD:
+                    files, adopted = data.get("files", {}), data.get("adopted", [])
+                    if not isinstance(files, dict) or not isinstance(adopted, list) or not all(isinstance(p, str) for p in adopted):
+                        raise ValueError("invalid scaffold record")
+                    renamed = {LEGACY_METADATA.get(path, path): entry for path, entry in files.items()}
+                    if len(renamed) != len(files):
+                        raise ValueError("duplicate file entries after path migration")
+                    data["files"] = renamed
+                    data["adopted"] = [LEGACY_METADATA.get(path, path) for path in adopted]
+                    record_content = dump_json(data).encode("utf-8")
+            except (OSError, ValueError, UnicodeDecodeError) as exc:
+                conflicts.append(f"{source}: cannot migrate JSON ({exc})")
+        moves.append({"source": source, "path": target, "action": "move"})
+    ignore = ws.read(".gitignore") or b""
+    ignore_text = ignore.decode("utf-8", errors="replace")
+    present = {line.strip().strip("/") for line in ignore_text.splitlines()}
+    if moves and LOCAL not in present:
+        ignore_text += ("\n" if ignore_text and not ignore_text.endswith("\n") else "") + LOCAL + "\n"
+    ignore_path = ws.path(".gitignore")
+    if moves and (ignore_path.is_symlink() or (ignore_path.exists() and not ignore_path.is_file())):
+        conflicts.append(".gitignore must be a regular file inside the workspace before migration")
+    report = {"mode": "migrate", "workspace": str(ws_root), "applied": False,
+              "actions": moves, "conflicts": conflicts,
+              "gitignore_update": bool(moves and ignore_text.encode("utf-8") != ignore)}
+    if conflicts:
+        return EXIT_CONFLICT, report
+    if apply and moves:
+        try:
+            ws.path(".workspace").mkdir(exist_ok=True)
+            # Ignore personal metadata before moving it into the new location.
+            if report["gitignore_update"]:
+                ws.path(".gitignore").write_text(ignore_text, encoding="utf-8")
+            for move in moves:
+                target = ws.path(move["path"])
+                if os.path.lexists(target):
+                    raise OSError(f"{move['path']} appeared during migration; kept both files")
+                ws.path(move["source"]).rename(target)
+                if move["path"] == RECORD:
+                    target.write_bytes(record_content)
+            report["applied"] = True
+        except OSError as exc:
+            report["error"] = f"migration stopped ({exc}); completed moves are kept; review and rerun"
+            return EXIT_USAGE, report
+    return EXIT_OK, report
 
 
 def load_record(ws: Workspace) -> dict | None:
@@ -1412,6 +1491,7 @@ def advise_links(ws: Workspace, facts: dict, advisories: list[str]) -> None:
 def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int, dict]:
     EMITTED_TODOS.clear()
     ws = Workspace(ws_root)
+    check_metadata_layout(ws)
     record = load_record(ws)
     if facts_path is not None:
         try:
@@ -1498,7 +1578,7 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
         new_record = dump_json(build_record(base_record, facts_raw, layout, planned, actions)).encode("utf-8")
         try:
             if ws.read(RECORD) != new_record:
-                ws.root.mkdir(parents=True, exist_ok=True)
+                ws.path(RECORD).parent.mkdir(parents=True, exist_ok=True)
                 ws.path(RECORD).write_bytes(new_record)
         except OSError as exc:
             failures.append(f"{RECORD}: {exc.strerror or exc}")
@@ -1530,6 +1610,7 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
 
 def inventory(ws_root: Path) -> dict:
     ws = Workspace(ws_root)
+    check_metadata_layout(ws)
     record = load_record(ws)
     recorded_layout = (record or {}).get("layout", {})
     layout = {}
@@ -1623,6 +1704,17 @@ def print_report(report: dict, as_json: bool) -> None:
         for path in report.get("existing", []):
             print(f"  exists: {path}", file=sys.stderr)
         return
+    if report.get("mode") == "migrate":
+        print(f"workspace: {report['workspace']} (metadata migration, {'applied' if report['applied'] else 'planned'})")
+        for move in report["actions"]:
+            print(f"  move {move['source']} -> {move['path']}")
+        if report["gitignore_update"]:
+            print(f"  .gitignore: add {LOCAL}")
+        for conflict in report["conflicts"]:
+            print(f"  conflict: {conflict}")
+        if report.get("error"):
+            print(report["error"], file=sys.stderr)
+        return
     if "files" in report and "actions" not in report:
         print(f"workspace: {report['workspace']} ({'scaffolded' if report['scaffolded'] else 'not scaffolded'})")
         for key, value in report["layout"].items():
@@ -1678,6 +1770,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--diff", action="store_true", help="include diffs for updates, merges, and conflicts")
     inv = sub.add_parser("inventory", help="classify an existing workspace's files; print a facts skeleton")
     common(inv)
+    migration = sub.add_parser("migrate", help="plan migration of legacy root metadata into .workspace")
+    common(migration)
+    migration.add_argument("--apply", action="store_true", help="apply the reviewed metadata migration")
     return parser
 
 
@@ -1685,6 +1780,12 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     ws_root = Path(os.path.normpath(os.path.abspath(os.path.expanduser(str(args.workspace)))))
     try:
+        if args.command == "migrate":
+            if not ws_root.is_dir():
+                raise UsageError(f"{ws_root} is not a directory")
+            code, report = migrate_metadata(ws_root, args.apply)
+            print_report(report, args.json)
+            return code
         if args.command == "inventory":
             if not ws_root.is_dir():
                 raise UsageError(f"{ws_root} is not a directory")

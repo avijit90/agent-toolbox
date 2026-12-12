@@ -11,14 +11,14 @@ This is the starting checkout for cross-repo work on {{project_name}}. It holds 
 ## Use this workspace
 
 {{clone_step}}
-2. Check out the participating repos at the relative paths in `workspace.repos.json` (siblings by default). Follow [AGENTS.md](AGENTS.md) to validate checkout roots and repository identities using Git. Ordinary use needs no installed skill or Python script.
-3. If your checkout layout differs, create `workspace.local.json` at this repo's root with only your overrides, following the format in [AGENTS.md](AGENTS.md). This file is gitignored and stays on your machine; the committed defaults and docs stay portable. The default layout needs no local file.
+2. Check out the participating repos at the relative paths in `.workspace/repos.json` (siblings by default). Follow [AGENTS.md](AGENTS.md) to validate checkout roots and repository identities using Git. Ordinary use needs no installed skill or Python script.
+3. If your checkout layout differs, create `.workspace/local.json` in this repo's `.workspace/` directory with only your overrides, following the format in [AGENTS.md](AGENTS.md). This file is gitignored and stays on your machine; the committed defaults and docs stay portable. The default layout needs no local file.
 
 ## Maintain the shared workspace
 
 A maintainer runs `create-workspace-repo` once and commits the generated repo map, instructions, project docs, `.gitignore`, and scaffold record. Contributors use those files directly and keep their personal checkout choices in the ignored local file.
 
-As the project grows, run `update-workspace-repo` to refresh shared membership and docs, then review and commit those shared changes. Updates preserve local overrides and participating checkouts. Setup and update tools run from the installed skill package; no script or wrapper belongs in this workspace.
+As the project grows, run `update-workspace-repo` to refresh shared membership and docs, then review and commit those shared changes. Updates preserve local overrides and participating checkouts. Workspace configuration and internal metadata live in `.workspace/`, which also owns any future workspace tooling. Keep README, agent instructions, and project knowledge docs in their documented homes. Setup and update tools run from the installed skill package; no copied script or wrapper is needed here.
 
 ## Layout
 

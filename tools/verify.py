@@ -59,6 +59,7 @@ WORKSPACE_SHARED = [
     "scripts/setup-workspace.py",
     "scripts/scaffold_workspace.py",
     "tests/workspace_fixtures.py",
+    "tests/test_metadata_migration.py",
 ] + [
     f"assets/templates/{name}" for name in (
         "AGENTS.md.tmpl", "CLAUDE.md.tmpl", "GLOSSARY.md.tmpl", "README.md.tmpl", "gitignore.tmpl",

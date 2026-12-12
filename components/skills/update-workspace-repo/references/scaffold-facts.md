@@ -103,6 +103,8 @@ Invalid facts (an unknown repo reference, an absolute path, a layout escaping th
 
 ## Commands
 
+Workspace metadata lives in `.workspace/`: `repos.json` and `scaffold.json` are shared, while `local.json` is ignored. All checkout paths still resolve from the workspace repo root. Keep future workspace tooling under `.workspace/`; the current tools stay in this skill package.
+
 Locate this installed skill through the agent's available skills. Set `SKILL_DIR` locally to its directory and `WORKSPACE` to the workspace's absolute root. Run from anywhere; other relative arguments are relative to the current directory. Keep these machine-specific values out of committed files.
 
 ```bash
@@ -114,10 +116,11 @@ python3 "$SKILL_DIR/scripts/scaffold_workspace.py" inventory --workspace "$WORKS
 
 - `create` scaffolds a new workspace (creating the directory when it writes the first file). It refuses with exit 3, writing nothing, when the target already has the workspace's files or a scaffold record. A starter repo is still new: an existing `.gitignore` is merged, and an existing `README.md` (or `LICENSE`, never generated) is kept as user-owned.
 - `plan` is a dry run of `apply`: the per-file actions, conflicts, advisories, and TODOs.
-- `apply` writes every create, update, and merge, records the result, and leaves conflicts untouched. A `merge` of `workspace.repos.json` rewrites the whole file as canonical two-space JSON: entries keep their content, not their formatting.
+- `apply` writes every create, update, and merge, records the result, and leaves conflicts untouched. A `merge` of `.workspace/repos.json` rewrites the whole file as canonical two-space JSON: entries keep their content, not their formatting.
 - Generated index READMEs (ADRs, conventions, architecture, Journeys) list the hand-written docs in their folder, so a doc added since the last run updates an index nobody touched.
 - The resolver runs from the skill package with `--workspace`; it is never generated in the workspace. A recorded legacy `scripts/setup-workspace.py` is `orphaned`, kept byte-identical until removed or adopted. An unrecorded copy stays user-owned. The report flags both for review; removed copies are never recreated, including with `--include-deleted`.
 - `plan` and `apply` reuse the recorded facts when `--facts` is omitted. A new `--facts` replaces the recorded ones on apply.
+- `migrate --workspace WORKSPACE [--json]` plans moving legacy root-level metadata into `.workspace/`; add `--apply` to perform reviewed moves. It preserves manifest/local content and file modes, remaps recorded file paths, and adds the new local ignore rule before moving local data. Duplicate targets or malformed/symlinked sources block all moves; no destination is overwritten. A later machine can migrate just its legacy local file after pulling shared changes. See the contract for partial filesystem-error handling.
 - `inventory` classifies an existing workspace without facts: each contract file as `generated`, `customized`, `user-owned`, `adopted`, `deleted`, or `missing`; the detected layout; manifest repos; whether `.gitignore` ignores the local file; and a facts skeleton built from the record, or from the manifest (its repos and `workspace` id) plus the detected layout. A manifest-built skeleton marks the project name and summary with TODO values: replace or remove them before `plan`.
 
 Conflict and restore flags for `plan` and `apply` (repeatable, paths relative to the workspace):

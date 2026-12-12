@@ -108,10 +108,11 @@ class ResolverCase(TempCase):
         self.write_manifest()
 
     def write_manifest(self):
-        (self.workspace / "workspace.repos.json").write_text(json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
+        (self.workspace / ".workspace").mkdir(exist_ok=True)
+        (self.workspace / ".workspace/repos.json").write_text(json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
 
     def local(self) -> dict:
-        return json.loads((self.workspace / "workspace.local.json").read_text(encoding="utf-8"))
+        return json.loads((self.workspace / ".workspace/local.json").read_text(encoding="utf-8"))
 
 
 class DefaultResolutionTests(ResolverCase):
@@ -222,7 +223,7 @@ class DefaultResolutionTests(ResolverCase):
         code, payload = self.resolve(self.workspace, "override", "kelp-tools", str(impostor))
         self.assertEqual(code, 3)
         self.assertFalse(payload["action"]["recorded"])
-        self.assertFalse((self.workspace / "workspace.local.json").exists())
+        self.assertFalse((self.workspace / ".workspace/local.json").exists())
 
     def test_shallow_clone_without_the_root_commit_warns_instead_of_mismatching(self):
         (self.tools / "NOTES.md").write_text("second\n", encoding="utf-8")
@@ -313,12 +314,12 @@ class InvalidInputTests(ResolverCase):
         self.assert_usage_error("duplicate repo id")
 
     def test_malformed_local_file_is_rejected(self):
-        (self.workspace / "workspace.local.json").write_text('{"repos": {"kelp-api": "/x"}}', encoding="utf-8")
-        self.assert_usage_error("workspace.local.json")
+        (self.workspace / ".workspace/local.json").write_text('{"repos": {"kelp-api": "/x"}}', encoding="utf-8")
+        self.assert_usage_error(".workspace/local.json")
 
     def test_missing_manifest_and_unknown_ids(self):
-        (self.workspace / "workspace.repos.json").unlink()
-        self.assert_usage_error("no workspace.repos.json")
+        (self.workspace / ".workspace/repos.json").unlink()
+        self.assert_usage_error("no .workspace/repos.json")
         self.write_manifest()
         code, payload = self.resolve(self.workspace, "--repo", "kelp-nope")
         self.assertEqual(code, 2)
@@ -343,7 +344,7 @@ class OverrideTests(ResolverCase):
         api = self.by_id(payload)["kelp-api"]
         self.assertEqual((api["status"], api["source"], api["path"]), ("resolved", "override", str(moved)))
         self.assertEqual(self.local()["repos"]["kelp-api"]["path"], str(moved))
-        manifest = json.loads((self.workspace / "workspace.repos.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.workspace / ".workspace/repos.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest, self.manifest, "the committed manifest must not change")
         self.assert_portable(self.workspace)
 
@@ -364,7 +365,7 @@ class OverrideTests(ResolverCase):
         local = self.local()
         local["repos"]["kelp-api"]["note"] = "kept on the fast disk"
         local["editor"] = "hand-added key"
-        (self.workspace / "workspace.local.json").write_text(json.dumps(local), encoding="utf-8")
+        (self.workspace / ".workspace/local.json").write_text(json.dumps(local), encoding="utf-8")
         code, _ = self.resolve(self.workspace, "override", "kelp-web", str(moved_web))
         self.assertEqual(code, 0)
         local = self.local()
@@ -378,11 +379,11 @@ class OverrideTests(ResolverCase):
     def test_override_file_is_untouched_by_status_reruns(self):
         moved = self.relocate("kelp-api", "api")
         self.resolve(self.workspace, "override", "kelp-api", str(moved))
-        before = (self.workspace / "workspace.local.json").read_bytes()
+        before = (self.workspace / ".workspace/local.json").read_bytes()
         for _ in range(2):
             self.resolve(self.workspace)
             run_script(RESOLVER, "--workspace", str(self.workspace))
-        self.assertEqual((self.workspace / "workspace.local.json").read_bytes(), before)
+        self.assertEqual((self.workspace / ".workspace/local.json").read_bytes(), before)
 
     def test_stale_override_is_reported_not_silently_bypassed(self):
         moved = self.relocate("kelp-api", "api")
@@ -399,7 +400,7 @@ class OverrideTests(ResolverCase):
     def test_override_pointing_at_a_non_checkout_is_stale(self):
         plain = self.tmp / "plain dir"
         plain.mkdir()
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-api": {"path": str(plain)}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 3)
@@ -408,14 +409,14 @@ class OverrideTests(ResolverCase):
     def test_override_to_wrong_repo_is_refused_and_existing_overrides_survive(self):
         moved = self.relocate("kelp-api", "api")
         self.resolve(self.workspace, "override", "kelp-api", str(moved))
-        before = (self.workspace / "workspace.local.json").read_bytes()
+        before = (self.workspace / ".workspace/local.json").read_bytes()
         code, payload = self.resolve(self.workspace, "override", "kelp-web", str(moved))
         self.assertEqual(code, 3)
         self.assertFalse(payload["action"]["recorded"])
-        self.assertEqual((self.workspace / "workspace.local.json").read_bytes(), before)
+        self.assertEqual((self.workspace / ".workspace/local.json").read_bytes(), before)
 
     def test_hand_written_mismatched_override_is_an_identity_mismatch(self):
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-web": {"path": str(self.api)}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 3)
@@ -437,13 +438,13 @@ class OverrideTests(ResolverCase):
         moved = self.relocate("kelp-api", "api")
         rel = Path("..", "..", "elsewhere", "api")
         self.assertEqual((self.workspace / rel).resolve(), moved.resolve())
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-api": {"path": str(rel)}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 0, payload)
 
     def test_unset_override_of_an_unknown_repo_still_prints_json(self):
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-ghost": {"path": "/nowhere"}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace, "unset-override", "kelp-ghost")
         self.assertEqual(code, 0)
@@ -456,17 +457,17 @@ class OverrideTests(ResolverCase):
         real.parent.mkdir()
         real.write_text('{"schema": 1, "repos": {}}\n', encoding="utf-8")
         real.chmod(0o640)
-        (self.workspace / "workspace.local.json").symlink_to(real)
+        (self.workspace / ".workspace/local.json").symlink_to(real)
         code, payload = self.resolve(self.workspace, "override", "kelp-api", str(moved))
         self.assertEqual(code, 0, payload)
-        self.assertTrue((self.workspace / "workspace.local.json").is_symlink(), "the symlink is kept")
+        self.assertTrue((self.workspace / ".workspace/local.json").is_symlink(), "the symlink is kept")
         self.assertEqual(json.loads(real.read_text(encoding="utf-8"))["repos"]["kelp-api"]["path"], str(moved))
         self.assertEqual(stat.S_IMODE(real.stat().st_mode), 0o640)
 
     def test_a_new_local_file_is_readable_like_any_other_file(self):
         moved = self.relocate("kelp-api", "api")
         self.resolve(self.workspace, "override", "kelp-api", str(moved))
-        self.assertEqual(stat.S_IMODE((self.workspace / "workspace.local.json").stat().st_mode), 0o644)
+        self.assertEqual(stat.S_IMODE((self.workspace / ".workspace/local.json").stat().st_mode), 0o644)
 
     def test_machine_specific_clone_url_in_the_manifest_is_flagged(self):
         self.manifest["repos"][0]["clone_url"] = "/home/someone/src/kelp-api.git"
@@ -479,7 +480,7 @@ class OverrideTests(ResolverCase):
                             for w in payload["warnings"]), payload["warnings"])
 
     def test_override_for_unknown_repo_is_ignored_with_a_warning(self):
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-retired": {"path": "/nowhere"}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 0)
@@ -511,7 +512,7 @@ class CloneTests(ResolverCase):
         self.assertIn("already present", payload["action"]["message"])
 
     def test_clone_refuses_to_replace_a_stale_override(self):
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"kelp-docs": {"path": str(self.tmp / "vanished")}}}), encoding="utf-8")
         code, payload = self.resolve(self.workspace, "clone", "kelp-docs")
         self.assertEqual(code, 3)

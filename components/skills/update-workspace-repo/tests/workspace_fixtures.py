@@ -128,7 +128,7 @@ class TempCase(unittest.TestCase):
 
     def assert_portable(self, workspace: Path) -> None:
         """The committed manifest and scaffold record carry no machine-specific path anywhere."""
-        for name in ("workspace.repos.json", ".workspace-scaffold.json"):
+        for name in (".workspace/repos.json", ".workspace/scaffold.json"):
             path = workspace / name
             if path.is_file():
                 data = json.loads(path.read_text(encoding="utf-8"))

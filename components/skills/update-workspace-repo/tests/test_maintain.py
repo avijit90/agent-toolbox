@@ -103,7 +103,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         code, payload = self.resolve(self.workspace, "override", "orchard-web", str(self.worktree))
         self.assertEqual(code, 0, payload)
 
-        self.local = (self.workspace / "workspace.local.json").read_bytes()
+        self.local = (self.workspace / ".workspace/local.json").read_bytes()
         self.children = {name: tree_bytes(self.root / name) for name in (*ORCHARD_REPOS, "orchard-mobile")}
         self.branches = {name: git(self.root / name, "rev-parse", "--abbrev-ref", "HEAD") for name in self.children}
         self.before = tree_bytes(self.workspace)
@@ -118,7 +118,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
     def assert_user_content_kept(self) -> None:
         after = tree_bytes(self.workspace)
         self.assertEqual(after["docs/adr/0001-share-one-booking-id.md"], HAND_ADR.encode())
-        self.assertEqual(after["workspace.local.json"], self.local, "the machine-local overrides are never rewritten")
+        self.assertEqual(after[".workspace/local.json"], self.local, "the machine-local overrides are never rewritten")
         for name, files in self.children.items():
             self.assertEqual(tree_bytes(self.root / name), files, f"{name} checkout must not be written")
             self.assertEqual(git(self.root / name, "rev-parse", "--abbrev-ref", "HEAD"), self.branches[name])
@@ -147,7 +147,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertIn("+| `orchard-mobile`", actions["AGENTS.md"]["diff"])
         self.assertIn("-## Team notes", actions["AGENTS.md"]["diff"])
         self.assertEqual(actions["README.md"]["action"], "update")
-        self.assertEqual(actions["workspace.repos.json"]["action"], "merge")
+        self.assertEqual(actions[".workspace/repos.json"]["action"], "merge")
         self.assertEqual(actions["docs/adr/README.md"]["action"], "update", "the index picks up the hand-written ADR")
         self.assertIn("+- [1. Share one booking id across repos](0001-share-one-booking-id.md)", actions["docs/adr/README.md"]["diff"])
         self.assertNotIn("scripts/setup-workspace.py", actions)
@@ -159,8 +159,8 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertEqual(report["conflicts"], ["AGENTS.md"])
         self.assertEqual((self.workspace / "AGENTS.md").read_text(encoding="utf-8"), self.custom)
         self.assert_user_content_kept()
-        manifest = json.loads((self.workspace / "workspace.repos.json").read_text(encoding="utf-8"))
-        before = json.loads(self.before["workspace.repos.json"])
+        manifest = json.loads((self.workspace / ".workspace/repos.json").read_text(encoding="utf-8"))
+        before = json.loads(self.before[".workspace/repos.json"])
         self.assertEqual(manifest["repos"][:3], before["repos"], "existing entries keep their content")
         self.assertEqual(manifest["repos"][3]["id"], "orchard-mobile")
         self.assertIn("orchard-mobile", (self.workspace / "README.md").read_text(encoding="utf-8"))
@@ -215,7 +215,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         code, report = self.scaffold("apply", self.workspace)
         self.assertEqual(code, 0, report)
         self.assertEqual(self.actions(report)[journey], "deleted")
-        record = json.loads((self.workspace / ".workspace-scaffold.json").read_text(encoding="utf-8"))
+        record = json.loads((self.workspace / ".workspace/scaffold.json").read_text(encoding="utf-8"))
         self.assertNotIn(journey, record["files"])
         code, report = self.scaffold("plan", self.workspace)
         self.assertNotIn(journey, self.actions(report), "a removed orphan is no longer reported")
@@ -237,7 +237,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         git(self.root / "orchard-web", "worktree", "remove", "--force", str(self.worktree))
         code, report = self.scaffold("apply", self.workspace)
         self.assertIn(code, (0, 1), report)
-        self.assertEqual((self.workspace / "workspace.local.json").read_bytes(), self.local)
+        self.assertEqual((self.workspace / ".workspace/local.json").read_bytes(), self.local)
         code, payload = self.workspace_resolver(self.workspace)
         self.assertEqual(code, 3)
         web = self.by_id(payload)["orchard-web"]
@@ -254,7 +254,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.commit(self.workspace, "maintain workspace")
         clone = self.root / "orchard-workspace-clone"
         git(self.root, "clone", "-q", str(self.workspace), str(clone))
-        self.assertFalse((clone / "workspace.local.json").exists(), "the local file stays out of the commit")
+        self.assertFalse((clone / ".workspace/local.json").exists(), "the local file stays out of the commit")
         self.assertNotIn("160000", git(clone, "ls-files", "-s"))
         self.assertFalse((clone / "scripts").exists())
         code, payload = self.workspace_resolver(clone)
@@ -279,7 +279,7 @@ class LegacyResolverTests(MaintainCase):
         self.copy.parent.mkdir()
         self.old = b"#!/usr/bin/env python3\nprint('resolver from an older package')\n"
         self.copy.write_bytes(self.old)
-        path = self.workspace / ".workspace-scaffold.json"
+        path = self.workspace / ".workspace/scaffold.json"
         record = json.loads(path.read_text())
         record["template_version"] = "1"
         record["files"]["scripts/setup-workspace.py"] = {"kind": "resolver", "sha256": hashlib.sha256(self.old).hexdigest()}
@@ -359,7 +359,7 @@ HAND_FILES = {
     "docs/decisions/0001-gtfs-feeds.md": "# 1. Publish GTFS feeds nightly\n\nAccepted.\n",
     "docs/design/overview.md": "# Design overview\n\nWhiteboard photo transcribed.\n",
     ".gitignore": "*.log\n",
-    "workspace.repos.json": json.dumps({
+    ".workspace/repos.json": json.dumps({
         "schema": 1, "workspace": "lantern",
         "repos": [{"id": "lantern-api", "purpose": "Timetable API",
                    "clone_url": "git@gitlab.com:lantern-transit/lantern-api.git",
@@ -379,7 +379,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         (self.workspace / "scripts").mkdir()
         (self.workspace / "scripts/setup-workspace.py").write_bytes(HAND_RESOLVER)
         self.commit(self.workspace, "hand-rolled resolver")
-        (self.workspace / "workspace.local.json").write_text(
+        (self.workspace / ".workspace/local.json").write_text(
             json.dumps({"schema": 1, "repos": {"lantern-api": {"path": str(self.relocated)}}}, indent=2) + "\n", encoding="utf-8")
         self.before = tree_bytes(self.workspace)
 
@@ -407,7 +407,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         self.assertEqual(code, 0)
         self.assertFalse(report["scaffolded"])
         statuses = self.statuses(report)
-        for path in ("AGENTS.md", "README.md", "docs/glossary.md", "workspace.repos.json", "scripts/setup-workspace.py"):
+        for path in ("AGENTS.md", "README.md", "docs/glossary.md", ".workspace/repos.json", "scripts/setup-workspace.py"):
             self.assertEqual(statuses[path], "user-owned", path)
         self.assertEqual(statuses["CLAUDE.md"], "missing")
         self.assertEqual({k: v["path"] for k, v in report["layout"].items() if v["from"] == "detected"},
@@ -427,7 +427,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         actions = self.actions(report)
         for path in ("AGENTS.md", "README.md", "docs/glossary.md"):
             self.assertEqual(actions[path], "preserve", path)
-        self.assertEqual(actions["workspace.repos.json"], "merge")
+        self.assertEqual(actions[".workspace/repos.json"], "merge")
         self.assertEqual(actions[".gitignore"], "merge")
         for path in ("CLAUDE.md", "docs/decisions/README.md", "docs/design/README.md", "docs/design/c1-context.md",
                      "docs/conventions/workspace-ownership.md", "docs/journeys/README.md"):
@@ -440,15 +440,15 @@ class HandWrittenWorkspaceTests(MaintainCase):
         self.assertEqual(code, 0, report)
         after = tree_bytes(self.workspace)
         for path in ("AGENTS.md", "README.md", "docs/glossary.md", "docs/decisions/0001-gtfs-feeds.md",
-                     "docs/design/overview.md", "scripts/setup-workspace.py", "workspace.local.json"):
+                     "docs/design/overview.md", "scripts/setup-workspace.py", ".workspace/local.json"):
             self.assertEqual(after[path], self.before[path], f"{path} must be kept byte for byte")
-        manifest_text = after["workspace.repos.json"].decode()
+        manifest_text = after[".workspace/repos.json"].decode()
         self.assertTrue(manifest_text.startswith('{\n  "schema": 1'), "a merged manifest is rewritten as canonical JSON")
         manifest = json.loads(manifest_text)
-        self.assertEqual(manifest["repos"][0], json.loads(self.before["workspace.repos.json"])["repos"][0])
+        self.assertEqual(manifest["repos"][0], json.loads(self.before[".workspace/repos.json"])["repos"][0])
         self.assertEqual([r["id"] for r in manifest["repos"]], ["lantern-api", "lantern-app"])
         self.assertIn("[1. Publish GTFS feeds nightly](0001-gtfs-feeds.md)", after["docs/decisions/README.md"].decode())
-        self.assertEqual(git(self.workspace, "check-ignore", "workspace.local.json"), "workspace.local.json")
+        self.assertEqual(git(self.workspace, "check-ignore", ".workspace/local.json"), ".workspace/local.json")
 
         code, report = self.scaffold("inventory", self.workspace)
         self.assertTrue(report["scaffolded"])
@@ -482,7 +482,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         self.assert_settled(self.workspace)
 
     def test_workspace_without_a_manifest_gets_one_from_the_facts(self):
-        (self.workspace / "workspace.repos.json").unlink()
+        (self.workspace / ".workspace/repos.json").unlink()
         shutil.rmtree(self.workspace / "scripts")
         facts = self.facts_from_inventory()
         self.assertEqual(facts["repos"][0]["id"], "lantern-app", "the skeleton has no repos without a manifest")
@@ -490,7 +490,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
                                   "clone_url": "git@gitlab.com:lantern-transit/lantern-api.git"})
         code, report = self.scaffold("apply", self.workspace, facts=facts)
         self.assertEqual(code, 0, report)
-        self.assertEqual(self.actions(report)["workspace.repos.json"], "create")
+        self.assertEqual(self.actions(report)[".workspace/repos.json"], "create")
         self.assertNotIn("scripts/setup-workspace.py", self.actions(report))
         self.assertFalse((self.workspace / "scripts").exists())
         code, payload = self.workspace_resolver(self.workspace)

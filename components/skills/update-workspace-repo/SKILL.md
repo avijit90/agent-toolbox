@@ -9,11 +9,11 @@ Reconcile an existing workspace repo with the contract while keeping everything 
 
 In the commands below, `SKILL_DIR` is this skill's directory and `WORKSPACE` is the workspace repo root. Locate this installed skill through the agent's available skills and set those paths locally. Run both scripts directly from the package with `--workspace`; keep scripts, wrappers, and machine-specific installation paths out of the workspace.
 
-User-owned means: hand-written files, generated files someone edited, `workspace.local.json`, the participating checkouts (their branches and working trees), and the workspace's Git history. The scaffold never writes the last three; you keep it that way. This skill refreshes the shared workspace as the project grows; ordinary agent work uses its self-contained instructions without loading this skill. A machine's local checkout layout never becomes a shared default or a membership change.
+User-owned means: hand-written files, generated files someone edited, `.workspace/local.json`, the participating checkouts (their branches and working trees), and the workspace's Git history. The scaffold never writes the last three; you keep it that way. This skill refreshes the shared workspace as the project grows; ordinary agent work uses its self-contained instructions without loading this skill. A machine's local checkout layout never becomes a shared default or a membership change. Keep configuration, internal metadata, and future workspace tooling under `.workspace/`, while preserving checkout path semantics relative to the repo root.
 
 ## 1. Inventory
 
-Work from the workspace the user named, or find it in scope: a repo with `workspace.repos.json`, `.workspace-scaffold.json`, or instructions that map other repos. No workspace exists yet: switch to `create-workspace-repo`.
+Work from the workspace the user named, or find it in scope: a repo with `.workspace/repos.json`, `.workspace/scaffold.json`, or instructions that map other repos. No workspace exists yet: switch to `create-workspace-repo`. Recognize legacy root-level `workspace.repos.json` and `.workspace-scaffold.json` as existing workspaces too. If any legacy root metadata remains, first run `python3 "$SKILL_DIR/scripts/scaffold_workspace.py" migrate --workspace "$WORKSPACE" --json`. Report the moves and conflicts; apply reviewed moves with `--apply` when the requested update includes the layout migration. This also handles a machine's old ignored local file after it pulls migrated shared files. Normal commands stop on legacy metadata so overrides are never silently ignored. See the contract for conflicts, symlinks, and partial filesystem errors.
 
 ```bash
 git -C "$WORKSPACE" status --porcelain
@@ -25,7 +25,7 @@ python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" --json
 - **Scaffolded or not**: `scaffolded` says whether a record exists. Without one, every existing file is `user-owned` and stays so unless the user asks otherwise; the inventory's `layout` shows which nonstandard paths (`docs/decisions/`, `docs/design/`, ...) were detected.
 - **Entry points**: read `AGENTS.md`, `README.md`, and any other hand-written instructions. Note what they already say about each repo and the setup command.
 - **Repos**: the package resolver reads the manifest and the local file and changes nothing. Record each repo's status and `fix`. For every repo that resolves, compare the manifest's `instructions` with the instruction files on disk, and look for repos in scope that the manifest misses. With no manifest at all, collect each repo's id, purpose, remotes (`git -C REPO remote -v`), checkout path, and instruction files read from the filesystem.
-- **Local file**: `git -C "$WORKSPACE" ls-files workspace.local.json` printing the name means the machine-local file is committed; list it for step 3.
+- **Local file**: `git -C "$WORKSPACE" ls-files .workspace/local.json` printing the name means the machine-local file is committed; list it for step 3.
 - **Claude support**: whether the user works with Claude or any repo has a `CLAUDE.md`. This sets `claude_import` in the facts.
 
 **Done when:** every contract file has an inventory status, every layout slot has a path, every manifest repo has a resolver status, and every instruction-file or membership difference is listed.
@@ -49,11 +49,11 @@ python3 "$SKILL_DIR/scripts/scaffold_workspace.py" plan --workspace "$WORKSPACE"
 
 `plan` writes nothing. Report, grouped by action: files to create, untouched generated files to refresh, merges, conflicts with their diffs, files kept as user-owned or customized, deleted and orphaned files, advisories, and TODOs. Call out these, because they surprise people:
 
-- A `merge` of `workspace.repos.json` reformats the file, and a new hand-written doc updates its generated folder index ([references/scaffold-facts.md](references/scaffold-facts.md), "Commands").
+- A `merge` of `.workspace/repos.json` reformats the file, and a new hand-written doc updates its generated folder index ([references/scaffold-facts.md](references/scaffold-facts.md), "Commands").
 - A legacy workspace copy at `scripts/setup-workspace.py` is no longer generated or refreshed. A recorded copy is `orphaned`; an unrecorded copy stays user-owned. Both are kept and reported. Review customizations and make entry points self-contained before proposing removal; deleting a copy never causes it to be recreated.
 - A first apply on a workspace without a record starts managing the files it creates; existing files stay user-owned.
 
-Also propose, as separate items: hand edits to user-owned files the advisories point at (a missing repo or self-contained checkout instructions in a hand-written `AGENTS.md`, a wrong manifest entry, the entry of a repo that left), untracking a committed `workspace.local.json` (`git rm --cached`, then the merged `.gitignore` covers it), and any child-repo changes.
+Also propose, as separate items: hand edits to user-owned files the advisories point at (a missing repo or self-contained checkout instructions in a hand-written `AGENTS.md`, a wrong manifest entry, the entry of a repo that left), untracking a committed `.workspace/local.json` (`git rm --cached`, then the merged `.gitignore` covers it), and any child-repo changes.
 
 Wait for the user's approval before a consequential change: settling a conflict, `--overwrite`, `--adopt`, `--include-deleted`, removing an orphaned file, the first apply without a record, rewriting a hand-formatted manifest, any hand edit to a user-owned file, override changes, clones, child-repo changes, and anything external (push, hosted repos, issues). Refreshing untouched generated files and creating missing ones in a scaffolded workspace needs no extra approval once the user asked for an update.
 
@@ -75,7 +75,7 @@ An `orphaned` file (generated earlier, no longer produced by the facts) stays un
 
 For a legacy `scripts/setup-workspace.py`, review local customizations against the packaged resolver and report any behavior that would be lost. Propose moving reusable fixes into the skill package, making user-owned checkout instructions self-contained, and removing the old copy once those changes are settled. Preserve the copy until removal is in scope; do not replace it with another repo-local script or wrapper.
 
-Make the approved hand edits to user-owned files as targeted edits that keep the rest of each file. Preserve `workspace.local.json` throughout shared updates. When the user also requests local personalization, validate their selected checkout and edit only that override, preferably through the packaged resolver (`override ID PATH`, `unset-override ID`). A direct schema-preserving edit is also supported; keep the file gitignored and untracked, and keep personal values out of shared facts and docs.
+Make the approved hand edits to user-owned files as targeted edits that keep the rest of each file. Preserve `.workspace/local.json` throughout shared updates. When the user also requests local personalization, validate their selected checkout and edit only that override, preferably through the packaged resolver (`override ID PATH`, `unset-override ID`). A direct schema-preserving edit is also supported; keep the file gitignored and untracked, and keep personal values out of shared facts and docs.
 
 **Done when:** `apply` exits 0, or every remaining conflict is on the open-questions list.
 
@@ -84,7 +84,7 @@ Make the approved hand edits to user-owned files as targeted edits that keep the
 ```bash
 python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" --json
 git -C "$WORKSPACE" ls-files -s | grep '^160000'
-git -C "$WORKSPACE" check-ignore workspace.local.json
+git -C "$WORKSPACE" check-ignore .workspace/local.json
 ```
 
 Run the packaged resolver against the target workspace. For each repo that does not resolve, report the status and its `fix`:

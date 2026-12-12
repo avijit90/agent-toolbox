@@ -5,7 +5,7 @@ description: Create a new multi-repo workspace repo, the starting checkout for c
 
 # Create a workspace repo
 
-A workspace repo is where cross-repo work starts. It maps independent Git checkouts and holds what spans them: project-wide terms, decisions, conventions, system context and container views, and Journeys. Each participating repo keeps its own instructions and implementation docs and stays usable alone. Create portable shared defaults once; contributors personalize only the ignored `workspace.local.json`. Generated instructions must work without an installed skill. Use `update-workspace-repo` for periodic shared updates as the project grows.
+A workspace repo is where cross-repo work starts. It maps independent Git checkouts and holds what spans them: project-wide terms, decisions, conventions, system context and container views, and Journeys. Each participating repo keeps its own instructions and implementation docs and stays usable alone. Create portable shared defaults once; contributors personalize only the ignored `.workspace/local.json`. Keep workspace configuration, internal metadata, and future workspace tooling under `.workspace/`; checkout paths still resolve from the workspace repo root. Generated instructions must work without an installed skill. Use `update-workspace-repo` for periodic shared updates as the project grows.
 
 [references/workspace-contract.md](references/workspace-contract.md) is the single source for layout, ownership, link, tracker, and checkout-resolution rules. Read it before step 2. Paths under `scripts/`, `references/`, and `assets/` are relative to this skill's directory. Set `SKILL_DIR` locally to that installed directory and `WORKSPACE` to the target workspace's absolute root. Run the bundled scripts in place with `--workspace`; keep them in the skill package and keep installation paths out of committed files.
 
@@ -19,7 +19,7 @@ Use the current directory as the discovery scope unless the user names another. 
 - **Tracker**: where issues live, how cross-repo work is linked today, and the label vocabulary.
 - **Claude support**: whether the user works with Claude or any repo already has a `CLAUDE.md`. This sets `claude_import`, which decides whether the workspace gets a `CLAUDE.md`.
 
-A workspace already exists when a repo in scope has `workspace.repos.json`, `.workspace-scaffold.json`, or instructions that map the other repos. Then this is an update: switch to the `update-workspace-repo` skill.
+A workspace already exists when a repo in scope has `.workspace/repos.json`, `.workspace/scaffold.json`, legacy root-level `workspace.repos.json` or `.workspace-scaffold.json`, or instructions that map the other repos. Then this is an update: switch to the `update-workspace-repo` skill.
 
 Separate reusable references from duplicated guidance. Where shared definitions disagree between repos, record the conflict for the owners instead of choosing a side.
 
@@ -62,7 +62,7 @@ Only when child changes are in scope: add a short workspace backlink to each chi
 Run each check and record its result:
 
 - From the workspace root, `python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" --json` reports every repo `resolved`, or `missing` and not needed for this task (list those in the report). For a checkout kept elsewhere or in a `git worktree`, record it with `python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" override ID PATH` and rerun.
-- `git ls-files -s` in the workspace shows no `160000` entries, there is no `.gitmodules`, and `git check-ignore workspace.local.json` succeeds.
+- `git ls-files -s` in the workspace shows no `160000` entries, there is no `.gitmodules`, and `git check-ignore .workspace/local.json` succeeds.
 - Walk one representative Journey from `AGENTS.md` to the owning Feature docs and the available architecture, deployment, and verification evidence. Use the target's existing tests and contracts. Label each part observed, documented, or inferred.
 - Each child repo still works from a standalone clone: its instructions reference no workspace-only path, and its documented test command runs from its own root.
 - Run the project's document checks for links, when it has them.
