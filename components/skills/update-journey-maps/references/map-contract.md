@@ -6,7 +6,7 @@ A Journey follows an actor from a trigger through an ordered use of Features to 
 
 Apply the caller's vocabulary first. Without an established convention, this toolkit proposes at least two distinct Features per Journey; the count is a local modeling default, not a rule from pstack or Domain Storytelling. Do not split a Feature artificially to reach that count. If the available scenario does not satisfy the chosen convention, report the mismatch and propose the appropriate scope.
 
-Existing Feature map documents are inputs; no Feature-authoring plugin is required to read them. For a missing Feature, name the candidate capability and supporting contract/source, record the missing-map prerequisite, and retain draft status. Do not create or edit Feature entries implicitly. A referenced implementation map alone does not establish a behavior-level Feature contract.
+Read existing functional Feature maps as inputs. Creation and updates write Journey content, its index, and in-scope navigation links. Record missing or stale Feature maps as prerequisites, with supporting evidence, for a separate Feature task. Keep the Journey in draft when a required Feature map is missing or leaves a critical step unsupported.
 
 ## Discover a concrete story
 

@@ -1,6 +1,0 @@
-name: repo-docs
-description: Create and maintain a repository's agent and human docs, AGENTS.md-first, plus a docs/ knowledge base (glossary, ADRs, feature maps).
-components:
-  - components/skills/init-repo-docs
-  - components/skills/reevaluate-docs
-  - components/skills/setup-repo-knowledge

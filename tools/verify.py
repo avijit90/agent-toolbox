@@ -31,22 +31,19 @@ EXPECTED_PLUGINS = {
     "lgtm",
     "principal-engineer-eval",
     "authoring-kit",
-    "repo-docs",
-    "features",
-    "journeys",
-    "workspace-repo",
+    "workspace-kit",
 }
 # Components adapted from third-party sources must keep the upstream license
 # and a provenance record naming the source commit and the changes made.
 ADAPTED_COMPONENTS = {
-    "components/skills/skill-creator",
-    "components/skills/plugin-creator",
-    "components/skills/reevaluate-docs",
+    "components/skills/create-skill",
+    "components/skills/create-plugin",
+    "components/skills/maintain-repo-docs",
 }
 # Files that two components each bundle (to stay standalone) and must keep identical.
 SHARED_COPIES = [
-    ("components/skills/init-repo-docs/references/rubric.md", "components/skills/reevaluate-docs/references/rubric.md"),
-    ("components/skills/init-repo-docs/scripts/check_docs.py", "components/skills/reevaluate-docs/scripts/check_docs.py"),
+    ("components/skills/create-repo-docs/references/rubric.md", "components/skills/maintain-repo-docs/references/rubric.md"),
+    ("components/skills/create-repo-docs/scripts/check_docs.py", "components/skills/maintain-repo-docs/scripts/check_docs.py"),
 ]
 for map_type in ("feature", "journey"):
     for operation in ("update", "audit"):
@@ -71,7 +68,7 @@ WORKSPACE_SHARED = [
     )
 ]
 for rel in WORKSPACE_SHARED:
-    SHARED_COPIES.append((f"components/skills/init-workspace-repo/{rel}", f"components/skills/maintain-workspace-repo/{rel}"))
+    SHARED_COPIES.append((f"components/skills/create-workspace-repo/{rel}", f"components/skills/update-workspace-repo/{rel}"))
 
 passes = 0
 failures = 0
@@ -207,21 +204,17 @@ def main() -> None:
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
-    check(
-        "workspace-repo composes its init and maintain skills",
-        set(plugin_components.get("workspace-repo", [])) == {"components/skills/init-workspace-repo", "components/skills/maintain-workspace-repo"},
-    )
     bundled = {
         side: sorted(
             p.relative_to(COMPONENTS / "skills" / f"{side}-workspace-repo" / "assets" / "templates").as_posix()
             for p in (COMPONENTS / "skills" / f"{side}-workspace-repo" / "assets" / "templates").rglob("*.tmpl")
         )
-        for side in ("init", "maintain")
+        for side in ("create", "update")
     }
     expected_templates = sorted(rel[len("assets/templates/"):] for rel in WORKSPACE_SHARED if rel.startswith("assets/templates/"))
-    check("workspace-repo shared-copy list covers every bundled template", bundled["init"] == bundled["maintain"] == expected_templates)
+    check("workspace-repo shared-copy list covers every bundled template", bundled["create"] == bundled["update"] == expected_templates)
     # The pasteable prompt must name the same resolver statuses and exit codes as the contract.
-    workspace_refs = COMPONENTS / "skills" / "init-workspace-repo" / "references"
+    workspace_refs = COMPONENTS / "skills" / "create-workspace-repo" / "references"
     contract = (workspace_refs / "workspace-contract.md").read_text(encoding="utf-8")
     statuses = dict(re.findall(r"^\| `([a-z-]+)` \| [^|]+ \| (\d) \|$", contract, re.M))
     prompt_setup = next(
@@ -233,16 +226,28 @@ def main() -> None:
     )
     check("workspace-repo standalone prompt names the contract's resolver statuses and exit codes",
           len(statuses) == 5 and not absent, ", ".join(absent) or f"{len(statuses)} statuses parsed")
-    for plugin, map_type in (("features", "feature"), ("journeys", "journey")):
+    workspace_kit_skills = {
+        "components/skills/create-workspace-repo",
+        "components/skills/update-workspace-repo",
+        "components/skills/create-repo-docs",
+        "components/skills/maintain-repo-docs",
+        "components/skills/create-repo-knowledge-base",
+    }
+    mapping_evals = COMPONENTS / "plugins" / "workspace-kit" / "evals"
+    for map_type in ("feature", "journey"):
         expected = {f"components/skills/{operation}-{map_type}-maps" for operation in ("create", "update", "audit")}
-        check(f"{plugin} composes its three independent lifecycle skills", set(plugin_components.get(plugin, [])) == expected)
-        cases_path = COMPONENTS / "plugins" / plugin / "evals" / "evals.json"
-        check(f"{plugin} publishes forward-test cases", cases_path.is_file())
+        workspace_kit_skills.update(expected)
+        cases_path = mapping_evals / f"{map_type}s" / "evals.json"
+        check(f"{map_type} mapping publishes forward-test cases", cases_path.is_file())
         if cases_path.is_file():
             cases = json.loads(cases_path.read_text(encoding="utf-8")).get("evals", [])
             covered = {f"components/skills/{case.get('skill', '')}" for case in cases}
-            check(f"{plugin} forward-tests cover the lifecycle", covered == expected)
-            check(f"{plugin} forward-tests have requests and review criteria", all(case.get("prompt") and case.get("review") for case in cases))
+            check(f"{map_type} forward-tests cover the lifecycle", covered == expected)
+            check(f"{map_type} forward-tests have requests and review criteria", all(case.get("prompt") and case.get("review") for case in cases))
+
+    workspace_kit = plugin_components.get("workspace-kit", [])
+    check("workspace-kit bundles workspace, docs, and mapping skills once each",
+          len(workspace_kit) == len(workspace_kit_skills) and set(workspace_kit) == workspace_kit_skills)
 
     for rel in sorted(ADAPTED_COMPONENTS):
         adapted = ROOT / rel

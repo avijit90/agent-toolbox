@@ -26,12 +26,12 @@ Only types with actual content appear in the tree. Scripts, templates, reference
 ```text
 components/
 ├── skills/
-│   ├── init-repo-docs/
+│   ├── create-repo-docs/
 │   ├── maintain-agent-instructions/
-│   ├── plugin-creator/
-│   ├── reevaluate-docs/
-│   ├── setup-repo-knowledge/
-│   ├── skill-creator/
+│   ├── create-plugin/
+│   ├── maintain-repo-docs/
+│   ├── create-repo-knowledge-base/
+│   ├── create-skill/
 │   ├── style-evaluator/
 │   ├── create-feature-maps/
 │   ├── update-feature-maps/
@@ -39,8 +39,8 @@ components/
 │   ├── create-journey-maps/
 │   ├── update-journey-maps/
 │   ├── audit-journey-maps/
-│   ├── init-workspace-repo/
-│   └── maintain-workspace-repo/
+│   ├── create-workspace-repo/
+│   └── update-workspace-repo/
 ├── agents/
 │   └── style-grader/
 ├── workflows/
@@ -63,22 +63,19 @@ components/
     ├── lgtm/
     ├── principal-engineer-eval/
     ├── authoring-kit/
-    ├── repo-docs/
-    ├── features/
-    ├── journeys/
-    └── workspace-repo/
+    └── workspace-kit/
 ```
 
 ### Skills
 
 | Component | Purpose |
 |---|---|
-| [`init-repo-docs`](./components/skills/init-repo-docs) | AGENTS.md-first repo docs: writes AGENTS.md (everything an agent needs), a README for people, and a one-line CLAUDE.md that imports AGENTS.md. Migrates old CLAUDE.md and other agents' rule files, corrects stale facts against the code, and ships a rubric, a deterministic checker, and evals with reviewed reference outputs. |
+| [`create-repo-docs`](./components/skills/create-repo-docs) | AGENTS.md-first repo docs: writes AGENTS.md (everything an agent needs), a README for people, and a one-line CLAUDE.md that imports AGENTS.md. Migrates old CLAUDE.md and other agents' rule files, corrects stale facts against the code, and ships a rubric, a deterministic checker, and evals with reviewed reference outputs. |
 | [`maintain-agent-instructions`](./components/skills/maintain-agent-instructions) | One lifecycle for repository agent instructions (AGENTS.md, CLAUDE.md, nested and tool-specific rule files): initialize, audit, prune, capture recurring lessons, and evaluate effectiveness. Every line is judged by what an agent would do differently because it is there. Shared guidance has one home, with a verified CLAUDE.md adapter. Document scores are kept separate from behavioral trials. Ships an inventory script (imports, pointers, cycles, duplication, size), runtime-loading notes, a rubric, and fixture evals. Not part of a plugin yet; see [the design notes](./docs/maintain-agent-instructions-design.md). |
-| [`reevaluate-docs`](./components/skills/reevaluate-docs) | Re-evaluate and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, nested files, other agents' rule files, `docs/`): grades against the shared rubric, checks every claim against the code, flags slop, reports with file:line evidence before editing, then applies approved fixes. A drift mode scopes the check to a PR or merge (renamed files, removed commands, changed behavior). Also captures session learnings. Adapted from Anthropic's claude-md-management (Apache-2.0; see its `NOTICE.md`). |
-| [`setup-repo-knowledge`](./components/skills/setup-repo-knowledge) | Build a `docs/` knowledge base from evidence in the code: `GLOSSARY.md`, ADRs for decisions already made (rationale only from a cited source; the rest listed as not yet recorded), and feature maps traced from entry point to side effects, all linked from AGENTS.md. Ships a structural checker and evals. |
-| [`skill-creator`](./components/skills/skill-creator) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a harness-neutral backend contract. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
-| [`plugin-creator`](./components/skills/plugin-creator) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
+| [`maintain-repo-docs`](./components/skills/maintain-repo-docs) | Re-evaluate and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, nested files, other agents' rule files, `docs/`): grades against the shared rubric, checks every claim against the code, flags slop, reports with file:line evidence before editing, then applies approved fixes. A drift mode scopes the check to a PR or merge (renamed files, removed commands, changed behavior). Also captures session learnings. Adapted from Anthropic's claude-md-management (Apache-2.0; see its `NOTICE.md`). |
+| [`create-repo-knowledge-base`](./components/skills/create-repo-knowledge-base) | Build a `docs/` knowledge base from evidence in the code: `GLOSSARY.md`, ADRs for decisions already made (rationale only from a cited source; the rest listed as not yet recorded), and feature maps traced from entry point to side effects, all linked from AGENTS.md. Ships a structural checker and evals. |
+| [`create-skill`](./components/skills/create-skill) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a harness-neutral backend contract. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
+| [`create-plugin`](./components/skills/create-plugin) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
 | [`style-evaluator`](./components/skills/style-evaluator) | Evaluates output styles against baselines across six behavioral categories. Includes 28 prompts, code fixtures, deterministic and judge grading, comparison, HTML reporting, and a harness-neutral backend contract. |
 | [`create-feature-maps`](./components/skills/create-feature-maps) | Discover supported capabilities across interfaces/repos and write behavior-level maps with proof recipes, implementation links, and scoped evidence. |
 | [`update-feature-maps`](./components/skills/update-feature-maps) | Correct existing maps after changes or audit findings while preserving identities, references, and expected behavior. |
@@ -86,8 +83,8 @@ components/
 | [`create-journey-maps`](./components/skills/create-journey-maps) | Map an actor's trigger-to-outcome scenario through existing Features, including human/external handoffs and review of inferred steps. |
 | [`update-journey-maps`](./components/skills/update-journey-maps) | Update affected scenarios and re-check continuity after Feature, contract, or process changes. |
 | [`audit-journey-maps`](./components/skills/audit-journey-maps) | Report-only review of Journey dependencies, handoffs, process evidence, and coherent end-to-end proof. |
-| [`init-workspace-repo`](./components/skills/init-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with a checkout resolver and project docs. |
-| [`maintain-workspace-repo`](./components/skills/maintain-workspace-repo) | Update an existing workspace repo without overwriting edits, overrides, or checkouts; reports conflicts and checks reruns are stable. |
+| [`create-workspace-repo`](./components/skills/create-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with a checkout resolver and project docs. |
+| [`update-workspace-repo`](./components/skills/update-workspace-repo) | Update an existing workspace repo without overwriting edits, overrides, or checkouts; reports conflicts and checks reruns are stable. |
 
 ### Agents
 
@@ -138,24 +135,23 @@ A `plugin.yaml` references component directories and contains no copies of their
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
-| [`repo-docs`](./components/plugins/repo-docs) | Init repo docs + re-evaluate docs + repo knowledge base |
-| [`features`](./components/plugins/features) | Create + update + audit Feature maps |
-| [`journeys`](./components/plugins/journeys) | Create + update + audit Journey maps |
-| [`workspace-repo`](./components/plugins/workspace-repo) | Init + maintain a workspace repo |
+| [`workspace-kit`](./components/plugins/workspace-kit) | Workspace setup and upkeep, root docs and knowledge bases, and all six Feature and Journey mapping skills |
 
 ### Feature and Journey maps
 
-The `features` and `journeys` plugins can be selected independently. Each skill bundles its map contract so it can be used on its own; catalog checks keep the three copies per map type synchronized. Journey skills consume Feature documents, so they do not require the Features plugin to be installed. Missing Feature documents become explicit draft prerequisites.
+`workspace-kit` includes both mapping lifecycles. Each skill packages its own references.
 
-Functional maps explain behavior, supported entry points, how to exercise it, and what outcome counts as proof. They link to `setup-repo-knowledge`'s implementation maps for code wiring. All six follow the caller's documentation conventions. When no convention exists, functional maps use `docs/feature-maps/` and `docs/journey-maps/`, each with a `README.md` index; implementation maps retain `docs/features/`.
+Journey maps read existing Feature maps and stay in draft when a required Feature map is missing. Feature maps can link to implementation maps as supporting evidence. These links connect documents, and a missing or stale upstream document is recorded for follow-up.
+
+The skills honor existing layouts. For a new layout, functional maps use `docs/feature-maps/` and `docs/journey-maps/`. Implementation maps use `docs/features/` when available and `docs/implementation-maps/` when that location already holds behavioral docs. General docs maintenance reports findings on Feature and Journey maps. Their update skills apply map changes within the requested scope.
 
 Creation writes new maps and an index. Updates apply changes while preserving identities and links. Audits leave maps and product code unchanged and return findings unless a report file is requested. All use existing verification tools; runtime evidence is scoped to the actual revision, profile, paths, and boundaries exercised. A source-supported map can still have unverified runtime paths. New harnesses, product fixes, and diagram generation are separate work.
 
-The design and vocabulary are recorded in [`docs/feature-and-journey-skills-design.md`](./docs/feature-and-journey-skills-design.md) and [`GLOSSARY.md`](./GLOSSARY.md). Forward-test requests and their limits live in the [`features` evals](./components/plugins/features/evals/README.md) and [`journeys` evals](./components/plugins/journeys/evals/README.md).
+The design and vocabulary are recorded in [`docs/feature-and-journey-skills-design.md`](./docs/feature-and-journey-skills-design.md) and [`GLOSSARY.md`](./GLOSSARY.md). Forward-test requests and their limits live in the [Feature evals](./components/plugins/workspace-kit/evals/features/README.md) and [Journey evals](./components/plugins/workspace-kit/evals/journeys/README.md).
 
 ### Workspace repos
 
-The `workspace-repo` plugin pairs `init-workspace-repo` (create) with `maintain-workspace-repo` (update). A workspace repo maps independent Git checkouts through a committed `workspace.repos.json` and an ignored `workspace.local.json`, and holds what spans the repos: project terms, decisions, conventions, C1/C2 views, and Journeys. Each skill bundles the layout and ownership contract, a pasteable standalone prompt, the scaffold, its templates, and the checkout resolver (Python 3 standard library), so either works alone; catalog checks keep the copies identical. The package is the maintained source of the resolver; generated workspaces get a runnable copy at `scripts/setup-workspace.py`, which maintenance refreshes when untouched and reports as a conflict when customized. Feature and Journey maps come from the mapping skills where available; the workspace provides their homes and links.
+`workspace-kit` bundles `create-workspace-repo` and `update-workspace-repo` with the repository documentation and mapping skills. A workspace repo maps independent Git checkouts through a committed `workspace.repos.json` and an ignored `workspace.local.json`, and holds what spans the repos: project terms, decisions, conventions, C1/C2 views, and Journeys. Each skill bundles the layout and ownership contract, a pasteable standalone prompt, the scaffold, its templates, and the checkout resolver (Python 3 standard library), so either works alone; catalog checks keep the copies identical. The package is the maintained source of the resolver; generated workspaces get a runnable copy at `scripts/setup-workspace.py`, which maintenance refreshes when untouched and reports as a conflict when customized. Feature and Journey maps come from the mapping skills where available; the workspace provides their homes and links.
 
 ## Verification
 
@@ -171,13 +167,13 @@ The offline suites are classified deliberately:
 
 - **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
 - **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
-- **Artifact contracts** — reviewed outputs of real init-repo-docs, reevaluate-docs, and setup-repo-knowledge runs (docs, audit reports, glossary/ADRs/feature maps) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, report contract, and knowledge checker catch what they claim to. maintain-agent-instructions has no real-run reference outputs yet; its suite tests the instruction inventory and proves its eval grader rejects specific defects.
-- **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the skill-creator trigger evaluation and description-optimization loop against its own fake backend; the workspace scaffold and checkout resolver against temporary Git fixtures.
+- **Artifact contracts** — reviewed outputs of real create-repo-docs, maintain-repo-docs, and create-repo-knowledge-base runs (docs, audit reports, glossary/ADRs/feature maps) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, report contract, and knowledge checker catch what they claim to. maintain-agent-instructions has no real-run reference outputs yet; its suite tests the instruction inventory and proves its eval grader rejects specific defects.
+- **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the create-skill trigger evaluation and description-optimization loop against its own fake backend; the workspace scaffold and checkout resolver against temporary Git fixtures.
 - **Mutation** — 29 deliberately injected bugs across those suites, each of which must be rejected.
 
 `python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
 
-These checks do **not** prove native adapter behavior, live harness enforcement, or live model quality. Live runs of the docs skills are manual and documented, with results, in [`components/skills/init-repo-docs/evals/README.md`](./components/skills/init-repo-docs/evals/README.md), [`components/skills/reevaluate-docs/evals/README.md`](./components/skills/reevaluate-docs/evals/README.md), [`components/skills/setup-repo-knowledge/evals/README.md`](./components/skills/setup-repo-knowledge/evals/README.md), and [`components/skills/maintain-agent-instructions/evals/README.md`](./components/skills/maintain-agent-instructions/evals/README.md) (not yet run). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md). Live results must be reported separately from offline checks.
+These checks do **not** prove native adapter behavior, live harness enforcement, or live model quality. Live runs of the docs skills are manual and documented, with results, in [`components/skills/create-repo-docs/evals/README.md`](./components/skills/create-repo-docs/evals/README.md), [`components/skills/maintain-repo-docs/evals/README.md`](./components/skills/maintain-repo-docs/evals/README.md), [`components/skills/create-repo-knowledge-base/evals/README.md`](./components/skills/create-repo-knowledge-base/evals/README.md), and [`components/skills/maintain-agent-instructions/evals/README.md`](./components/skills/maintain-agent-instructions/evals/README.md) (not yet run). Live output-style evaluation is documented in [`components/plugins/principal-engineer-eval/evals/README.md`](./components/plugins/principal-engineer-eval/evals/README.md). Live results must be reported separately from offline checks.
 
 ## What is deferred
 

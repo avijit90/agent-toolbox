@@ -26,11 +26,11 @@ No upstream text is copied, so this component is not listed among the adapted co
 
 The skill tells the agent to re-check before relying on any other runtime or a newer version.
 
-## Relationship to init-repo-docs and reevaluate-docs
+## Relationship to create-repo-docs and maintain-repo-docs
 
-The two older skills overlap with this one. Both cover README and `docs/` as well as agent files. Both also use a different rubric (A–F grades with a 150/200-line budget), and `reevaluate-docs` asks for approval before applying fixes. This skill deliberately covers instruction files only: it sets no line limit, treats an edit request as authorization, and adds behavioral evaluation.
+The two older skills overlap with this one. Both cover README and `docs/` as well as agent files. Both also use a different rubric (A–F grades with a 150/200-line budget), and `maintain-repo-docs` asks for approval before applying fixes. This skill deliberately covers instruction files only: it sets no line limit, treats an edit request as authorization, and adds behavioral evaluation.
 
-All three skills ship side by side for now, and this one belongs to no plugin. Adding it to `repo-docs` next to the other two would give one host overlapping skills that compete for the same requests. Retiring or narrowing the older skills is a separate decision.
+All three skills ship side by side for now, and this one belongs to no plugin. Adding it to `workspace-kit` next to the other two would give one host overlapping skills that compete for the same requests. Retiring or narrowing the older skills is a separate decision.
 
 ## Evaluation status
 

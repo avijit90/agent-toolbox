@@ -10,7 +10,7 @@ Prefer the caller's vocabulary and granularity. Distinguish a capability from an
 
 Follow existing documentation conventions, including index and link formats. Without conventions, use `docs/feature-maps/README.md` plus one Markdown file per selected Feature. Keep stable IDs such as `feature/remove-administrator`, scoped to the documented system. A rename does not change identity. Record the system and participating repos so relative links have an unambiguous base.
 
-Implementation maps, such as setup-repo-knowledge's `docs/features/`, explain the code's wiring. Link to them rather than overwrite them or copy their flow into a functional map. If the caller already keeps functional and implementation material together, preserve their format and clearly distinguish the two views. Do not create a second inventory simply to satisfy this fallback layout.
+Implementation maps explain the code wiring and are optional evidence. Link to existing traces and use source and tests directly when a trace is missing. Creation and updates write functional Feature content, its index, and in-scope navigation links. Preserve implementation sections when a caller combines both views. Report implementation gaps and affected Journey references for follow-up without editing those documents.
 
 ## Required information, not a mandatory schema
 

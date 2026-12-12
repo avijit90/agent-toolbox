@@ -1,6 +1,0 @@
-name: features
-description: Discover, update, and audit behavior-level Feature maps with implementation links and scoped verification evidence.
-components:
-  - components/skills/create-feature-maps
-  - components/skills/update-feature-maps
-  - components/skills/audit-feature-maps

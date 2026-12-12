@@ -91,13 +91,13 @@ def load_suites() -> list[Suite]:
     """The complete offline suite registry."""
     lgtm = ROOT / "components" / "hooks" / "lgtm"
     style = ROOT / "components" / "skills" / "style-evaluator"
-    creator = ROOT / "components" / "skills" / "skill-creator"
-    init_docs = ROOT / "components" / "skills" / "init-repo-docs"
-    reevaluate = ROOT / "components" / "skills" / "reevaluate-docs"
-    knowledge = ROOT / "components" / "skills" / "setup-repo-knowledge"
+    creator = ROOT / "components" / "skills" / "create-skill"
+    init_docs = ROOT / "components" / "skills" / "create-repo-docs"
+    reevaluate = ROOT / "components" / "skills" / "maintain-repo-docs"
+    knowledge = ROOT / "components" / "skills" / "create-repo-knowledge-base"
     instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
-    workspace_init = ROOT / "components" / "skills" / "init-workspace-repo"
-    workspace_maintain = ROOT / "components" / "skills" / "maintain-workspace-repo"
+    workspace_init = ROOT / "components" / "skills" / "create-workspace-repo"
+    workspace_maintain = ROOT / "components" / "skills" / "update-workspace-repo"
     return [
         Suite(
             "catalog-static",
@@ -146,7 +146,7 @@ def load_suites() -> list[Suite]:
         Suite(
             "skill-creator-backend",
             "contract",
-            "Skill-creator backend contract, failure modes, trigger scoring, optimization loop on a fake",
+            "Create-skill backend contract, failure modes, trigger scoring, optimization loop on a fake",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             creator,
         ),
@@ -188,7 +188,7 @@ def load_suites() -> list[Suite]:
         Suite(
             "maintain-workspace-repo-contract",
             "integration",
-            "Maintenance flow with the maintain skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, resolver-copy refresh and conflicts, stable reruns, fresh clone",
+            "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, resolver-copy refresh and conflicts, stable reruns, fresh clone",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             workspace_maintain,
         ),
