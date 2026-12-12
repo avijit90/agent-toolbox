@@ -1,0 +1,26 @@
+# {{project_name}} workspace
+
+{{project_summary}}
+
+This repo is the starting checkout for work that spans the {{project_name}} repos. It holds project-level decisions, conventions, architecture, and cross-repo Journeys. Every participating repo is an independent Git checkout with its own instructions: inside a repo, follow that repo's instruction files.
+
+## Resolve checkouts first
+
+Run `python3 scripts/setup-workspace.py` from this repo's root before reading or changing another repo. It prints each repo's checkout path and exits 0 when all resolve, 1 when a repo is missing, and 3 when a checkout needs correction (a stale override or a remote that doesn't match). Work only in the reported paths; add `--json` for machine-readable output.
+
+- One repo's path: `python3 scripts/setup-workspace.py path ID`.
+- A checkout kept elsewhere, or a `git worktree`: `python3 scripts/setup-workspace.py override ID PATH`. This validates the checkout and records it in `workspace.local.json`, which Git ignores.
+- A missing repo the task needs: `python3 scripts/setup-workspace.py clone ID`.
+
+`workspace.repos.json` is the committed repo map. Keep its paths relative to this repo; machine-specific paths belong only in `workspace.local.json`.
+
+## Repo map
+
+Instruction files are relative to the repo's resolved checkout. Read them before changing that repo.
+
+{{repo_map}}
+
+## Where to look
+
+{{where_to_look}}
+{{tracker_section}}

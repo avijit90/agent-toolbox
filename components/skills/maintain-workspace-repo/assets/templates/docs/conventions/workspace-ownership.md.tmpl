@@ -1,0 +1,35 @@
+# Workspace ownership
+
+Where {{project_name}} documentation lives. This workspace owns what spans repos; each repo owns what it implements and keeps enough local guidance to work from a standalone clone.
+
+## Where each doc belongs
+
+| Doc | Home |
+|---|---|
+{{ownership_rows}}
+
+Link an existing design or deployment doc in place when it already has a clear owner, rather than copying it here.
+
+## Features and Journeys
+
+A **Feature** is a repo-owned behavior exposed through a supported interface: what it does, its entry points, and how to verify it. A **Journey** connects two or more Features from a trigger to an observable outcome, with its steps, handoffs, links, and evidence. Feature docs live in the owning repo; Journey docs live in this workspace and link to those Features.
+
+Start each entry as one Markdown file. Give it a folder when it gains diagrams or other supporting material.
+
+## Architecture views
+
+- One canonical system context (C1) and container (C2) pair lives in {{architecture_dir}}: for the whole project when it is treated as one software system, or one clearly named pair per distinct system boundary.
+- Component (C3) and selected code (C4) views live in the repo that implements them, and link to the shared diagrams rather than redrawing them.
+- Use a dynamic or sequence diagram when order and handoffs matter.
+
+## Links
+
+- Inside one repo, use relative links.
+- To another repo's published docs, use its default-branch URL.
+- For evidence tied to a revision, use a PR or commit permalink.
+- To read another repo's local branch files, resolve its checkout with `python3 scripts/setup-workspace.py path ID`.
+- Update links and maps in the same change that moves or renames what they point to.{{link_check}}
+
+## Cross-repo work
+
+{{tracker_rules}}

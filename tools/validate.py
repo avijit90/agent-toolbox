@@ -96,6 +96,8 @@ def load_suites() -> list[Suite]:
     reevaluate = ROOT / "components" / "skills" / "reevaluate-docs"
     knowledge = ROOT / "components" / "skills" / "setup-repo-knowledge"
     instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
+    workspace_init = ROOT / "components" / "skills" / "init-workspace-repo"
+    workspace_maintain = ROOT / "components" / "skills" / "maintain-workspace-repo"
     return [
         Suite(
             "catalog-static",
@@ -175,6 +177,20 @@ def load_suites() -> list[Suite]:
             "Instruction inventory (imports, pointers, cycles, repetition, size); eval-set coverage; grader accepts good outputs and rejects defects",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             instructions,
+        ),
+        Suite(
+            "init-workspace-repo-contract",
+            "integration",
+            "Checkout resolver and workspace scaffold against temporary Git fixtures: create, overrides, worktrees, identity, update without overwriting edits, fresh clone",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            workspace_init,
+        ),
+        Suite(
+            "maintain-workspace-repo-contract",
+            "integration",
+            "Maintenance flow with the maintain skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, resolver-copy refresh and conflicts, stable reruns, fresh clone",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            workspace_maintain,
         ),
         Suite(
             "runner-self-tests",

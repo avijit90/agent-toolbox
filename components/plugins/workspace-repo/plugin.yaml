@@ -1,0 +1,5 @@
+name: workspace-repo
+description: Create and maintain a workspace repo that maps independent Git repos for cross-repo agent work, with a bundled checkout resolver, scaffold, and layout and ownership contract.
+components:
+  - components/skills/init-workspace-repo
+  - components/skills/maintain-workspace-repo

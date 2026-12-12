@@ -34,6 +34,7 @@ EXPECTED_PLUGINS = {
     "repo-docs",
     "features",
     "journeys",
+    "workspace-repo",
 }
 # Components adapted from third-party sources must keep the upstream license
 # and a provenance record naming the source commit and the changes made.
@@ -53,6 +54,24 @@ for map_type in ("feature", "journey"):
             f"components/skills/create-{map_type}-maps/references/map-contract.md",
             f"components/skills/{operation}-{map_type}-maps/references/map-contract.md",
         ))
+# The workspace-repo skills each bundle the resolver, scaffold, templates, and contract.
+WORKSPACE_SHARED = [
+    "references/workspace-contract.md",
+    "references/scaffold-facts.md",
+    "references/standalone-prompt.md",
+    "scripts/setup-workspace.py",
+    "scripts/scaffold_workspace.py",
+    "tests/workspace_fixtures.py",
+] + [
+    f"assets/templates/{name}" for name in (
+        "AGENTS.md.tmpl", "CLAUDE.md.tmpl", "GLOSSARY.md.tmpl", "README.md.tmpl", "gitignore.tmpl",
+        "docs/adr/README.md.tmpl", "docs/architecture/README.md.tmpl", "docs/architecture/c1-context.md.tmpl",
+        "docs/architecture/c2-containers.md.tmpl", "docs/conventions/README.md.tmpl",
+        "docs/conventions/workspace-ownership.md.tmpl", "docs/journeys/README.md.tmpl", "docs/journeys/journey.md.tmpl",
+    )
+]
+for rel in WORKSPACE_SHARED:
+    SHARED_COPIES.append((f"components/skills/init-workspace-repo/{rel}", f"components/skills/maintain-workspace-repo/{rel}"))
 
 passes = 0
 failures = 0
@@ -188,6 +207,32 @@ def main() -> None:
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
+    check(
+        "workspace-repo composes its init and maintain skills",
+        set(plugin_components.get("workspace-repo", [])) == {"components/skills/init-workspace-repo", "components/skills/maintain-workspace-repo"},
+    )
+    bundled = {
+        side: sorted(
+            p.relative_to(COMPONENTS / "skills" / f"{side}-workspace-repo" / "assets" / "templates").as_posix()
+            for p in (COMPONENTS / "skills" / f"{side}-workspace-repo" / "assets" / "templates").rglob("*.tmpl")
+        )
+        for side in ("init", "maintain")
+    }
+    expected_templates = sorted(rel[len("assets/templates/"):] for rel in WORKSPACE_SHARED if rel.startswith("assets/templates/"))
+    check("workspace-repo shared-copy list covers every bundled template", bundled["init"] == bundled["maintain"] == expected_templates)
+    # The pasteable prompt must name the same resolver statuses and exit codes as the contract.
+    workspace_refs = COMPONENTS / "skills" / "init-workspace-repo" / "references"
+    contract = (workspace_refs / "workspace-contract.md").read_text(encoding="utf-8")
+    statuses = dict(re.findall(r"^\| `([a-z-]+)` \| [^|]+ \| (\d) \|$", contract, re.M))
+    prompt_setup = next(
+        (line for line in (workspace_refs / "standalone-prompt.md").read_text(encoding="utf-8").splitlines() if line.startswith("- Setup command:")), ""
+    )
+    absent = sorted(
+        [f"`{status}`" for status in statuses if f"`{status}`" not in prompt_setup]
+        + [f"exit {code}" for code in sorted(set(statuses.values()) | {"2"}) if not re.search(rf"\b{code}\b", prompt_setup)]
+    )
+    check("workspace-repo standalone prompt names the contract's resolver statuses and exit codes",
+          len(statuses) == 5 and not absent, ", ".join(absent) or f"{len(statuses)} statuses parsed")
     for plugin, map_type in (("features", "feature"), ("journeys", "journey")):
         expected = {f"components/skills/{operation}-{map_type}-maps" for operation in ("create", "update", "audit")}
         check(f"{plugin} composes its three independent lifecycle skills", set(plugin_components.get(plugin, [])) == expected)
