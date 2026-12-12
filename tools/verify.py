@@ -227,12 +227,20 @@ def main() -> None:
     check("workspace-repo standalone prompt names the contract's resolver statuses and exit codes",
           len(statuses) == 5 and not absent, ", ".join(absent) or f"{len(statuses)} statuses parsed")
     workspace_kit_skills = {
+        "components/skills/discover-repo-architecture",
         "components/skills/create-workspace-repo",
         "components/skills/update-workspace-repo",
         "components/skills/create-repo-docs",
         "components/skills/maintain-repo-docs",
         "components/skills/create-repo-knowledge-base",
     }
+    discovery_evals = COMPONENTS / "skills" / "discover-repo-architecture" / "evals"
+    discovery_cases = json.loads((discovery_evals / "evals.json").read_text(encoding="utf-8")).get("evals", [])
+    check("architecture discovery publishes single-repo and cross-repo evals",
+          {case.get("id") for case in discovery_cases} == {"single-repo", "cross-repo"})
+    check("architecture discovery eval inputs exist and assertions are supplied",
+          all(case.get("prompt") and case.get("expected_output") and case.get("assertions") and case.get("files")
+              and all((discovery_evals / path).exists() for path in case["files"]) for case in discovery_cases))
     mapping_evals = COMPONENTS / "plugins" / "workspace-kit" / "evals"
     for map_type in ("feature", "journey"):
         expected = {f"components/skills/{operation}-{map_type}-maps" for operation in ("create", "update", "audit")}
@@ -246,7 +254,7 @@ def main() -> None:
             check(f"{map_type} forward-tests have requests and review criteria", all(case.get("prompt") and case.get("review") for case in cases))
 
     workspace_kit = plugin_components.get("workspace-kit", [])
-    check("workspace-kit bundles workspace, docs, and mapping skills once each",
+    check("workspace-kit bundles discovery, workspace, docs, and mapping skills once each",
           len(workspace_kit) == len(workspace_kit_skills) and set(workspace_kit) == workspace_kit_skills)
 
     for rel in sorted(ADAPTED_COMPONENTS):

@@ -26,6 +26,7 @@ Only types with actual content appear in the tree. Scripts, templates, reference
 ```text
 components/
 ├── skills/
+│   ├── discover-repo-architecture/
 │   ├── create-repo-docs/
 │   ├── maintain-agent-instructions/
 │   ├── create-plugin/
@@ -70,6 +71,7 @@ components/
 
 | Component | Purpose |
 |---|---|
+| [`discover-repo-architecture`](./components/skills/discover-repo-architecture) | Read-only orientation for one repo or related repos: component responsibilities, a traced flow, conventions and enforcement, recorded decisions and rationale gaps. |
 | [`create-repo-docs`](./components/skills/create-repo-docs) | AGENTS.md-first repo docs: writes AGENTS.md (everything an agent needs), a README for people, and a one-line CLAUDE.md that imports AGENTS.md. Migrates old CLAUDE.md and other agents' rule files, corrects stale facts against the code, and ships a rubric, a deterministic checker, and evals with reviewed reference outputs. |
 | [`maintain-agent-instructions`](./components/skills/maintain-agent-instructions) | One lifecycle for repository agent instructions (AGENTS.md, CLAUDE.md, nested and tool-specific rule files): initialize, audit, prune, capture recurring lessons, and evaluate effectiveness. Every line is judged by what an agent would do differently because it is there. Shared guidance has one home, with a verified CLAUDE.md adapter. Document scores are kept separate from behavioral trials. Ships an inventory script (imports, pointers, cycles, duplication, size), runtime-loading notes, a rubric, and fixture evals. Not part of a plugin yet; see [the design notes](./docs/maintain-agent-instructions-design.md). |
 | [`maintain-repo-docs`](./components/skills/maintain-repo-docs) | Re-evaluate and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, nested files, other agents' rule files, `docs/`): grades against the shared rubric, checks every claim against the code, flags slop, reports with file:line evidence before editing, then applies approved fixes. A drift mode scopes the check to a PR or merge (renamed files, removed commands, changed behavior). Also captures session learnings. Adapted from Anthropic's claude-md-management (Apache-2.0; see its `NOTICE.md`). |
@@ -135,7 +137,11 @@ A `plugin.yaml` references component directories and contains no copies of their
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
-| [`workspace-kit`](./components/plugins/workspace-kit) | Workspace setup and upkeep, root docs and knowledge bases, and all six Feature and Journey mapping skills |
+| [`workspace-kit`](./components/plugins/workspace-kit) | Architecture discovery, workspace setup and upkeep, root docs and knowledge bases, and all six Feature and Journey mapping skills |
+
+### Using Workspace Kit
+
+Workspace Kit is a bundle of standalone skills with documented handoffs, not an automatic sequence. Start with read-only architecture discovery when you need orientation, save useful findings through the documentation skills when requested, map behavior and Journeys where verification matters, and audit or update affected knowledge as the system changes. A single repo needs no workspace scaffold. See the [usage guide](./docs/workspace-kit-guide.md) for skill selection, the suggested workflow, local personalization, and the end goal.
 
 ### Feature and Journey maps
 

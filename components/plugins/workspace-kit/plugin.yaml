@@ -1,6 +1,7 @@
 name: workspace-kit
-description: Set up and maintain multi-repo workspaces, repository documentation, knowledge bases, and Feature and Journey maps.
+description: Discover architecture and maintain multi-repo workspaces, repository documentation, knowledge bases, and Feature and Journey maps.
 components:
+  - components/skills/discover-repo-architecture
   - components/skills/create-workspace-repo
   - components/skills/update-workspace-repo
   - components/skills/create-repo-docs
