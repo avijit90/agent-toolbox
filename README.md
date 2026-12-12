@@ -2,7 +2,19 @@
 
 Source repository for reusable coding-agent components. Consumers can select an individual component or a named plugin that groups several components. The authoring source does not assume one coding CLI.
 
-A future distribution repository owns adapters, native manifests, registries, and installation. This repository owns behavior, dependencies, references, scripts, and evaluation assets.
+A future distribution repository owns adapters, native manifests, registries, and installation. This repository owns behavior, dependencies, references, scripts, and evaluation assets. It also ships thin skill adapters for the [Claude Code marketplace](#install-in-claude-code).
+
+## Install in Claude Code
+
+The repository root is a Claude Code marketplace named `agent-toolbox`. It installs the skills from `authoring-kit` and `workspace-kit`. These adapters cover skills only. The Workspace Kit coordinator agents, commands, and shared workflow remain in the portable source catalog. Each adapter under `adapters/claude/plugins/` links to the skills named in the source plugin's `plugin.yaml`.
+
+```bash
+claude plugin marketplace add /path/to/agent-toolbox --scope user
+claude plugin install authoring-kit@agent-toolbox --scope user
+claude plugin install workspace-kit@agent-toolbox --scope user
+```
+
+Claude Code follows the skill links when it installs the plugin into its cache. After pulling changes, run `claude plugin marketplace update agent-toolbox` and reinstall to pick them up. `tools/verify.py` checks the marketplace manifests and the skill links against the source catalog.
 
 ## Component model
 
@@ -199,8 +211,8 @@ These checks do **not** prove native adapter behavior, live harness enforcement,
 
 ## What is deferred
 
-- **Adapters and per-harness manifests** — a future distribution repository will translate component contracts into native packages. Microsoft APM and Rulesync are candidates.
-- **Registries and installation** — no installer ships with this source repository.
+- **Adapters and per-harness manifests** — a future distribution repository will translate component contracts into native packages. Microsoft APM and Rulesync are candidates. The Claude Code marketplace currently covers the skills from two plugins.
+- **Registries and installation** — apart from that marketplace, no installer ships with this source repository.
 - **Runtime compatibility claims** — each target must be tested against the capabilities it declares, especially blocking hooks, style activation, and remote-session control.
 
 ## Design history

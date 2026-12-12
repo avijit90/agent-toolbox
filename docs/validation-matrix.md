@@ -123,7 +123,8 @@ Live evaluation is statistical, never a pass/fail claim of correctness:
 one behavior, and requires the owning suite to fail. A surviving mutant is a
 coverage gap and fails the mutation suite. Current mutants cover:
 
-- a removed component reference and a removed contract file;
+- a removed component reference, a removed contract file, and a missing skill
+  link in the Claude marketplace adapter;
 - deny becoming allow, unknown rules becoming allowed, malformed input
   becoming allow;
 - a swallowed backend non-zero exit and a dropped style payload;

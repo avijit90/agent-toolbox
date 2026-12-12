@@ -1,0 +1,19 @@
+{
+  "name": "agent-toolbox",
+  "description": "Claude Code adapter for Agent Toolbox plugins. Each plugin links to its source components; nothing is copied.",
+  "owner": {
+    "name": "avijit90"
+  },
+  "plugins": [
+    {
+      "name": "authoring-kit",
+      "source": "./adapters/claude/plugins/authoring-kit",
+      "description": "Create, evaluate, and improve skills, and plan and build harness-neutral plugins and components."
+    },
+    {
+      "name": "workspace-kit",
+      "source": "./adapters/claude/plugins/workspace-kit",
+      "description": "Workspace Kit skills for discovering, setting up, and maintaining multi-repo workspaces, repository documentation, knowledge bases, and Feature and Journey maps."
+    }
+  ]
+}
