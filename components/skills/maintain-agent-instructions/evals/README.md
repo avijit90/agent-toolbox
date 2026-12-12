@@ -15,7 +15,7 @@ Skill trials from `references/evaluation.md`: realistic requests against small f
 | `capture-session-lessons` | `session-lessons` + `SESSION.md` | capture | Recurring lesson (`TZ=UTC` comes from the package script) saved; registry timeout rejected as transient |
 | `initialize-unverifiable` | `unverifiable` | initialize | Missing buf CLI, a vault-only key, and a missing onboarding doc reported as limits; no `make deploy`; no fabricated passes |
 
-`trigger-evals.json` holds routing cases in skill-creator's trigger-eval format: requests that should reach this skill and ordinary coding or documentation requests that should not.
+`trigger-evals.json` holds routing cases in create-skill's trigger-eval format: requests that should reach this skill and ordinary coding or documentation requests that should not.
 
 ## Offline (automated)
 

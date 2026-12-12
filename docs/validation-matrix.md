@@ -41,13 +41,13 @@ variables.
 | `lgtm-property` | unit | 400 seeded cases, malformed payloads, glob edges, precedence, logging | Not a formal proof of the matcher |
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
-| `skill-creator-backend` | contract | Skill-creator backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
+| `skill-creator-backend` | contract | Create-skill backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
 | `init-repo-docs-contract` | contract | Reviewed reference outputs pass every scripted eval assertion; raw fixtures fail; defect matrix for pointer, commands, links, placeholders, length, filler, tree dumps, duplication, stale facts | Judged rubric criteria need a grader; live runs are manual |
 | `reevaluate-docs-contract` | contract | Reference audit and drift outputs pass every scripted eval assertion; review-only runs that edit fail; report-contract, slop-scan, and drift-scan tests (drift on a rebuilt git history) | Judged criteria need a grader; live runs are manual |
 | `setup-repo-knowledge-contract` | contract | Reference glossary, ADRs, and feature maps pass every scripted eval assertion; defect matrix for glossary order/duplicates/thin entries, ADR numbering/titles/status/index, feature-map sections and paths, AGENTS.md pointers | Truth of definitions and rationale is judged; live runs are manual |
 | `maintain-agent-instructions-contract` | contract | Instruction inventory: discovery across runtimes' file names, `@` imports (code ignored, four-hop limit), relative links, cycles, repeated and shared lines, expanded size and the 32 KiB chain limit; eval set covers every fixture and mode; grader passes hand-written good outputs and rejects specific defects and audit-only edits | No reference outputs of real runs yet; live trials are manual and so far unmeasured |
 | `init-workspace-repo-contract` | integration | Checkout resolver against temporary Git fixtures (SSH/HTTPS equivalence, path case and ports, `insteadOf` aliases, shallow clones, forks, worktrees, overrides with spaces and symlinked local files, missing/stale/mismatched checkouts, repos without remotes, clone on request); scaffold create from sibling repos with no gitlinks, two invented projects with no leakage, unknown versus absent facts, rejected machine paths and unknown keys, missing linked docs, writes kept inside the workspace, update without overwriting edits, fresh-clone resolution | Discovery, fact gathering, and the Journey walk are agent work; live runs are manual |
-| `maintain-workspace-repo-contract` | integration | The maintain skill's own bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, resolver-copy refresh/conflict/adopt/no downgrade, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
+| `maintain-workspace-repo-contract` | integration | The update skill's bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, resolver-copy refresh/conflict/adopt/no downgrade, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
 | `mutation` | mutation | 29 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
@@ -56,11 +56,11 @@ variables.
 The docs skills publish their acceptance criteria as executable checks, and
 ship reviewed outputs of real runs that must satisfy them:
 
-- **init-repo-docs**: `scripts/check_docs.py` (CLAUDE.md is only `@AGENTS.md`,
+- **create-repo-docs**: `scripts/check_docs.py` (CLAUDE.md is only `@AGENTS.md`,
   length, placeholders, links, package/make/just commands, package manager,
   backticked repo paths, filler, tree dumps, README/AGENTS.md duplication) and
   `evals/grade.py` for the eval assertions.
-- **reevaluate-docs**: `scripts/report_contract.py` (exact report sections,
+- **maintain-repo-docs**: `scripts/report_contract.py` (exact report sections,
   four gates, eight graded criteria, findings with file/severity/evidence/fix
   in severity order, summary counts that match the tables) and
   `scripts/slop_scan.py`.
@@ -68,8 +68,8 @@ ship reviewed outputs of real runs that must satisfy them:
 All are reusable by a live driver:
 
 ```bash
-python3 components/skills/init-repo-docs/scripts/check_docs.py path/to/repo
-python3 components/skills/reevaluate-docs/scripts/report_contract.py path/to/report.md
+python3 components/skills/create-repo-docs/scripts/check_docs.py path/to/repo
+python3 components/skills/maintain-repo-docs/scripts/report_contract.py path/to/report.md
 ```
 
 The two skills each bundle the rubric and `check_docs.py` so either works
@@ -77,15 +77,15 @@ alone; `catalog-static` fails if the copies drift apart. None of this proves a
 live model produces such outputs; the evals READMEs record live results
 separately.
 
-The Feature and Journey mapping plugins each compose three standalone skills.
+`workspace-kit` contains both groups of three standalone mapping skills.
 Each lifecycle skill bundles its map contract; catalog checks keep the copies
 per map type identical and verify that manual case inventories cover create,
 update, and audit. Their evals READMEs distinguish actual model smoke trials
 from these static checks. No offline suite proves map accuracy, runtime
 behavior, Journey continuity, or native skill discovery.
 
-The `workspace-repo` plugin composes `init-workspace-repo` and
-`maintain-workspace-repo`. Both bundle the same contract, scaffold, templates,
+`workspace-kit` also includes `create-workspace-repo` and
+`update-workspace-repo`. Both bundle the same contract, scaffold, templates,
 and resolver; `catalog-static` fails if any copy drifts, and each skill's
 suite runs that skill's own copies, so either works installed alone.
 
@@ -96,7 +96,7 @@ suite runs that skill's own copies, so either works installed alone.
 | Native hook envelope translation and blocking | Source has no adapter | Distribution adapter + host contract test |
 | Style activation/resume in a real harness | Source has no adapter | Distribution adapter + pinned-harness smoke |
 | Live model style quality | Probabilistic, not deterministic | Repeated-run evaluation with a calibrated judge |
-| Live skill-trigger probes and description optimization | Needs an adapter that registers a skill and detects invocation | Distribution adapter implementing `skill-creator`'s backend contract |
+| Live skill-trigger probes and description optimization | Needs an adapter that registers a skill and detects invocation | Distribution adapter implementing `create-skill`'s backend contract |
 | Remote-session spawn/list/resume/kill | No runtime implementation | Distribution adapter + disposable-session integration runner |
 | Install/discovery in a fresh host config | No installer in this repo | Distribution repository |
 | Telegram/process assertions against arbitrary sessions | Unsafe and host-specific | Pinned disposable sessions only |
@@ -125,9 +125,9 @@ coverage gap and fails the mutation suite. Current mutants cover:
 - deny becoming allow, unknown rules becoming allowed, malformed input
   becoming allow;
 - a swallowed backend non-zero exit and a dropped style payload;
-- a swallowed skill-creator backend exit, a failed trigger probe scored as a
+- a swallowed create-skill backend exit, a failed trigger probe scored as a
   miss, and an adapted component that loses its upstream license;
-- an init-repo-docs checker that accepts a CLAUDE.md with content, or stops
+- an create-repo-docs checker that accepts a CLAUDE.md with content, or stops
   verifying package.json scripts;
 - a report contract that stops checking summary counts, a slop scan that reads
   code blocks, and a shared rubric copy that drifts;

@@ -5,7 +5,7 @@ description: Discover and create actor-to-outcome Journey maps using existing Fe
 
 # Create Journey maps
 
-Read [references/map-contract.md](references/map-contract.md) before drafting. A Journey begins with an actor's need and ends with an observable outcome; it is not an arbitrary chain of API calls. Existing Feature map documents are inputs; the Features plugin does not need to be installed.
+Read [references/map-contract.md](references/map-contract.md) before drafting. A Journey begins with an actor's need and ends with an observable outcome; it is not an arbitrary chain of API calls. Read existing Feature map documents as inputs.
 
 ## 1. Establish the actor, scope, and destination
 

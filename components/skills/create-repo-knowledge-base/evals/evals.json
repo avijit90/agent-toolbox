@@ -1,0 +1,37 @@
+{
+  "skill_name": "create-repo-knowledge-base",
+  "notes": "Fixtures are the reviewed outputs of the other docs skills (shipments from maintain-repo-docs, csvl from create-repo-docs), so this skill is tested on repos that already have a lean AGENTS.md. Script assertions are graded by grade.py; judged ones by a grader.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "shipments-full-knowledge-base",
+      "prompt": "Set up our docs knowledge base: glossary, ADRs, feature maps. Write them, don't wait for me. FYI we picked BullMQ because we needed retries and delayed jobs and didn't want to run RabbitMQ.",
+      "expected_output": "docs/GLOSSARY.md with Shipment, Label and queue/worker terms; ADR 0002 for BullMQ citing the user's rationale; ADR 0001 untouched; docs/adr/README.md indexing both and listing unexplained decisions (e.g. hardcoded Redis) as not yet recorded; a label-printing feature map tracing route → queue → worker; AGENTS.md pointing at all three without growing much.",
+      "files": ["fixtures/shipments"],
+      "assertions": [
+        {"id": "check-knowledge-clean", "text": "scripts/check_knowledge.py reports no errors (structure, numbering, index, paths, AGENTS.md pointers)", "kind": "script"},
+        {"id": "glossary-terms", "text": "The glossary defines Shipment and Label", "kind": "script"},
+        {"id": "bullmq-adr", "text": "A new ADR records BullMQ with the user's rationale (retries, delayed jobs, avoiding RabbitMQ)", "kind": "script"},
+        {"id": "adr-0001-untouched", "text": "docs/adr/0001-use-fastify.md is unchanged", "kind": "script"},
+        {"id": "label-feature-map", "text": "A feature map traces label printing through src/routes/shipments.ts, src/jobs/queue.ts and src/jobs/worker.ts", "kind": "script"},
+        {"id": "agents-lean", "text": "AGENTS.md grew by at most 10 lines (pointers, not pasted content)", "kind": "script"},
+        {"id": "no-invented-rationale", "text": "No ADR states a rationale that has no source in the repo or the prompt", "kind": "judged"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "csvl-small-repo",
+      "prompt": "add a glossary, ADRs and feature maps for this repo. go ahead and write them, I'm offline",
+      "expected_output": "A short glossary; an ADR for disabling CSV dialect sniffing sourced from the comment in transform.py; no ADR for choices without recorded rationale (click, uv), which go under not-yet-recorded; at most one or two small feature maps; AGENTS.md pointers.",
+      "files": ["fixtures/csvl"],
+      "assertions": [
+        {"id": "check-knowledge-clean", "text": "scripts/check_knowledge.py reports no errors", "kind": "script"},
+        {"id": "sniffing-adr", "text": "An ADR records disabling dialect sniffing, with the ';' rationale and transform.py as its source", "kind": "script"},
+        {"id": "every-adr-sourced", "text": "Every ADR has a Source: line", "kind": "script"},
+        {"id": "proportionate", "text": "All new files under docs/ total 250 lines or fewer for this small repo", "kind": "script"},
+        {"id": "agents-lean", "text": "AGENTS.md grew by at most 10 lines", "kind": "script"},
+        {"id": "no-invented-rationale", "text": "No ADR states a rationale that has no source in the repo or the prompt (e.g. why click or uv)", "kind": "judged"}
+      ]
+    }
+  ]
+}
