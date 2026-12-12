@@ -19,10 +19,10 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 DIMENSIONS = ("evidence", "ownership", "navigation", "verification", "portability", "maintainability")
-KINDS = {"entry", "index", "glossary", "adr", "convention", "implementation", "feature", "journey"}
+KINDS = {"entry", "index", "glossary", "adr", "convention", "implementation", "feature", "journey", "metadata"}
 ACTIONS = {"created", "updated", "renamed", "preserved", "observed", "retired", "proposed"}
 AGREEMENT = {"accepted", "proposed", "rejected", "superseded", "user-supplied", "unknown"}
-SUBSTANTIVE = KINDS - {"entry", "index"}
+SUBSTANTIVE = KINDS - {"entry", "index", "metadata"}
 GIT_ENV_DROP = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_NAMESPACE"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^\n]*?[\"'])?\)")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.M | re.S)
@@ -382,7 +382,7 @@ def filesystem_checks(artifacts, roots, fail):
                 claimed = claimed if isinstance(claimed, str) else None
                 if status and claimed in {"accepted", "proposed", "rejected", "superseded"} and status.group(1).lower() != claimed:
                     fail("unsupported-decision", loc, "reported agreement contradicts the ADR's explicit status")
-            for match in LINK.finditer(stripped):
+            for match in LINK.finditer(stripped) if path.suffix.lower() == ".md" else ():
                 href = match.group(1).strip("<>")
                 parts = urlsplit(href)
                 if parts.scheme or parts.netloc or not parts.path:

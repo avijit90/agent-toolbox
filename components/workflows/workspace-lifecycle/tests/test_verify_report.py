@@ -88,6 +88,17 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result['coverage'], 'report-only')
         self.assertTrue(result['warnings'])
 
+    def test_workspace_configuration_is_metadata_not_markdown_navigation(self):
+        directory = self.repo / '.workspace'
+        directory.mkdir()
+        (directory / 'repos.json').write_text('{"schema":1,"repos":[]}\n')
+        (directory / 'scaffold.json').write_text('{"schema":1,"facts":{}}\n')
+        (self.repo / '.gitignore').write_text('.workspace/local.json\n.workspace/runs/\n# [glob](not-a-markdown-link)\n')
+        for path in ('.workspace/repos.json', '.workspace/scaffold.json', '.gitignore'):
+            self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': path,
+                'kind': 'metadata', 'action': 'created', 'evidence': ['workspace metadata inspection']})
+        self.assertTrue(self.validate()['valid'], self.validate())
+
     def test_per_dimension_gate_prevents_average_score_laundering(self):
         for dimension in self.report['rubric'].values():
             dimension['score'] = 4

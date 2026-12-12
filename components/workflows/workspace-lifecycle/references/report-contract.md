@@ -21,7 +21,7 @@ Use a JSON object with `schema: 1` and the following fields. All paths inside ar
 
 Required fields are `{repo, owner, path, kind, action, evidence}`. `repo` and `owner` must name the same scoped repository: the physical location is the canonical owner. A shared concern belongs in the workspace, and a repo-specific concern belongs in its child; the verifier establishes that semantic assignment from sources. A reference to a fact does not make its reader another owner.
 
-- `kind`: `entry`, `index`, `glossary`, `adr`, `convention`, `implementation`, `feature`, or `journey`.
+- `kind`: `entry`, `index`, `glossary`, `adr`, `convention`, `implementation`, `feature`, `journey`, or `metadata`. Use metadata for workspace JSON, ignore rules, and related configuration; these are not Markdown navigation documents.
 - `action`: `created`, `updated`, `renamed`, `preserved`, `observed`, `retired`, or `proposed`. A proposed artifact need not exist yet; a retired artifact must no longer exist at that path.
 - `evidence`: a nonempty array of source/revision, decision, or check references. Nonempty text is a structural requirement, not proof that the reference supports the claim.
 - Optional `canonical_id`: stable id for the owned fact. It may appear on only one non-proposed/non-retired artifact. Other locations link to its owner rather than repeating canonical content.

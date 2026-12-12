@@ -132,6 +132,14 @@ class AdrDefectTests(RepoCase):
     def test_numbering_gap(self):
         repo, adr = self.adr_dir()
         (adr / "0003-print-labels-in-a-background-worker.md").rename(adr / "0005-print-labels-in-a-background-worker.md")
+        self.assertIn("adr-numbering-gap", self.ids(repo, "warn"))
+        self.assertNotIn("adr-numbering", self.ids(repo))
+
+    def test_historical_zero_number_is_preserved_but_duplicate_identities_fail(self):
+        repo, adr = self.adr_dir()
+        (adr / "0000-historical-choice.md").write_text("# 0. Historical choice\n\nStatus: superseded by 0001\n")
+        self.assertNotIn("adr-numbering", self.ids(repo))
+        shutil.copy(adr / "0001-use-fastify.md", adr / "0001-duplicate-choice.md")
         self.assertIn("adr-numbering", self.ids(repo))
 
     def test_bad_filename(self):

@@ -121,8 +121,10 @@ def check_adrs(repo: Path, out: list[Finding]) -> bool:
             out.append(Finding("adr-sections", "warn", rel, f"missing sections: {missing}"))
         check_links_and_paths(repo, path, out)
     numbers = [n for n, _ in records]
-    if numbers and numbers != list(range(1, len(numbers) + 1)):
-        out.append(Finding("adr-numbering", "error", "docs/adr", f"ADR numbers must run 1..N without gaps or repeats; found {numbers}"))
+    if len(numbers) != len(set(numbers)):
+        out.append(Finding("adr-numbering", "error", "docs/adr", f"ADR identities must be unique; found repeated numbers in {numbers}"))
+    elif numbers and numbers != list(range(min(numbers), max(numbers) + 1)):
+        out.append(Finding("adr-numbering-gap", "warn", "docs/adr", f"historical ADR numbering has gaps: {numbers}; preserve identities and number new records after the highest existing number"))
     index = navigation_index(adr_dir)
     if sum((adr_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
         out.append(Finding("index-duplicate", "error", _rel(repo, adr_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))

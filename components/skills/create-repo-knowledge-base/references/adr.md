@@ -47,7 +47,7 @@ Source: team decision, recorded from <who/where>
 
 ## Numbering and status
 
-- Files are `docs/adr/NNNN-kebab-case-title.md`, four digits, starting at `0001`, with no gaps. The title line is `# N. Title` with the same number.
+- Files are `docs/adr/NNNN-kebab-case-title.md`, four digits, with unique identities. Start a new collection at `0001`; preserve existing numbering, including historical `0000` or gaps. The title line is `# N. Title` with the same number. Gaps are a review note, not a reason to rewrite history.
 - New ADRs take the next number after the highest existing one. Never renumber existing ADRs.
 - `Status:` is `proposed`, `accepted`, `deprecated`, or `superseded by NNNN`. When a new ADR replaces an old one, set the old one to `superseded by NNNN` and say so in the new one's Context.
 - Existing ADRs are history. Allowed edits: the status line, a renamed path or command name, and an appended dated `Update:` line when a consequence has played out. Never rewrite the context, decision, or rationale.
