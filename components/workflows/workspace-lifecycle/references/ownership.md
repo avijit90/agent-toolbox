@@ -2,6 +2,8 @@
 
 Choose the home before writing. Reuse a grounded existing owner unless the request changes it. A document's audience and fact ownership determine placement; file size and the convenience of the current checkout do not.
 
+For ordinary-repo discovery with no selected workspace, report existing authoritative homes and ownership uncertainties within the question's scope. Choosing or creating a future shared home is not a discovery prerequisite. A required publication owner that remains ambiguous blocks that writing action; an out-of-scope governance question does not require creating a workspace or forcing a new owner.
+
 | Knowledge | Canonical home | References elsewhere |
 |---|---|---|
 | Portable repo membership and default checkout layout | Workspace `.workspace/repos.json` | Entry instructions link to the map |

@@ -12,7 +12,7 @@ Read and execute [workspace-lifecycle](../../workflows/workspace-lifecycle/workf
 
 ## Responsibilities
 
-Keep the discovery phase read-only, including indexes and local metadata. Trace representative flows and boundaries; establish convention evidence and ADR status without inventing agreement. When the original request also asks to save findings, finish and verify discovery first, then hand the ledger and existing writing authorization to creator or maintainer for a separately reported writing phase.
+Keep the discovery phase read-only, including indexes and local metadata. Trace representative flows and boundaries; establish convention evidence and ADR status without inventing agreement. Saving requested reports or scratch evidence outside the targets is part of discovery. When the original request also asks to write findings into project documentation, finish and verify discovery first, then hand the ledger and existing writing authorization to creator or maintainer for a separately reported writing phase.
 
 Use the workflow's orchestrator, scoped implementer, and independent verifier roles. Delegate literal task packets when the host supports fresh contexts. When it does not, disclose sequential self-review and the resulting completion limit. Preserve the user's existing authorization across skill handoffs and keep external publishing scoped to what was authorized.
 

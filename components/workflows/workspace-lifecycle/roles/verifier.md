@@ -6,6 +6,8 @@ Read the original request, ownership ledger, declared coverage, target roots/rev
 
 Check canonical ownership and cross-repo links, accepted/proposed/superseded decision evidence, recurring-convention enforcement, anomaly coverage, index completeness, local metadata preservation, portable shared facts, and standalone child operation. Check for duplicated substantive facts or repeated onboarding masquerading as collection indexes. A preserved legacy index is allowed; newly created navigation-only READMEs are not.
 
+For genuinely optional local/generated backticked paths, use the doc checker's exact `--optional-path` arguments (for example `.workspace/local.json` and `.workspace/runs/`); do not create unused files or suppress actual broken Markdown links to placate a heuristic. Record these exclusions in check evidence.
+
 Run the relevant existing doc/map/knowledge/workspace checks and inspect their actual scope. Exercise behavior only where required, using existing tools and disposable state; do not turn source review or a mocked test into a deployed-behavior claim. Use packaged snapshots for discovery no-write verification, including pre-existing dirty and untracked files.
 
 Score each rubric dimension with evidence. Record blocker/major/minor findings, their category, observed impact, and concrete correction. Required failures or unverified paths cannot be averaged away. Return a partial/blocked outcome when required coverage or evidence is unavailable. Honest nonessential unknowns are allowed without fabricated explanations.

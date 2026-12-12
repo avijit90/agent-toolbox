@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parent.parent / 'scripts/verify_report.py'
 spec = importlib.util.spec_from_file_location('verify_report', SCRIPT)
@@ -227,6 +228,39 @@ class ReportTests(unittest.TestCase):
         self.git(self.repo, 'add', '-f', '.workspace/local.json')
         self.assertIn('portability', self.codes())
 
+    def test_historical_accepted_status_and_unknown_rationale_remain_separate(self):
+        (self.repo / 'docs/history.md').write_text('# Historical choice\n\nStatus: accepted\n\nNo rationale was retained.\n')
+        artifact = {'repo': 'api', 'owner': 'api', 'path': 'docs/history.md', 'kind': 'adr',
+                    'action': 'observed', 'evidence': ['existing historical record'],
+                    'decision': {'agreement': 'accepted', 'rationale': 'unknown', 'evidence': ['docs/history.md:3 records accepted status; reason absent']}}
+        self.report['artifacts'].append(artifact)
+        self.report['outcome'] = 'partial'
+        self.assertTrue(self.validate()['valid'], self.validate())
+        artifact['action'] = 'created'
+        self.assertIn('unsupported-decision', self.codes())
+
+    def test_deprecated_ADR_is_preserved_and_cannot_be_reported_as_accepted(self):
+        (self.repo / 'docs/history.md').write_text('# Old choice\n\nStatus: deprecated\n')
+        artifact = {'repo': 'api', 'owner': 'api', 'path': 'docs/history.md', 'kind': 'adr',
+                    'action': 'preserved', 'evidence': ['existing status'],
+                    'decision': {'agreement': 'deprecated', 'rationale': 'unknown'}}
+        self.report['artifacts'].append(artifact)
+        self.assertTrue(self.validate()['valid'], self.validate())
+        artifact['decision'] = {'agreement': 'accepted', 'rationale': 'known', 'evidence': ['unsupported claim']}
+        self.assertIn('unsupported-decision', self.codes())
+
+    def test_snapshot_traversal_errors_cannot_hide_changed_ignored_files(self):
+        baseline = self.baseline()
+        def unreadable_walk(root, **options):
+            callback = options.get('onerror')
+            if callback:
+                callback(PermissionError(13, 'permission denied', str(root / 'ignored-private')))
+            return iter(())
+        with patch.object(checker.os, 'walk', side_effect=unreadable_walk):
+            with self.assertRaises(checker.InputError):
+                checker.snapshot(self.roots)
+            self.assertIn('snapshot', self.codes(baseline=baseline))
+
     def test_ignoring_whole_workspace_folder_hides_shared_metadata(self):
         (self.repo / '.workspace').mkdir()
         (self.repo / '.workspace/repos.json').write_text('{"repos":[]}')
@@ -239,8 +273,10 @@ class ReportTests(unittest.TestCase):
         (self.repo / 'personal-note.txt').write_text(secret)
         baseline = self.baseline()
         self.assertNotIn(secret, baseline.read_text())
+        index = (self.repo / '.git/index').read_bytes()
         result = self.validate(baseline=baseline)
         self.assertTrue(result['valid'], result)
+        self.assertEqual((self.repo / '.git/index').read_bytes(), index)
         self.assertEqual(result['coverage'], 'filesystem+snapshot')
         (self.repo / 'source.py').write_text('# changed but still dirty\n')
         self.assertIn('discovery-write', self.codes(baseline=baseline))

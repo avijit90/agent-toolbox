@@ -174,6 +174,23 @@ class DefectMatrixTests(RepoCase):
         repo = self.mutate("fresh-node-service", "AGENTS.md", None, "\n- Build output goes to `dist/server.js`.\n")
         self.assertNotIn("stale-path", self.ids(repo))
 
+    def test_optional_local_paths_are_exact_exclusions_not_unused_files(self):
+        repo = self.mutate("fresh-node-service", "AGENTS.md", None, "\n- Optional machine state: `.workspace/local.json`.\n")
+        (repo / '.workspace').mkdir()
+        self.assertIn('stale-path', self.ids(repo))
+        optional = ('.workspace/local.json', '.workspace/runs/')
+        self.assertNotIn('stale-path', {f.id for f in check_docs.check(repo, optional_paths=optional)})
+        self.assertFalse((repo / '.workspace/local.json').exists())
+        self.assertEqual(check_docs.main([str(repo), '--optional-path', '.workspace/local.json', '--json']), 0)
+        with (repo / 'AGENTS.md').open('a') as stream:
+            stream.write('\n- Required source path: `src/missing.py`.\n- [Optional local state](.workspace/local.json)\n')
+        self.assertIn('stale-path', {f.id for f in check_docs.check(repo, optional_paths=optional)})
+        self.assertIn('broken-link', {f.id for f in check_docs.check(repo, optional_paths=optional)})
+        self.assertEqual(check_docs.main([str(repo), '--optional-path', '.workspace/local.json', '--json']), 1)
+        with self.assertRaises(SystemExit) as result:
+            check_docs.main([str(repo), '--optional-path', '../outside'])
+        self.assertEqual(result.exception.code, 2)
+
     def test_cli_exit_codes(self):
         good = self.repo("fresh-node-service")
         self.assertEqual(check_docs.main([str(good), "--json"]), 0)

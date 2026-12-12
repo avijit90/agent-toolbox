@@ -21,7 +21,7 @@ from urllib.parse import unquote, urlsplit
 DIMENSIONS = ("evidence", "ownership", "navigation", "verification", "portability", "maintainability")
 KINDS = {"entry", "index", "glossary", "adr", "convention", "implementation", "feature", "journey", "metadata"}
 ACTIONS = {"created", "updated", "renamed", "preserved", "observed", "retired", "proposed"}
-AGREEMENT = {"accepted", "proposed", "rejected", "superseded", "user-supplied", "unknown"}
+AGREEMENT = {"accepted", "proposed", "rejected", "deprecated", "superseded", "user-supplied", "unknown"}
 SUBSTANTIVE = KINDS - {"entry", "index", "metadata"}
 GIT_ENV_DROP = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_NAMESPACE"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^\n]*?[\"'])?\)")
@@ -88,6 +88,7 @@ def roots_from_args(values):
 
 def git_result(root, *args):
     env = {key: value for key, value in os.environ.items() if key not in GIT_ENV_DROP}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env=env, timeout=20)
 
 
@@ -99,10 +100,13 @@ def git_read(root, *args):
 
 
 def snapshot(roots):
+    def traversal_error(error):
+        raise InputError(f"cannot inspect snapshot subtree: {error}")
+
     repos = {}
     for repo, root in roots.items():
         files = {".": {"kind": "directory", "mode": stat.S_IMODE(root.stat().st_mode)}}
-        for directory, directories, names in os.walk(root, followlinks=False):
+        for directory, directories, names in os.walk(root, followlinks=False, onerror=traversal_error):
             directories[:] = sorted(name for name in directories if name != ".git")
             paths = [Path(directory) / name for name in sorted(names) if name != ".git"]
             paths += [Path(directory) / name for name in directories]
@@ -218,10 +222,12 @@ def validate(report, roots=None, baseline=None):
             decision = item.get("decision")
             if need(isinstance(decision, dict), loc + ".decision", "ADR artifacts must preserve agreement and rationale status", "decision"):
                 agreement, rationale = decision.get("agreement"), decision.get("rationale")
-                need(isinstance(agreement, str) and agreement in AGREEMENT, loc + ".decision.agreement", "record accepted/proposed/rejected/superseded/user-supplied/unknown agreement", "decision")
+                need(isinstance(agreement, str) and agreement in AGREEMENT, loc + ".decision.agreement", "record accepted/proposed/rejected/deprecated/superseded/user-supplied/unknown agreement", "decision")
                 need(isinstance(rationale, str) and rationale in {"known", "unknown", "inferred"}, loc + ".decision.rationale", "record known/unknown/inferred rationale", "decision")
                 if agreement == "accepted":
-                    need(rationale == "known" and evidence(decision.get("evidence")), loc + ".decision", "accepted ADRs require known rationale and explicit decision-status/authority evidence", "unsupported-decision")
+                    need(evidence(decision.get("evidence")), loc + ".decision", "accepted agreement requires explicit decision-status/authority evidence", "unsupported-decision")
+                    if action not in {"preserved", "observed", "renamed"}:
+                        need(rationale == "known", loc + ".decision", "new or rewritten accepted ADRs require supported known rationale; preserve historical gaps honestly", "unsupported-decision")
         references = item.get("references", [])
         if need(isinstance(references, list), loc + ".references", "references must be an array"):
             for ref_index, ref in enumerate(references):
@@ -377,10 +383,10 @@ def filesystem_checks(artifacts, roots, fail):
                 content_owners[digest] = repo
             stripped = FENCE.sub("", text)
             if item["kind"] == "adr":
-                status = re.search(r"(?im)^\s*(?:\*\*)?status(?:\*\*)?\s*:\s*[`*]*(accepted|proposed|rejected|superseded)\b", stripped)
+                status = re.search(r"(?im)^\s*(?:\*\*)?status(?:\*\*)?\s*:\s*[`*]*(accepted|proposed|rejected|deprecated|superseded)\b", stripped)
                 claimed = item.get("decision", {}).get("agreement") if isinstance(item.get("decision"), dict) else None
                 claimed = claimed if isinstance(claimed, str) else None
-                if status and claimed in {"accepted", "proposed", "rejected", "superseded"} and status.group(1).lower() != claimed:
+                if status and claimed in {"accepted", "proposed", "rejected", "deprecated", "superseded"} and status.group(1).lower() != claimed:
                     fail("unsupported-decision", loc, "reported agreement contradicts the ADR's explicit status")
             for match in LINK.finditer(stripped) if path.suffix.lower() == ".md" else ():
                 href = match.group(1).strip("<>")

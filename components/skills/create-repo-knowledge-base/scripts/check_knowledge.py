@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ADR_NAME = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
-ADR_STATUS = re.compile(r"^Status:\s*(proposed|accepted|deprecated|superseded by \S.*)\s*$", re.I | re.M)
+ADR_STATUS = re.compile(r"^Status:\s*(proposed|accepted|rejected|deprecated|superseded by \S.*)\s*$", re.I | re.M)
 ADR_SECTIONS = ("## Context", "## Decision", "## Consequences")
 DEFAULT_IMPLEMENTATION_DIR = "docs/features"
 FEATURE_SECTIONS = ("## Entry points", "## Flow", "## Key files", "## Tests")
@@ -114,7 +114,7 @@ def check_adrs(repo: Path, out: list[Finding]) -> bool:
         if not title or int(title.group(1)) != number:
             out.append(Finding("adr-title", "error", rel, f"title must be '# {number}. <Title>'"))
         if not ADR_STATUS.search(text):
-            out.append(Finding("adr-status", "error", rel, "needs 'Status: proposed|accepted|deprecated|superseded by NNNN'"))
+            out.append(Finding("adr-status", "error", rel, "needs 'Status: proposed|accepted|rejected|deprecated|superseded by NNNN'"))
         missing = [s for s in ADR_SECTIONS if s not in text]
         if missing:
             # Older ADRs may predate the template; never rewrite history to satisfy a check.

@@ -21,7 +21,7 @@ import json
 import re
 import sys
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 DEFAULT_MAX_AGENTS_LINES = 200
 SOFT_AGENTS_LINES = 150
@@ -193,9 +193,18 @@ def check_runner(repo: Path, name: str, text: str, out: list[Finding]) -> None:
             out.append(Finding("wrong-runner", "error", name, f"{match} but the repo uses {manager}"))
 
 
-def check_paths(repo: Path, name: str, text: str, out: list[Finding]) -> None:
+def optional_path(value: str) -> str:
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or not path.parts or value.startswith("~") or "\\" in value or ":" in value:
+        raise argparse.ArgumentTypeError("optional paths must be exact repo-relative paths")
+    return path.as_posix().rstrip("/")
+
+
+def check_paths(repo: Path, name: str, text: str, out: list[Finding], optional_paths: set[str] | None = None) -> None:
     """Backticked repo-relative paths whose first segment exists must exist."""
     for path in sorted(set(REPO_PATH.findall(_outside_code(text)))):
+        if path.rstrip("/") in (optional_paths or set()):
+            continue
         first = path.split("/", 1)[0]
         if (repo / first).exists() and not (repo / path.rstrip("/")).exists():
             out.append(Finding("stale-path", "error", name, f"`{path}` does not exist"))
@@ -227,7 +236,7 @@ def check_duplication(agents: str, readme: str, out: list[Finding]) -> None:
         out.append(Finding("duplicated-prose", "warn", "AGENTS.md", f"{len(shared)} lines repeated verbatim from README.md; give each fact one home and link to it"))
 
 
-def check(repo: Path, max_agents_lines: int = DEFAULT_MAX_AGENTS_LINES) -> list[Finding]:
+def check(repo: Path, max_agents_lines: int = DEFAULT_MAX_AGENTS_LINES, optional_paths: tuple[str, ...] = ()) -> list[Finding]:
     findings: list[Finding] = []
     check_pointer(repo, findings)
     agents, readme = check_presence(repo, findings)
@@ -240,7 +249,7 @@ def check(repo: Path, max_agents_lines: int = DEFAULT_MAX_AGENTS_LINES) -> list[
             check_links(repo, name, text, findings)
             check_commands(repo, name, text, findings)
             check_runner(repo, name, text, findings)
-            check_paths(repo, name, text, findings)
+            check_paths(repo, name, text, findings, {optional_path(value) for value in optional_paths})
             check_filler(name, text, findings)
     if agents and readme:
         check_duplication(agents, readme, findings)
@@ -252,13 +261,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("repo", help="Repository root containing the three files")
     parser.add_argument("--json", action="store_true", help="Print findings as JSON")
     parser.add_argument("--max-agents-lines", type=int, default=DEFAULT_MAX_AGENTS_LINES)
+    parser.add_argument("--optional-path", action="append", type=optional_path, default=[], help="exact optional local/generated path; suppress only its backticked existence check, never broken Markdown links")
     args = parser.parse_args(argv)
 
     repo = Path(args.repo)
     if not repo.is_dir():
         print(f"not a directory: {repo}", file=sys.stderr)
         return 2
-    findings = check(repo, args.max_agents_lines)
+    findings = check(repo, args.max_agents_lines, tuple(args.optional_path))
     errors = [f for f in findings if f.severity == "error"]
     if args.json:
         print(json.dumps({"ok": not errors, "findings": [asdict(f) for f in findings]}, indent=2))

@@ -214,10 +214,10 @@ MUTANTS = [
     ),
     Mutant(
         "knowledge-adr-numbering-unchecked",
-        "check_knowledge accepts ADR numbers with gaps",
+        "check_knowledge accepts duplicate ADR identities",
         "components/skills/create-repo-knowledge-base/scripts/check_knowledge.py",
         "create-repo-knowledge-base",
-        find="if numbers and numbers != list(range(1, len(numbers) + 1)):",
+        find="if len(numbers) != len(set(numbers)):",
         replace="if False:",
     ),
     Mutant(

@@ -63,7 +63,7 @@ Establish the requested change range, supplied findings, or current-state audit 
 
 Investigate using the architecture discovery skill, scoped map audits when relevant, and existing verification tools in disposable state. Leave target files, metadata, indexes, overrides, and code unchanged. Report representative flows, conventions, enforcement, anomalies, decision status/rationale, coverage, and uncertainty. Missing evidence is a result to report, not a reason to write a guessed ADR.
 
-If the original request also authorizes saving findings, finish and snapshot the read-only discovery phase first, then hand the evidenced work ledger to creator or maintainer for a separately reported writing phase under that same authorization. Report phase-specific changes; do not claim the entire combined task was read-only.
+Requested reports and scratch evidence saved outside the targets remain part of read-only discovery. If the original request also authorizes writing findings into project docs, finish and snapshot the read-only discovery phase first, then hand the evidenced work ledger to creator or maintainer for a separately reported writing phase under that same authorization. Report phase-specific changes; do not claim the entire combined task was read-only.
 
 ### Task packet
 
@@ -73,7 +73,7 @@ Each delegate gets the original request/authorization, mode and phase, exact rep
 
 ## 3. Verify independently
 
-Start a fresh terminal review using [roles/verifier.md](roles/verifier.md). Supply the work ledger, target roots/revisions, before snapshots, changed files, source evidence, check commands/results, and report contract. The verifier reads actual source and output, runs relevant existing document checks, checks links/ownership/index completeness and local-state preservation, and applies the [rubric](references/rubric.md). Writer assertions are leads to inspect, not proof.
+Start a fresh agent execution context using [roles/verifier.md](roles/verifier.md). This is a terminal role: it does not delegate further. Supply the work ledger, target roots/revisions, before snapshots, changed files, source evidence, check commands/results, and report contract. The verifier reads actual source and output, runs relevant existing document checks, checks links/ownership/index completeness and local-state preservation, and applies the [rubric](references/rubric.md). Writer assertions are leads to inspect, not proof.
 
 For setup/update, validate the actual generated docs in all touched repos with existing packaged checkers; check their established layout options and legacy names. Check the target workspace resolver, map and knowledge contracts, and child standalone navigation as applicable. Run relevant existing product tests only when a documentation claim needs them, in suitable disposable state. Preserve the distinction between document correctness and runtime behavior verification.
 

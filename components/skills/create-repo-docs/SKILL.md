@@ -75,7 +75,7 @@ If an existing CLAUDE.md has content, everything still true in it must already b
    ```bash
    python3 scripts/check_docs.py <repo-with-drafts>
    ```
-   Fix every error. Treat warnings as prompts to cut or move text.
+   For genuinely optional local/generated paths, pass repeatable `--optional-path PATH` arguments; these exempt only exact backticked existence checks, not Markdown links. Never exempt a required file or create an unused local file to satisfy the checker. Fix every error. Treat warnings as prompts to cut or move text.
 2. Score the drafts against `references/rubric.md` and fix anything below a B.
 3. Show the user each file (or, for a substantive existing file, a diff), plus: what was migrated, what was corrected and why, what was left out for lack of evidence.
 4. Write only after the user accepts. If the user already said to write without asking, that counts as acceptance. Never overwrite a substantive file the user hasn't seen the replacement for.
