@@ -7,7 +7,6 @@ declarative `check`; judged assertions are listed as pending for a grader.
 
 Usage:
     python3 evals/grade.py <eval-name> <output-repo> [--report <report.md>] [--json]
-    python3 evals/grade.py --prepare <eval-name> <dest>   # fixture copy for a live run
 """
 
 from __future__ import annotations
@@ -16,8 +15,6 @@ import argparse
 import filecmp
 import json
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -28,19 +25,6 @@ import inventory  # noqa: E402
 SPEC = json.loads((EVALS / "evals.json").read_text(encoding="utf-8"))
 CASES = {case["name"]: case for case in SPEC["evals"]}
 IGNORED = {".git", "__pycache__", "node_modules"}
-
-
-def materialize(fixture: str, dest: Path) -> Path:
-    """Copy a fixture to `dest` and initialize the Git repositories its evals declare."""
-    shutil.copytree(EVALS / "fixtures" / fixture, dest)
-    repos = {r for case in SPEC["evals"] if case["files"] == [f"fixtures/{fixture}"] for r in case.get("git_repos", [])}
-    for rel in sorted(repos):
-        target = dest / rel
-        if shutil.which("git"):
-            subprocess.run(["git", "init", "-q", str(target)], check=True)
-        else:
-            (target / ".git").mkdir()
-    return dest
 
 
 def tree(root: Path) -> dict[str, Path]:
@@ -89,8 +73,7 @@ def run_check(check: dict, fixture: Path, output: Path, report: str | None) -> t
         allowed = set(check["paths"])
         extra = {
             rel for rel in changed_files(fixture, output)
-            if rel not in allowed
-            and not (check.get("nested_instructions", True) and Path(rel).name in {"AGENTS.md", "CLAUDE.md"})
+            if rel not in allowed and Path(rel).name not in {"AGENTS.md", "CLAUDE.md"}
         }
         return not extra, "also changed: " + ", ".join(sorted(extra)) if extra else "only instruction files changed"
     _, findings, _ = inventory.analyze(output)
@@ -129,12 +112,7 @@ def main() -> int:
     parser.add_argument("output", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--prepare", action="store_true", help="copy the eval's fixture to OUTPUT instead of grading")
     args = parser.parse_args()
-    if args.prepare:
-        materialize(Path(CASES[args.eval]["files"][0]).name, args.output)
-        print(args.output)
-        return 0
     report = args.report.read_text(encoding="utf-8") if args.report else None
     result = grade(args.eval, args.output, report)
     if args.json:

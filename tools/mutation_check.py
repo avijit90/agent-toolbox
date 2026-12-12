@@ -189,14 +189,6 @@ MUTANTS = [
         replace="if False:",
     ),
     Mutant(
-        "instructions-cross-repo-imports-pass",
-        "instruction inventory stops flagging imports that inline another repository's guide",
-        "components/skills/maintain-agent-instructions/scripts/inventory.py",
-        "maintain-agent-instructions",
-        find="if owner(resolved) != owner(path.resolve()):",
-        replace="if False:",
-    ),
-    Mutant(
         "instructions-audit-edits-pass",
         "grader stops failing audit-only runs that changed files",
         "components/skills/maintain-agent-instructions/evals/grade.py",

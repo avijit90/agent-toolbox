@@ -27,7 +27,7 @@ A request to initialize, prune, or update authorizes ordinary local edits within
 
 Every mode starts here. Expand only as far as needed to settle a claim; a small instruction file does not need a repository tour.
 
-1. Run `python3 scripts/inventory.py <repo>` from this skill's directory (`--json` for machine output). It lists instruction files at every depth, nested Git repositories and each one's guide, sizes with imports expanded, unresolved pointer targets, import cycles, imports that cross into another repository, and lines shared between instruction files. It checks structure only: it cannot tell whether a claim is true or a pointer is useful.
+1. Run `python3 scripts/inventory.py <repo>` from this skill's directory (`--json` for machine output). It lists instruction files at every depth, their sizes with imports expanded, unresolved pointer targets, import cycles, and lines shared between instruction files. It checks structure only: it cannot tell whether a claim is true or a pointer is useful.
 2. Read the instruction files that apply to the requested scope: root, any parent the runtime loads, and the nested files under the paths in question. Read the working tree state (`git status`) so you can tell the user's uncommitted edits from your own.
 3. Read the task entry points: package scripts or build files, CI workflows, contributor docs, and code that a claim names.
 4. Before relying on how a runtime loads files (which files, in what order, whether imports defer anything), read `references/runtime-loading.md`.
@@ -72,17 +72,15 @@ For material candidate changes, keep an evidence ledger in your working notes or
 - One canonical home per shared instruction. For a new cross-agent setup, `AGENTS.md` is the shared home unless repository convention or the user says otherwise. Keep a healthy existing arrangement rather than migrating it for a naming preference.
 - When a runtime needs its own file (Claude Code reads `CLAUDE.md`), make that file a thin adapter to the shared content using a mechanism verified in `references/runtime-loading.md`, and keep only genuinely runtime-specific instructions in it. No duplicate shared bodies; no circular references. If no portable adapter exists for a runtime, say which compatibility choice you made instead of claiming every runtime reads the same file.
 - Root instructions hold what applies repository-wide. Package-specific rules go in that package's instructions, reached by the runtime's nested loading or by a conditional pointer; a root pointer must not make every task read every package guide.
-- A **workspace** is a directory holding several sibling repositories (`inventory.py` lists them under `repos`). Its instruction file holds only workspace-wide guidance plus a map: one line per repository saying what it is and where its guide is ("`PonyExpress/`: upstream transport service; before working in it, read `PonyExpress/AGENTS.md`"). Use plain-path pointers only. Never `@`-import a repository's guide and never copy its content into the workspace file: an import inlines every guide at launch, and a copy goes stale. Each repository's own guide stays authoritative; a workspace task does not edit it. A repository with no guide gets a map entry without a pointer.
 - Explain an intentional local exception where it is made, so it does not read as a contradiction.
 - Personal or machine-specific notes belong in the user's untracked local file, not in shared instructions.
 
 ## Initialize
 
 1. Discover. An existing instruction file is maintained content to reconcile, not a scaffold to replace. Preserve unrelated user changes and unresolved requirements.
-2. If the target is a workspace, write the map described in [Place and own guidance](#place-and-own-guidance), plus any guidance that really spans repositories. Read each repository's guide only far enough to describe it in one line.
-3. Draft only supported, useful guidance. A typical file has a short orientation, the expected validation workflow, consequential conventions or gotchas, and pointers for specialized work; these are optional categories, not required headings. Omit a category with nothing supported to say.
-4. Put open questions in the handback, not in the file: no invented conventions, no generic placeholders, no `TODO` sections.
-5. Write the shared file and any adapter. Re-run `scripts/inventory.py` and fix every unresolved pointer, cycle, cross-repository import, and (for a workspace) repository guide the map does not name.
+2. Draft only supported, useful guidance. A typical file has a short orientation, the expected validation workflow, consequential conventions or gotchas, and pointers for specialized work; these are optional categories, not required headings. Omit a category with nothing supported to say.
+3. Put open questions in the handback, not in the file: no invented conventions, no generic placeholders, no `TODO` sections.
+4. Write the shared file and any adapter. Re-run `scripts/inventory.py` and fix every unresolved pointer and cycle it reports.
 
 **Done when** existing instructions and workflow evidence were inspected, a minimal supported file exists (created or reconciled), the inventory is clean, and uncertainties are listed in the handback.
 

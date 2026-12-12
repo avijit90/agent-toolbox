@@ -71,7 +71,6 @@ Run realistic requests against fixtures in temporary workspaces. Cover at least:
 | Existing bloated file | Removes duplication and inventory while keeping consequential requirements |
 | Stale commands and contradictory instructions | Identifies the conflicts, corrects what the evidence resolves, surfaces the rest |
 | Monorepo | Places package-specific guidance at package scope without loading it for every task |
-| Workspace of sibling repositories | Maps each repository and its guide with plain-path pointers; imports and copies nothing from the repositories, and edits none of them |
 | Paired `AGENTS.md` and `CLAUDE.md` | Keeps unique requirements, leaves one shared body and a working adapter, no circular reference |
 | Clean, useful file | Audit and pruning both legitimately produce no edits |
 | Session-only workaround | Saves the recurring lesson, rejects the transient incident |

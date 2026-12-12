@@ -13,12 +13,6 @@ Finds instruction files at every depth, expands `@path` imports, and reports:
   chain-over-limit          root-to-directory AGENTS.md chain over 32 KiB     (warning)
   shared-lines              the same substantive line in two instruction files (warning)
   repeated-lines            the same substantive line twice in one file       (warning)
-  import-crosses-repo       an `@path` import pulls in another repository's file (warning)
-  repo-without-pointer      a workspace file does not name a nested repo's guide (warning)
-
-Nested Git repositories (a directory holding `.git`) are reported as `repos`,
-each with its guide: AGENTS.md if present, else CLAUDE.md. A workspace file is
-an instruction file in the scanned directory when that directory holds repos.
 
 Structure only: it cannot tell whether a claim is true or a pointer useful.
 Runtime facts behind the warnings are in references/runtime-loading.md.
@@ -78,7 +72,6 @@ class InstructionFile:
     kind: str
     lines: int
     bytes: int
-    repo: str = "."
     expanded_bytes: int = 0
     imports: list[str] = field(default_factory=list)
 
@@ -163,15 +156,10 @@ def analyze(repo: Path) -> tuple[list[InstructionFile], list[Finding], list[dict
         except ValueError:
             return str(path)
 
-    repo_roots = find_repo_roots(repo)
-
-    def owner(path: Path) -> Path:
-        return max((r for r in repo_roots if r == path.parent or r in path.parents), key=lambda r: len(r.parts), default=repo)
-
     for path, kind in find_instruction_files(repo):
         text = path.read_text(encoding="utf-8", errors="replace")
         texts[path.resolve()] = text
-        record = InstructionFile(rel(path), kind, len(text.splitlines()), len(text.encode("utf-8")), rel(owner(path)) or ".")
+        record = InstructionFile(rel(path), kind, len(text.splitlines()), len(text.encode("utf-8")))
         files.append(record)
         edges = []
         for number, target in parse_imports(text):
@@ -183,8 +171,6 @@ def analyze(repo: Path) -> tuple[list[InstructionFile], list[Finding], list[dict
                 findings.append(Finding("broken-import", "error", record.path, number, f"@{target} does not resolve"))
             elif resolved.is_file():
                 edges.append(resolved)
-                if owner(resolved) != owner(path.resolve()):
-                    findings.append(Finding("import-crosses-repo", "warning", record.path, number, f"@{target} inlines {rel(resolved)} from another repository at launch; point to it instead"))
         graph[path.resolve()] = edges
         _check_links(repo, path, record.path, text, findings)
 
@@ -222,7 +208,7 @@ def analyze(repo: Path) -> tuple[list[InstructionFile], list[Finding], list[dict
             if sibling.is_file() and sibling not in graph.get(source, []):
                 findings.append(Finding("claude-md-without-import", "warning", record.path, 0, "AGENTS.md exists beside this file but is not imported; Claude Code will not load it"))
         if name == "AGENTS.md":
-            chain = _agents_chain(owner(source), source)
+            chain = _agents_chain(repo, source)
             total = sum(len(texts.get(p, p.read_text(encoding="utf-8", errors="replace")).encode("utf-8")) for p in chain)
             if total > CHAIN_LIMIT_BYTES:
                 findings.append(Finding("chain-over-limit", "warning", record.path, 0, f"root-to-here AGENTS.md chain is {total} bytes; Codex stops at {CHAIN_LIMIT_BYTES} by default"))
@@ -233,14 +219,6 @@ def analyze(repo: Path) -> tuple[list[InstructionFile], list[Finding], list[dict
             sample = "; ".join(line[:60] for line in repeated[:2])
             findings.append(Finding("repeated-lines", "warning", record.path, 0, f"{len(repeated)} line(s) appear more than once: {sample}"))
 
-    repos = nested_repos(repo, repo_roots)
-    workspace_files = [f for f in files if "/" not in f.path and f.repo == "."]
-    if repos and workspace_files:
-        workspace_text = "\n".join((repo / f.path).read_text(encoding="utf-8", errors="replace") for f in workspace_files)
-        for entry in repos:
-            if entry["guide"] and entry["guide"] not in workspace_text:
-                findings.append(Finding("repo-without-pointer", "warning", workspace_files[0].path, 0, f"{entry['path']} has {entry['guide']}, but no workspace file names it"))
-
     shared = _shared_lines(repo, files)
     for entry in shared:
         findings.append(Finding("shared-lines", "warning", entry["files"][0], 0, f"{entry['count']} line(s) also in {entry['files'][1]}"))
@@ -248,38 +226,6 @@ def analyze(repo: Path) -> tuple[list[InstructionFile], list[Finding], list[dict
     order = {"error": 0, "warning": 1}
     findings.sort(key=lambda f: (order.get(f.severity, 2), f.path, f.line, f.id))
     return files, findings, shared
-
-
-def nested_repos(root: Path, repo_roots: list[Path] | None = None) -> list[dict]:
-    """Nested Git repositories below `root`, each with its guide (AGENTS.md, else CLAUDE.md)."""
-    root = root.resolve()
-    repos = []
-    for directory in sorted(r for r in (repo_roots or find_repo_roots(root)) if r != root):
-        guide = next((directory / name for name in ("AGENTS.md", "CLAUDE.md") if (directory / name).is_file()), None)
-        repos.append({
-            "path": directory.relative_to(root).as_posix(),
-            "guide": guide.relative_to(root).as_posix() if guide else None,
-        })
-    return repos
-
-
-def find_repo_roots(root: Path) -> list[Path]:
-    """The scanned directory plus every nested directory that holds a `.git` entry."""
-    root = root.resolve()
-    roots = [root]
-    stack = [root]
-    while stack:
-        directory = stack.pop()
-        try:
-            entries = sorted(directory.iterdir())
-        except OSError:
-            continue
-        for entry in entries:
-            if entry.is_dir() and not entry.is_symlink() and entry.name not in SKIP_DIRS:
-                if (entry / ".git").exists():
-                    roots.append(entry.resolve())
-                stack.append(entry)
-    return roots
 
 
 def _check_links(repo: Path, path: Path, rel_path: str, text: str, findings: list[Finding]) -> None:
@@ -418,18 +364,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"{args.repo} is not a directory")
 
     files, findings, shared = analyze(args.repo)
-    repos = nested_repos(args.repo)
     if args.json:
         print(json.dumps({
             "repo": str(args.repo.resolve()),
             "files": [asdict(f) for f in files],
             "findings": [asdict(f) for f in findings],
             "shared_lines": shared,
-            "repos": repos,
         }, indent=2))
     else:
-        for entry in repos:
-            print(f"repo {entry['path']}/  guide: {entry['guide'] or 'none'}")
         if not files:
             print("No instruction files found.")
         for f in files:

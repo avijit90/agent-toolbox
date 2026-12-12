@@ -26,12 +26,6 @@ No upstream text is copied, so this component is not listed among the adapted co
 
 The skill tells the agent to re-check before relying on any other runtime or a newer version.
 
-## Workspaces of sibling repositories
-
-A workspace directory holding several repositories gets its own instruction file, but only as a map. It has one line per repository: what the repository is, and a plain-path pointer to its guide (its `AGENTS.md`, or its `CLAUDE.md` when that is the only one). The map never `@`-imports a guide and never copies a guide's rules. An import would inline every repository's guide at launch, and a copy would go stale. Agents read a repository's guide when they start work there, and each repository stays the owner of its own guidance. `inventory.py` lists nested repositories with their guides, and warns when a workspace import crosses into a repository or a workspace file leaves a guide out.
-
-The runtime can still load guides on its own: Claude Code launched in the workspace loads a sibling's `CLAUDE.md` once the agent touches a file there. The skill records that behavior and the `claudeMdExcludes` setting that disables it, but it changes no runtime settings unless asked.
-
 ## Relationship to init-repo-docs and reevaluate-docs
 
 The two older skills overlap with this one. Both cover README and `docs/` as well as agent files. Both also use a different rubric (A–F grades with a 150/200-line budget), and `reevaluate-docs` asks for approval before applying fixes. This skill deliberately covers instruction files only: it sets no line limit, treats an edit request as authorization, and adds behavioral evaluation.
