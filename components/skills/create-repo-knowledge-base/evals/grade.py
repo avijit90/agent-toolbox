@@ -38,7 +38,8 @@ def a_check_knowledge_clean(repo, fixture):
 
 
 def a_glossary_terms(repo, fixture):
-    terms = {m.group(1).strip().lower() for m in re.finditer(r"^- \*\*([^*]+)\*\*:", _text(repo / "docs" / "GLOSSARY.md"), re.M)}
+    path = check_knowledge.select_glossary(repo, _text(repo / "AGENTS.md"))
+    terms = {term.casefold() for term, _, _ in check_knowledge.glossary_entries(_text(path))} if path else set()
     found = {t: any(t in term for term in terms) for t in ("shipment", "label")}
     return all(found.values()), json.dumps(found)
 

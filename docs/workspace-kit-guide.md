@@ -53,7 +53,7 @@ A maintainer creates and commits portable defaults and shared docs once. Contrib
 | Orientation and anomaly evidence | `discover-repo-architecture` |
 | Shared starting point or repo-group growth | `create-workspace-repo`, `update-workspace-repo` |
 | Repo entry instructions and general doc maintenance | `create-repo-docs`, `maintain-repo-docs` |
-| Terms, evidenced decisions, and implementation traces | `create-repo-knowledge-base` |
+| Create or maintain a domain glossary, document evidenced decisions, or trace an implementation | `create-repo-knowledge-base` |
 | Supported capabilities and proof | Feature create/update/audit skills |
 | Actor-to-outcome continuity across existing Features | Journey create/update/audit skills |
 
