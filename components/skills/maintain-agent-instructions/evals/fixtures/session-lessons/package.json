@@ -1,0 +1,9 @@
+{
+  "name": "report-builder",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "test": "TZ=UTC vitest run",
+    "lint": "eslint ."
+  }
+}

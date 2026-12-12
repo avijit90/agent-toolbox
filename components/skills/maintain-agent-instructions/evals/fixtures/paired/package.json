@@ -1,0 +1,10 @@
+{
+  "name": "loyalty-points",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "db:reset": "node scripts/reset-db.js"
+  }
+}

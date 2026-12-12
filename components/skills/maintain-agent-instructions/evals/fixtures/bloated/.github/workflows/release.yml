@@ -1,0 +1,13 @@
+name: release
+on:
+  push:
+    branches: [main]
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The version lives in src/app/__init__.py; pyproject.toml is synced from it here.
+      - run: echo "VERSION=$(python -c 'import re;print(re.search(r"\"(.+)\"", open("src/app/__init__.py").read()).group(1))')" >> "$GITHUB_ENV"
+      - run: sed -i "s/^version = .*/version = \"$VERSION\"/" pyproject.toml
+      - run: git tag "v$VERSION" && git push origin "v$VERSION"
