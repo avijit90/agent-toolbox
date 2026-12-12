@@ -34,6 +34,14 @@ SETUP_SHARED_FAMILIES = set(SETUP_ENTRY_PATHS) | {"glossary", "adr", "convention
 SETUP_WORKSPACE_FAMILIES = SETUP_SHARED_FAMILIES | {"c1", "c2", "journeys", "metadata"}
 SETUP_CHILD_FAMILIES = SETUP_SHARED_FAMILIES | {"c3", "c4", "features"}
 ATTEMPT_STATUSES = {"passed", "failed", "unverified"}
+PLANNED_MODES = ("update", "discover")
+PROOF_LEVELS = ("source", "runtime")
+EXTERNAL_FINDINGS = {
+    "update": {"product-regression"},
+    "discover": {"product-regression", "documentation-drift", "confirmed-anomaly"},
+}
+WRITE_ACTIONS = {"created", "updated", "renamed", "retired"}
+LOCAL_OVERRIDES = {".workspace/local.json", "workspace.local.json"}
 GIT_ENV_DROP = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_NAMESPACE"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^\n]*?[\"'])?\)")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.M | re.S)
@@ -130,8 +138,10 @@ def snapshot(roots):
     repos = {}
     for repo, root in roots.items():
         files = {".": {"kind": "directory", "mode": stat.S_IMODE(root.stat().st_mode)}}
+        other_roots = set(roots.values()) - {root}
         for directory, directories, names in os.walk(root, followlinks=False, onerror=traversal_error):
-            directories[:] = sorted(name for name in directories if name != ".git")
+            directories[:] = sorted(name for name in directories
+                                    if name != ".git" and Path(directory) / name not in other_roots)
             paths = [Path(directory) / name for name in sorted(names) if name != ".git"]
             paths += [Path(directory) / name for name in directories]
             for path in paths:
@@ -151,13 +161,21 @@ def snapshot(roots):
         revision = git_revision(root, allow_unborn=True)
         branch = (git_read(root, "symbolic-ref", "--short", "HEAD") if revision == "unborn"
                   else git_read(root, "rev-parse", "--abbrev-ref", "HEAD"))
+        # Hash logical entries rather than stat-cache bytes. The cached diff
+        # distinguishes intent-to-add from a staged empty file.
+        index = [
+            git_read(root, "-c", "core.quotePath=true", "ls-files", "--stage", "-v"),
+            git_read(root, "-c", "core.quotePath=true", "diff", "--cached", "--raw", "--no-renames",
+                     "--no-ext-diff", "--ita-invisible-in-index"),
+        ]
         repos[repo] = {"root": str(root), "revision": revision, "branch": branch,
+                       "index_sha256": hashlib.sha256(json.dumps(index).encode("utf-8")).hexdigest(),
                        "status": git_read(root, "status", "--porcelain=v1", "--untracked-files=all"),
                        "files": files}
     return {"schema": 1, "repos": repos}
 
 
-def validate(report, roots=None, baseline=None, setup_plan=None):
+def validate(report, roots=None, baseline=None, setup_plan=None, mode_plan=None):
     roots = roots or {}
     errors, warnings = [], []
 
@@ -238,7 +256,7 @@ def validate(report, roots=None, baseline=None, setup_plan=None):
             if kind == "index" and action in {"created", "renamed"}:
                 need(PurePosixPath(path).name == "INDEX.md", loc + ".path", "new navigation indexes use INDEX.md; preserve historical user-owned layouts explicitly", "index-name")
         if mode == "discover":
-            need(action not in {"created", "updated", "renamed", "retired"}, loc + ".action", "the discovery report must remain read-only; authorized writing is a separate setup/update report", "discovery-write")
+            need(action not in WRITE_ACTIONS, loc + ".action", "the discovery report must remain read-only; authorized writing is a separate setup/update report", "discovery-write")
         canonical = item.get("canonical_id")
         if canonical is not None:
             if need(nonempty(canonical), loc + ".canonical_id", "canonical_id must be a non-empty stable fact id") and action not in {"proposed", "retired"}:
@@ -295,12 +313,19 @@ def validate(report, roots=None, baseline=None, setup_plan=None):
         severity = item.get("severity")
         severity = severity if isinstance(severity, str) else None
         need(isinstance(severity, str) and severity in {"blocker", "major", "minor"}, loc + ".severity", "unknown severity")
-        need(nonempty(item.get("category")), loc + ".category", "classify the finding")
+        category = item.get("category")
+        need(nonempty(category), loc + ".category", "classify the finding")
         need(evidence(item.get("evidence")), loc + ".evidence", "finding evidence is required", "evidence")
         need(nonempty(item.get("action")), loc + ".action", "record the concrete repair, prune, or owner decision")
         need(type(item.get("resolved")) is bool, loc + ".resolved", "resolved must be a boolean")
+        handoff = False
+        if "disposition" in item:
+            handoff = (item["disposition"] == "handoff" and item.get("resolved") is False
+                       and mode in PLANNED_MODES and isinstance(category, str)
+                       and category in EXTERNAL_FINDINGS[mode])
+            need(handoff, loc + ".disposition", "only an unresolved, confirmed finding owned outside this mode's work can be handed off", "finding-disposition")
         if complete and severity in {"blocker", "major"}:
-            need(item.get("resolved") is True, loc, "unresolved blocker/major findings prevent completion", "unresolved-finding")
+            need(item.get("resolved") is True or handoff, loc, "unresolved blocker/major findings prevent completion unless eligible for handoff", "unresolved-finding")
     rubric = report.get("rubric")
     if need(isinstance(rubric, dict), "rubric", "rubric must be an object"):
         need(set(rubric) == set(DIMENSIONS), "rubric", "score exactly the six documented dimensions")
@@ -330,14 +355,20 @@ def validate(report, roots=None, baseline=None, setup_plan=None):
             need(review.get("implementation_author") not in labels if isinstance(review.get("implementation_author"), str) else False, "review.implementation_author", "record an execution-context identity, not a role label", "independence")
             need(review.get("reviewer") != review.get("implementation_author"), "review", "the implementer cannot attest to independent review of its own work", "independence")
         if complete:
-            need(independence != "unavailable", "review", "unavailable review capability prevents completion", "independence")
-            if mode == "setup" or required_review:
-                need(independence == "independent", "review", "required independent review was not performed", "independence")
+            need(independence == "independent", "review", "required independent review was not performed", "independence")
 
     if mode == "setup":
         setup_coverage_checks(report, setup_plan, scope, roots, artifacts, complete, need)
     elif setup_plan is not None or "setup_coverage" in report:
         fail("setup-coverage", "mode", "setup coverage and --setup-plan apply only to setup reports")
+
+    if mode in PLANNED_MODES:
+        if mode_plan is None and not complete:
+            warnings.append("Plan coverage unverified: no frozen mode plan was provided.")
+        allowed = mode_plan_checks(report, mode_plan, baseline, scope, roots, complete, need)
+        verify_preservation(mode, baseline, scope, roots, artifacts, allowed, complete, need, warnings)
+    elif mode_plan is not None or "mode_coverage" in report:
+        fail("mode-coverage", "mode", "mode coverage and --mode-plan apply only to update and discovery reports")
 
     if roots:
         filesystem_checks(artifacts, roots, fail)
@@ -360,23 +391,174 @@ def validate(report, roots=None, baseline=None, setup_plan=None):
                             need(git_result(root, "check-ignore", "--no-index", shared).returncode == 1, f"{repo}:{shared}", "shared metadata must not be ignored", "portability")
                 except (InputError, OSError, subprocess.SubprocessError) as exc:
                     fail("portability", repo, str(exc))
-    if mode == "discover":
-        if complete:
-            need(baseline is not None, "--baseline", "complete discovery requires a pre-run snapshot stored outside the targets", "snapshot")
-        if baseline is not None and roots:
-            try:
-                before = read_json(baseline)
-                baseline_path = Path(baseline).resolve()
-                need(not any(baseline_path == root or root in baseline_path.parents for root in roots.values()), "--baseline", "snapshot baseline must be outside target repositories", "snapshot")
-                need(isinstance(before, dict) and type(before.get("schema")) is int and before.get("schema") == 1 and isinstance(before.get("repos"), dict), "--baseline", "invalid snapshot shape", "snapshot")
-                if isinstance(before, dict) and isinstance(before.get("repos"), dict):
-                    after = snapshot(roots)
-                    need(set(before["repos"]) == set(roots), "--baseline", "snapshot must cover exactly the scoped repositories", "snapshot")
-                    for repo, current in after["repos"].items():
-                        need(before["repos"].get(repo) == current, f"snapshot.{repo}", "discovery changed source content, file mode, branch, revision, or dirty/untracked state", "discovery-write")
-            except (InputError, OSError, subprocess.SubprocessError) as exc:
-                fail("snapshot", "--baseline", str(exc))
     return result(report, errors, warnings, roots, baseline)
+
+
+def outside_targets(path, scope, roots):
+    resolved = Path(path).resolve()
+    targets = {root.resolve() for root in roots.values()}
+    targets.update(Path(item["path"]).expanduser().resolve() for item in scope.values() if nonempty(item.get("path")))
+    if any(resolved == root or root in resolved.parents for root in targets):
+        raise InputError("input file must be outside all target repositories")
+    return resolved
+
+
+def indexed_mode_rows(rows, location, need):
+    indexed = {}
+    if not need(isinstance(rows, list), location, "must be an array", "mode-coverage"):
+        return indexed
+    for index, row in enumerate(rows):
+        loc = f"{location}[{index}]"
+        if not need(isinstance(row, dict) and nonempty(row.get("id")), loc, "row must have a nonempty id", "mode-coverage"):
+            continue
+        key = row["id"]
+        if need(key not in indexed, loc, "duplicate plan item id", "mode-coverage"):
+            indexed[key] = (row, loc)
+    return indexed
+
+
+def mode_plan_items(mode, plan_path, baseline, scope, roots, need):
+    loc = "--mode-plan"
+    if plan_path is None:
+        return {}
+    try:
+        path = outside_targets(plan_path, scope, roots)
+        if baseline is not None and path == Path(baseline).resolve():
+            raise InputError("the mode plan and baseline must be separate files")
+        plan = read_json(path)
+    except (InputError, OSError, RuntimeError, ValueError) as exc:
+        need(False, loc, str(exc), "mode-coverage")
+        return {}
+    valid = (isinstance(plan, dict) and type(plan.get("schema")) is int
+             and plan["schema"] == 1 and plan.get("mode") == mode)
+    if not need(valid, loc, "mode plan must have schema 1 and match the report's mode", "mode-coverage"):
+        return {}
+    expected_repos = {repo: item.get("revision") for repo, item in scope.items()}
+    need(plan.get("repos") == expected_repos, loc, "mode plan must pin every reported repo and revision", "mode-coverage")
+    return indexed_mode_rows(plan.get("items"), loc + ".items", need)
+
+
+def mode_plan_checks(report, plan_path, baseline, scope, roots, complete, need):
+    mode = report["mode"]
+    need(len(set(roots.values())) == len(roots), "--repo-root", "repo ids must identify distinct checkouts", "mode-coverage")
+    if complete:
+        need(plan_path is not None, "--mode-plan", "complete reports require a frozen mode plan", "mode-coverage")
+    if plan_path is None and "mode_coverage" not in report:
+        return {}
+    rows = indexed_mode_rows(report.get("mode_coverage"), "mode_coverage", need)
+    items = mode_plan_items(mode, plan_path, baseline, scope, roots, need)
+    covered = set()
+    allowed = {}
+    for item_id, (item, loc) in items.items():
+        proof = item.get("proof")
+        need(proof in PROOF_LEVELS, loc + ".proof", "declare required source or runtime proof", "mode-coverage")
+        if mode == "update":
+            repo = item.get("repo")
+            repos = [repo]
+            need(nonempty(item.get("subject")), loc + ".subject", "name the impacted item", "mode-coverage")
+            need(nonempty(item.get("basis")), loc + ".basis", "cite the change or audit basis", "mode-coverage")
+            paths = item.get("paths")
+            if need(normalized_paths(paths), loc + ".paths", "list normalized, unique repo-relative paths", "mode-coverage"):
+                need(not LOCAL_OVERRIDES.intersection(paths), loc + ".paths", "workspace local overrides are protected", "update-write")
+                if isinstance(repo, str) and repo in scope:
+                    allowed.setdefault(repo, set()).update(paths)
+        else:
+            repos = item.get("repos")
+            need(nonempty(item.get("question")), loc + ".question", "state the question to investigate", "mode-coverage")
+        valid_repos = (isinstance(repos, list) and bool(repos)
+                       and all(isinstance(repo, str) and repo in scope for repo in repos)
+                       and len(set(repos)) == len(repos))
+        if need(valid_repos, loc, "item must identify unique scoped repositories", "mode-coverage"):
+            covered.update(repos)
+        if item_id not in rows:
+            need(False, "mode_coverage", f"missing coverage for planned item: {item_id}", "mode-coverage")
+            continue
+        row, row_loc = rows[item_id]
+        if row.get("status") == "passed":
+            need(valid_repos and set(repos) <= roots.keys() and baseline is not None, row_loc,
+                 "passed coverage requires the item's checked repos and a baseline", "mode-coverage")
+            observed = row.get("proof")
+            enough = proof in PROOF_LEVELS and observed in PROOF_LEVELS and (proof == "source" or observed == "runtime")
+            need(enough, row_loc + ".proof", "observed proof must meet the planned source or runtime requirement", "mode-coverage")
+    if plan_path is not None:
+        for repo in sorted(scope.keys() - covered):
+            need(False, "--mode-plan", f"no planned item covers repository: {repo}", "mode-coverage")
+    for item_id, (row, loc) in rows.items():
+        status = row.get("status")
+        need(isinstance(status, str) and status in ATTEMPT_STATUSES, loc + ".status", "unknown coverage status", "mode-coverage")
+        need(evidence(row.get("evidence")), loc + ".evidence", "cite review evidence or explain the gap", "mode-coverage")
+        if "proof" in row:
+            need(row["proof"] in PROOF_LEVELS, loc + ".proof", "record source or runtime proof", "mode-coverage")
+        if complete:
+            need(status == "passed", loc, "every required plan item must pass before completion", "mode-coverage")
+        if plan_path is not None or status == "passed":
+            need(item_id in items, loc, "coverage item is not in the mode plan", "mode-coverage")
+    return allowed
+
+
+def verify_preservation(mode, baseline, scope, roots, artifacts, allowed, complete, need, warnings):
+    loc = "--baseline"
+    if baseline is None:
+        need(not complete, loc, "complete reports require a pre-run snapshot outside the targets", "snapshot")
+        if not complete:
+            warnings.append("Preservation unverified: no pre-run snapshot was provided.")
+        return
+    try:
+        before = read_json(outside_targets(baseline, scope, roots))
+        valid = (isinstance(before, dict) and type(before.get("schema")) is int
+                 and before["schema"] == 1 and isinstance(before.get("repos"), dict))
+        if not need(valid, loc, "invalid snapshot shape", "snapshot"):
+            return
+        if not need(bool(roots) and before["repos"].keys() == roots.keys(), loc,
+                    "snapshot must cover exactly the supplied checkouts", "snapshot"):
+            return
+        after = snapshot(roots)
+        for repo, current in after["repos"].items():
+            original = before["repos"][repo]
+            valid_entry = (isinstance(original, dict) and all(nonempty(original.get(key)) for key in
+                           ("root", "revision", "branch", "index_sha256")) and isinstance(original.get("files"), dict)
+                           and all(isinstance(entry, dict) for entry in original["files"].values())
+                           and isinstance(original.get("status"), str))
+            if not need(valid_entry, f"{loc}:{repo}", "pre-run snapshot lacks file or Git index evidence", "snapshot"):
+                continue
+            if mode == "discover":
+                need(original == current, f"{loc}:{repo}", "discovery changed checkout files, modes, or Git state", "discovery-write")
+            elif need(all(original[key] == current[key] for key in ("root", "revision", "branch", "index_sha256")),
+                      f"{loc}:{repo}", "update changed checkout identity, HEAD, branch, or Git index", "update-write"):
+                declared = {item["path"]: item["action"] for item, _ in artifacts
+                            if item["repo"] == repo and item["action"] in WRITE_ACTIONS}
+                verify_update_delta(repo, original["files"], current["files"], allowed.get(repo, set()), declared, need)
+    except (InputError, OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        need(False, loc, str(exc), "snapshot")
+
+
+def verify_update_delta(repo, before, after, allowed, declared, need):
+    changed = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
+    directories = {path for path in changed if "directory" in (
+        before.get(path, {}).get("kind"), after.get(path, {}).get("kind")
+    )}
+    files = changed - directories
+    ancestors = {parent.as_posix() for path in files & allowed & declared.keys()
+                 for parent in PurePosixPath(path).parents}
+    for path in sorted(directories):
+        new_or_removed = (path in before) != (path in after)
+        need(new_or_removed and path in ancestors, f"{repo}:{path}", "unexpected directory change", "update-write")
+    for path in sorted(files):
+        loc = f"{repo}:{path}"
+        need(path in allowed and path not in LOCAL_OVERRIDES, loc, "changed path is outside the mode plan", "update-write")
+        action = declared.get(path)
+        if path not in before:
+            matches = action in {"created", "renamed"}
+        elif path not in after:
+            matches = action == "retired"
+        else:
+            matches = action == "updated"
+        need(matches, loc, "actual change lacks a matching artifact action", "update-write")
+    for path in sorted(declared.keys() - files):
+        need(False, f"{repo}:{path}", "declared write does not match an actual file change", "update-write")
+    renamed = sum(action == "renamed" and path in files for path, action in declared.items())
+    retired = sum(action == "retired" and path in files for path, action in declared.items())
+    need(renamed <= retired, repo, "renamed artifacts must account for each old path as retired", "update-write")
 
 
 def setup_rows(rows, location, scope, need):
@@ -400,13 +582,7 @@ def setup_rows(rows, location, scope, need):
 def setup_plan_rows(path, scope, roots, complete, need):
     location = "--setup-plan"
     try:
-        resolved = Path(path).resolve()
-        targets = set(roots.values())
-        targets.update(Path(item["path"]).expanduser().resolve() for item in scope.values() if nonempty(item.get("path")))
-        outside = not any(resolved == root or root in resolved.parents for root in targets)
-        if not need(outside, location, "setup plan must be outside all target repositories", "setup-coverage"):
-            return {}
-        plan = read_json(resolved)
+        plan = read_json(outside_targets(path, scope, roots))
     except (InputError, OSError, RuntimeError, ValueError) as exc:
         need(False, location, str(exc), "setup-coverage")
         return {}
@@ -429,7 +605,7 @@ def setup_plan_rows(path, scope, roots, complete, need):
     return planned
 
 
-def setup_paths(value):
+def normalized_paths(value):
     if not isinstance(value, list):
         return False
     for path in value:
@@ -466,7 +642,7 @@ def setup_coverage_checks(report, plan_path, scope, roots, artifacts, complete, 
     actual = {(item["repo"], item["path"]): item for item, _ in artifacts if item["action"] not in {"proposed", "retired"}}
     for (repo, family), (row, loc) in planned.items():
         paths = row.get("paths")
-        if not need(setup_paths(paths), loc + ".paths", "use a list of unique, normalized repo-relative artifact paths", "setup-coverage"):
+        if not need(normalized_paths(paths), loc + ".paths", "use a list of unique, normalized repo-relative artifact paths", "setup-coverage"):
             continue
         coverage = declared.get((repo, family))
         if coverage and coverage[0].get("status") == "passed":
@@ -602,6 +778,7 @@ def result(report, errors, warnings, roots, baseline):
             "coverage": "filesystem+snapshot" if roots and baseline else "filesystem" if roots else "report-only",
             "errors": errors, "warnings": warnings,
             "limitations": ["Evidence citations and reviewer identities are attestations requiring independent semantic review.",
+                            "Snapshots compare final state against the baseline and cannot prove that no intervening writes occurred.",
                             "Local Markdown path links are checked; remote availability, heading anchors, reference-style links, and runtime behavior require separate checks."]}
 
 
@@ -615,6 +792,7 @@ def main(argv=None):
     check.add_argument("--repo-root", action="append", default=[], metavar="ID=PATH")
     check.add_argument("--baseline", type=Path)
     check.add_argument("--setup-plan", type=Path, help="separate setup coverage plan outside the target checkouts")
+    check.add_argument("--mode-plan", type=Path, help="separate update or discovery plan outside the target checkouts")
     check.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -623,9 +801,10 @@ def main(argv=None):
             payload = snapshot(roots)
             print(json.dumps(payload, indent=2, sort_keys=True))
             return 0
-        if args.setup_plan is not None and args.setup_plan.resolve() == args.report.resolve():
-            raise InputError("the setup plan and report must be separate files")
-        payload = validate(read_json(args.report), roots, args.baseline, args.setup_plan)
+        inputs = [path.resolve() for path in (args.report, args.setup_plan, args.mode_plan, args.baseline) if path is not None]
+        if len(set(inputs)) != len(inputs):
+            raise InputError("the report, baseline, and plans must be separate files")
+        payload = validate(read_json(args.report), roots, args.baseline, args.setup_plan, args.mode_plan)
     except (InputError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         payload = {"valid": False, "outcome": None, "coverage": "none",
                    "errors": [{"code": "input", "location": "$", "message": str(exc)}], "warnings": [], "limitations": []}

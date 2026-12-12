@@ -7,8 +7,8 @@ Workspace Kit helps contributors find the owner of behavior, understand its impl
 | Agent / command | Use case | Result |
 |---|---|---|
 | `workspace-creator` | Setup | Full documentation coverage for the selected repos, portable configuration, and independently verified content |
-| `workspace-maintainer` | Update | Scoped audits and corrections, refreshed shared membership, and evidence-based cleanup |
-| `workspace-explorer` | Discover | Read-only architecture/convention/decision/anomaly report with coverage and uncertainty |
+| `workspace-maintainer` | Update | Impact verdicts and independently checked documentation changes or verified no-ops |
+| `workspace-explorer` | Discover | Read-only answers with requested proof, confirmed findings, and explicit gaps |
 
 Each agent is a role-noun component with a thin command entry point. Each depends on the shared [workspace lifecycle](../components/workflows/workspace-lifecycle/workflow.md) and the selected skills. Standalone means there is no prerequisite mode invocation; installation still needs the declared dependency closure and supported host capabilities. This repository authors portable components; native registration and permission bindings remain distribution responsibilities.
 
@@ -43,6 +43,13 @@ Creator inspects each repo before writing and fixes the expected artifacts and t
 
 The workspace scaffold renders its entry files, shared glossary, and C1/C2 diagrams from discovered facts. Child entry docs go through `create-repo-docs`, and the knowledge-base skill covers local glossaries, ADRs, conventions, and C3/C4 diagrams. Feature maps supply the evidence and handoffs needed by the Journey maps. An empty index or scaffold placeholder cannot satisfy required content. When evidence is unavailable, Creator completes the independent work it can and reports the unmet requirement instead of asserting facts or completion.
 
+## What a complete update or investigation delivers
+
+- **Maintainer** records the change range or audit basis and separately snapshots the current worktree and staged changes. It fixes the impact plan before writing, follows changed facts into dependent docs and generated content, and reconciles every actual file change with the plan and report. Unchanged items get evidence for a verified no-op. [Update coverage](../components/workflows/workspace-lifecycle/references/update-coverage.md)
+- **Explorer** fixes the questions, selected repos, and proof required for each answer. It works read-only, runs any writing checks in disposable copies, and compares the final filesystem and logical Git index with the pre-run snapshot. An unanswered required question remains open in the report. [Discovery coverage](../components/workflows/workspace-lifecycle/references/discovery-coverage.md)
+
+Both keep the frozen plan and pre-run snapshot outside the targets and require a fresh verifier for `complete`. A verified product problem or anomaly can remain open with an owner action when it leaves every required task item and proof intact. [Mode plan and completion contract](../components/workflows/workspace-lifecycle/references/report-contract.md#mode-coverage-plans)
+
 ## What belongs where
 
 Project-wide terms, decisions binding several repos, shared conventions, C1/C2 views, and cross-repo Journeys belong in the workspace or selected shared documentation repo. Repo-specific decisions, conventions, commands, implementation traces, and local interfaces belong in the owning child. The IaC owner keeps deployment diagrams and stack inventory. Link to each fact's canonical home; do not copy its substance across repos.
@@ -53,7 +60,7 @@ Use `INDEX.md` for collection navigation. Keep a real repo onboarding `README.md
 
 ## Shared defaults and each machine
 
-Configuration and internal metadata live in `.workspace/`: shared `repos.json`, ignored `local.json`, and shared `scaffold.json`. Checkout paths remain relative to the Git repo root, not the metadata directory. Future workspace tooling belongs under `.workspace/`; current executable helpers remain in the installed package. Setup/update run evidence can live in ignored `.workspace/runs/`; read-only discovery uses external scratch.
+Configuration and internal metadata live in `.workspace/` with shared `repos.json` and `scaffold.json` and ignored `local.json`. Checkout paths resolve from the Git repo root. Executable helpers remain in the installed package, and update and discovery use external scratch for run evidence.
 
 A maintainer creates and commits portable defaults and shared docs once. Contributors use those files with Git, keeping personal worktrees and paths only in ignored local overrides. Ordinary future agents follow the self-contained committed instructions; they need neither an installed setup skill nor Python to use the workspace. Coordinator invocations add automation and verification when requested. Periodic maintenance preserves local overrides and participating checkout state.
 

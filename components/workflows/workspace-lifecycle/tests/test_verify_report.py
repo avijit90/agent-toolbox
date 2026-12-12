@@ -14,6 +14,7 @@ SCRIPT = Path(__file__).resolve().parent.parent / 'scripts/verify_report.py'
 spec = importlib.util.spec_from_file_location('verify_report', SCRIPT)
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
+DEFAULT_INPUT = object()
 
 
 class ReportTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class ReportTests(unittest.TestCase):
         self.report = {
             'schema': 1, 'mode': 'update', 'outcome': 'complete',
             'scope': [{'repo': 'api', 'revision': self.git(self.repo, 'rev-parse', 'HEAD'), 'path': str(self.repo)}],
-            'artifacts': [{'repo': 'api', 'owner': 'api', 'path': path, 'kind': kind, 'action': 'created',
+            'artifacts': [{'repo': 'api', 'owner': 'api', 'path': path, 'kind': kind, 'action': 'observed',
                            'evidence': ['source.py:1 and fixture inspection']} for path, kind in
                           (('README.md', 'entry'), ('docs/INDEX.md', 'index'), ('docs/conventions.md', 'convention'))],
             'checks': [{'id': 'navigation', 'repo': 'api', 'status': 'passed', 'required': True,
@@ -36,6 +37,8 @@ class ReportTests(unittest.TestCase):
             'review': {'independence': 'independent', 'reviewer': 'execution-review-2',
                        'implementation_author': 'execution-write-1', 'evidence': ['independent review packet']},
         }
+        self.before = self.snapshot_file()
+        self.plan = self.mode_plan_file()
 
     def git(self, root, *args):
         env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
@@ -57,15 +60,39 @@ class ReportTests(unittest.TestCase):
         self.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'initial')
         return root
 
-    def validate(self, report=None, roots=None, baseline=None, setup_plan=None):
-        return checker.validate(self.report if report is None else report, self.roots if roots is None else roots,
-                                baseline, setup_plan)
+    def validate(self, report=None, roots=None, baseline=DEFAULT_INPUT, setup_plan=None, mode_plan=DEFAULT_INPUT):
+        report = self.report if report is None else report
+        roots = self.roots if roots is None else roots
+        planned_mode = report.get('mode') in ('update', 'discover')
+        return checker.validate(report, roots,
+                                (self.before if planned_mode and roots else None) if baseline is DEFAULT_INPUT else baseline,
+                                setup_plan, (self.plan if planned_mode else None) if mode_plan is DEFAULT_INPUT else mode_plan)
 
-    def codes(self, report=None, roots=None, baseline=None, setup_plan=None):
-        return {e['code'] for e in self.validate(report, roots, baseline, setup_plan)['errors']}
+    def codes(self, report=None, roots=None, baseline=DEFAULT_INPUT, setup_plan=None, mode_plan=DEFAULT_INPUT):
+        return {e['code'] for e in self.validate(report, roots, baseline, setup_plan, mode_plan)['errors']}
+
+    def mode_plan_file(self, paths=(), proof='source'):
+        mode = self.report['mode']
+        repos = {entry['repo']: entry['revision'] for entry in self.report['scope']}
+        item = {'id': 'fixture-check', 'proof': proof}
+        if mode == 'update':
+            item.update(repo='api', subject='Fixture docs', basis='Changed docs in the fixture', paths=list(paths))
+        else:
+            item.update(repos=list(repos), question='What validates a request?')
+        plan = self.tmp / 'mode-plan.json'
+        plan.write_text(json.dumps({'schema': 1, 'mode': mode, 'repos': repos, 'items': [item]}))
+        self.report['mode_coverage'] = [{'id': item['id'], 'status': 'passed', 'proof': proof,
+                                         'evidence': ['Independently checked source and requested behavior']}]
+        return plan
+
+    def snapshot_file(self):
+        path = self.tmp / 'before.json'
+        path.write_text(json.dumps(checker.snapshot(self.roots)))
+        return path
 
     def setup_fixture(self, workspace=False):
         self.report['mode'] = 'setup'
+        self.report.pop('mode_coverage', None)
         self.report['artifacts'] = []
         self.report['setup_coverage'] = []
         plan = {'schema': 1, 'workspace': None, 'requirements': []}
@@ -129,15 +156,14 @@ class ReportTests(unittest.TestCase):
         self.report['mode'] = 'discover'
         for artifact in self.report['artifacts']:
             artifact['action'] = 'observed'
-        path = self.tmp / 'before.json'
-        path.write_text(json.dumps(checker.snapshot(self.roots)))
-        return path
+        self.plan = self.mode_plan_file()
+        return self.snapshot_file()
 
     def test_complete_report_passes_without_mutating_sources(self):
         before = checker.snapshot(self.roots)
         result = self.validate()
         self.assertTrue(result['valid'], result)
-        self.assertEqual(result['coverage'], 'filesystem')
+        self.assertEqual(result['coverage'], 'filesystem+snapshot')
         self.assertEqual(checker.snapshot(self.roots), before)
 
     def test_setup_requires_separate_plan_and_checks_unborn_workspace_without_commit(self):
@@ -293,6 +319,7 @@ class ReportTests(unittest.TestCase):
         self.report['checks'][0].update(status='unverified', evidence=['runtime unavailable'])
         self.report['rubric']['verification']['score'] = 2
         self.report['review'].update(independence='unavailable', reviewer='missing host capability')
+        self.report['mode_coverage'][0].update(status='unverified', evidence=['No verified checkout or runtime'])
         result = self.validate(roots={})
         self.assertTrue(result['valid'], result)
         self.assertEqual(result['outcome'], 'partial')
@@ -308,6 +335,7 @@ class ReportTests(unittest.TestCase):
         for path in ('.workspace/repos.json', '.workspace/scaffold.json', '.gitignore'):
             self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': path,
                 'kind': 'metadata', 'action': 'created', 'evidence': ['workspace metadata inspection']})
+        self.plan = self.mode_plan_file(('.workspace/repos.json', '.workspace/scaffold.json', '.gitignore'))
         self.assertTrue(self.validate()['valid'], self.validate())
 
     def test_per_dimension_gate_prevents_average_score_laundering(self):
@@ -348,9 +376,11 @@ class ReportTests(unittest.TestCase):
             self.report['review'].update(independence=status, reviewer='execution-review-2')
             self.assertIn('independence', self.codes())
 
-    def test_explicit_authorized_self_review_downgrade_remains_visible(self):
+    def test_explicit_authorized_self_review_cannot_claim_complete(self):
         self.report['review'].update(independence='self-review', independence_required=False,
                                     reviewer='execution-write-1', evidence=['user explicitly authorized scoped self-review'])
+        self.assertIn('independence', self.codes())
+        self.report['outcome'] = 'partial'
         self.assertTrue(self.validate()['valid'])
 
     def test_complete_requires_actual_scoped_roots_and_current_revision(self):
@@ -383,8 +413,10 @@ class ReportTests(unittest.TestCase):
     def test_INDEX_policy_respects_historical_user_owned_README(self):
         (self.repo / 'docs/README.md').write_text('# Old navigation\n')
         self.report['artifacts'][1]['path'] = 'docs/README.md'
+        self.report['artifacts'][1]['action'] = 'created'
         self.assertIn('index-name', self.codes())
         self.report['artifacts'][1]['action'] = 'preserved'
+        self.before = self.snapshot_file()
         self.assertTrue(self.validate()['valid'])
         self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': 'docs/INDEX.md', 'kind': 'index',
                                          'action': 'created', 'evidence': ['new navigation']})
@@ -392,6 +424,8 @@ class ReportTests(unittest.TestCase):
 
     def test_local_links_check_targets_and_do_not_require_sibling_checkout(self):
         index = self.repo / 'docs/INDEX.md'
+        self.plan = self.mode_plan_file(('docs/INDEX.md',))
+        self.report['artifacts'][1]['action'] = 'updated'
         index.write_text('[Missing](absent.md)\n')
         self.assertIn('broken-link', self.codes())
         index.write_text('[Workspace](../../workspace/AGENTS.md)\n')
@@ -420,6 +454,7 @@ class ReportTests(unittest.TestCase):
         adr = {'repo': 'api', 'owner': 'api', 'path': 'docs/decision.md', 'kind': 'adr', 'action': 'created',
                'evidence': ['record exists'], 'decision': {'agreement': 'accepted', 'rationale': 'inferred', 'evidence': []}}
         self.report['artifacts'].append(adr)
+        self.plan = self.mode_plan_file(('docs/decision.md',))
         self.assertIn('unsupported-decision', self.codes())
         adr['decision'] = {'agreement': 'accepted', 'rationale': 'known', 'evidence': ['claimed resolution']}
         self.assertIn('unsupported-decision', self.codes())
@@ -434,6 +469,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn('portability', self.codes())
         (folder / 'repos.json').write_text(json.dumps({'repos': [{'path': '../api'}]}))
         (folder / 'local.json').write_text(json.dumps({'repos': {'api': {'path': '/home/user/personal'}}}))
+        self.before = self.snapshot_file()
         self.assertTrue(self.validate()['valid'])
         self.git(self.repo, 'add', '-f', '.workspace/local.json')
         self.assertIn('portability', self.codes())
@@ -444,6 +480,7 @@ class ReportTests(unittest.TestCase):
                     'action': 'observed', 'evidence': ['existing historical record'],
                     'decision': {'agreement': 'accepted', 'rationale': 'unknown', 'evidence': ['docs/history.md:3 records accepted status; reason absent']}}
         self.report['artifacts'].append(artifact)
+        self.before = self.snapshot_file()
         self.report['outcome'] = 'partial'
         self.assertTrue(self.validate()['valid'], self.validate())
         artifact['action'] = 'created'
@@ -455,6 +492,7 @@ class ReportTests(unittest.TestCase):
                     'action': 'preserved', 'evidence': ['existing status'],
                     'decision': {'agreement': 'deprecated', 'rationale': 'unknown'}}
         self.report['artifacts'].append(artifact)
+        self.before = self.snapshot_file()
         self.assertTrue(self.validate()['valid'], self.validate())
         artifact['decision'] = {'agreement': 'accepted', 'rationale': 'known', 'evidence': ['unsupported claim']}
         self.assertIn('unsupported-decision', self.codes())
@@ -493,7 +531,7 @@ class ReportTests(unittest.TestCase):
 
     def test_discovery_complete_needs_outside_baseline_and_cannot_claim_writes(self):
         baseline = self.baseline()
-        self.assertIn('snapshot', self.codes())
+        self.assertIn('snapshot', self.codes(baseline=None))
         self.report['artifacts'][0]['action'] = 'updated'
         self.assertIn('discovery-write', self.codes(baseline=baseline))
         self.report['artifacts'][0]['action'] = 'observed'
@@ -511,6 +549,139 @@ class ReportTests(unittest.TestCase):
         (self.repo / 'empty-generated-directory').rmdir()
         (self.repo / 'README.md').chmod(0o600)
         self.assertIn('discovery-write', self.codes(baseline=baseline))
+
+    def test_discovery_requires_a_result_for_every_planned_question(self):
+        baseline = self.baseline()
+        self.report['artifacts'] = []
+        self.report['mode_coverage'] = []
+        self.assertIn('mode-coverage', self.codes(baseline=baseline))
+        self.assertIn('mode-coverage', self.codes(baseline=baseline, mode_plan=None))
+
+    def test_discovery_requires_planned_runtime_proof(self):
+        baseline = self.baseline()
+        self.plan = self.mode_plan_file(proof='runtime')
+        self.report['mode_coverage'][0]['proof'] = 'source'
+        self.assertIn('mode-coverage', self.codes(baseline=baseline))
+        self.report['mode_coverage'][0]['proof'] = 'runtime'
+        self.assertTrue(self.validate(baseline=baseline)['valid'])
+
+    def test_partial_discovery_checks_changed_staged_content_with_unchanged_status(self):
+        path = self.repo / 'source.py'
+        path.write_text('prior stage\n')
+        self.git(self.repo, 'add', 'source.py')
+        path.write_text('same worktree\n')
+        status = self.git(self.repo, 'status', '--porcelain')
+        baseline = self.baseline()
+        content = self.tmp / 'new-stage'
+        content.write_text('different stage\n')
+        blob = self.git(self.repo, 'hash-object', '-w', str(content))
+        self.git(self.repo, 'update-index', '--cacheinfo', f'100644,{blob},source.py')
+        self.assertEqual(self.git(self.repo, 'status', '--porcelain'), status)
+        self.report['outcome'] = 'partial'
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+
+    def test_update_rejects_unreported_source_edit_even_for_partial_report(self):
+        (self.repo / 'source.py').write_text('unreported change\n')
+        self.report['artifacts'] = []
+        for outcome in ('complete', 'partial'):
+            with self.subTest(outcome=outcome):
+                self.report['outcome'] = outcome
+                self.assertIn('update-write', self.codes())
+
+    def test_update_reconciles_actual_declared_and_planned_paths(self):
+        self.plan = self.mode_plan_file(('docs/INDEX.md', 'docs/nested/note.md'))
+        index = self.report['artifacts'][1]
+        index['action'] = 'updated'
+        self.assertIn('update-write', self.codes())
+        (self.repo / 'docs/INDEX.md').write_text('# Updated\n\n[Rules](conventions.md)\n')
+        target = self.repo / 'docs/nested/note.md'
+        target.parent.mkdir()
+        target.write_text('# New note\n\nCurrent behavior.\n')
+        self.assertIn('update-write', self.codes())
+        self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': 'docs/nested/note.md',
+                                         'kind': 'convention', 'action': 'created', 'evidence': ['fixture source']})
+        result = self.validate()
+        self.assertTrue(result['valid'], result)
+        (target.parent / 'unplanned').mkdir()
+        self.assertIn('update-write', self.codes())
+
+    def test_update_rejects_staging_an_approved_doc_change(self):
+        self.plan = self.mode_plan_file(('README.md',))
+        self.report['artifacts'][0]['action'] = 'updated'
+        (self.repo / 'README.md').write_text('# Current behavior\n')
+        self.assertTrue(self.validate()['valid'])
+        self.git(self.repo, 'add', 'README.md')
+        self.assertIn('update-write', self.codes())
+
+    def test_update_accepts_an_accounted_for_rename(self):
+        self.plan = self.mode_plan_file(('docs/conventions.md', 'docs/renamed.md', 'docs/INDEX.md'))
+        (self.repo / 'docs/conventions.md').rename(self.repo / 'docs/renamed.md')
+        (self.repo / 'docs/INDEX.md').write_text('# Docs\n\n[Rules](renamed.md)\n')
+        self.report['artifacts'][1]['action'] = 'updated'
+        old = self.report['artifacts'].pop()
+        self.report['artifacts'].append(dict(old, path='docs/renamed.md', action='renamed'))
+        self.assertIn('update-write', self.codes())
+        self.report['artifacts'].append(dict(old, action='retired'))
+        result = self.validate()
+        self.assertTrue(result['valid'], result)
+
+    def test_missing_update_baseline_never_means_complete(self):
+        self.assertIn('snapshot', self.codes(baseline=None))
+        self.report['outcome'] = 'partial'
+        self.report['mode_coverage'][0]['status'] = 'unverified'
+        result = self.validate(baseline=None)
+        self.assertTrue(result['valid'], result)
+        self.assertIn('Preservation unverified', result['warnings'][0])
+
+    def test_old_snapshot_without_index_cannot_substantiate_preservation(self):
+        for mode in ('update', 'discover'):
+            with self.subTest(mode=mode):
+                self.report['mode'] = mode
+                self.plan = self.mode_plan_file()
+                original = checker.snapshot(self.roots)
+                original['repos']['api'].pop('index_sha256')
+                self.before.write_text(json.dumps(original))
+                result = self.validate()
+                self.assertFalse(result['valid'])
+                self.assertIn('lacks file or Git index evidence', result['errors'][0]['message'])
+
+    def test_snapshot_captures_separately_scoped_nested_repo_at_its_own_root(self):
+        child = self.make_repo('api/nested')
+        self.roots['nested'] = child
+        original = checker.snapshot(self.roots)
+        (child / 'README.md').write_text('# Nested change\n')
+        current = checker.snapshot(self.roots)
+        self.assertEqual(original['repos']['api'], current['repos']['api'])
+        self.assertNotEqual(original['repos']['nested'], current['repos']['nested'])
+
+    def test_confirmed_product_handoff_preserves_task_completion_without_resolving_defect(self):
+        finding = {'severity': 'major', 'category': 'product-regression', 'resolved': False,
+                   'evidence': ['The user-facing operation fails its existing fixture'],
+                   'action': 'Refer the regression to the product owner'}
+        self.report['findings'] = [finding]
+        self.assertIn('unresolved-finding', self.codes())
+        finding['disposition'] = 'handoff'
+        self.assertTrue(self.validate()['valid'])
+        self.report['mode_coverage'][0]['status'] = 'unverified'
+        self.assertIn('mode-coverage', self.codes())
+        finding['category'] = 'missing-proof'
+        self.assertIn('finding-disposition', self.codes())
+
+    def test_bad_mode_plan_and_coverage_rows_cannot_pass_or_crash(self):
+        original = json.loads(self.plan.read_text())
+        for field, value in (('repo', []), ('paths', ['docs/../README.md']), ('proof', []), ('id', {})):
+            with self.subTest(field=field):
+                plan = copy.deepcopy(original)
+                plan['items'][0][field] = value
+                self.plan.write_text(json.dumps(plan))
+                self.assertIn('mode-coverage', self.codes())
+        original['repos']['api'] = 'unrelated-head'
+        self.plan.write_text(json.dumps(original))
+        self.report['mode_coverage'].append(copy.deepcopy(self.report['mode_coverage'][0]))
+        self.assertIn('mode-coverage', self.codes())
+        inside = self.repo / 'plan.json'
+        inside.write_text(json.dumps(original))
+        self.assertIn('mode-coverage', self.codes(mode_plan=inside))
 
     def test_malformed_references_do_not_crash(self):
         for value in ([None], [{'repo': [], 'path': 'x'}], 'bad'):
@@ -554,10 +725,33 @@ class ReportTests(unittest.TestCase):
         for artifact in self.report['artifacts']:
             artifact['action'] = 'observed'
         report = self.tmp / 'cli-report.json'
+        plan = self.mode_plan_file()
         report.write_text(json.dumps(self.report))
-        result = subprocess.run([sys.executable, str(SCRIPT), 'check', str(report), '--repo-root', f'api={self.repo}', '--baseline', str(baseline), '--json'], cwd=self.tmp, capture_output=True, text=True)
+        result = subprocess.run([sys.executable, str(SCRIPT), 'check', str(report), '--repo-root', f'api={self.repo}', '--baseline', str(baseline), '--mode-plan', str(plan), '--json'], cwd=self.tmp, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(json.loads(result.stdout)['valid'])
+
+    def test_update_CLI_requires_separate_plan_and_rejects_undeclared_edits(self):
+        self.plan = self.mode_plan_file(('README.md',))
+        self.report['artifacts'][0]['action'] = 'updated'
+        (self.repo / 'README.md').write_text('# Current behavior\n')
+        report = self.tmp / 'cli-report.json'
+        report.write_text(json.dumps(self.report))
+        commands = [sys.executable, str(SCRIPT), 'check', str(report), '--repo-root', f'api={self.repo}',
+                    '--baseline', str(self.before), '--json']
+        missing = subprocess.run(commands, capture_output=True, text=True)
+        self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
+        self.assertIn('mode-coverage', {error['code'] for error in json.loads(missing.stdout)['errors']})
+        same_file = subprocess.run(commands + ['--mode-plan', str(report)], capture_output=True, text=True)
+        self.assertEqual(same_file.returncode, 1, same_file.stdout + same_file.stderr)
+        self.assertIn('separate files', same_file.stdout)
+        commands += ['--mode-plan', str(self.plan)]
+        result = subprocess.run(commands, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        (self.repo / 'source.py').write_text('unreported change\n')
+        rejected = subprocess.run(commands, capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
+        self.assertIn('update-write', {error['code'] for error in json.loads(rejected.stdout)['errors']})
 
 
 if __name__ == '__main__':

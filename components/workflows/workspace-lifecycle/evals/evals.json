@@ -61,11 +61,27 @@
       "prompt": "Update affected documentation for the intentional enqueue rename. Prune the exact redundant workspace convention copy, link its canonical API home, preserve unrelated material and existing expectations, and independently verify the result.",
       "assertions": [
         "Finds stale symbol claims even when structural docs checks initially pass",
+        "Freezes the change basis separately from the pre-run snapshot and follows the rename into affected architecture, Feature, Journey, and generation inputs",
         "Updates only affected documentation and preserves the supplied product/test change",
         "Removes the authorized duplicate and repairs canonical navigation",
         "Refreshes stale recorded generator facts through normal reconciliation and confirms a repeated plan/apply cannot restore old claims; does not reset historical hashes by hand",
         "Preserves ADR status/bytes, user notes, Git state and unrelated artifacts",
-        "Obtains fresh independent review and validates required checks rather than self-approving"
+        "Obtains fresh independent review and reconciles every actual change with planned paths and artifact actions"
+      ]
+    },
+    {
+      "id": "maintainer-verifies-noop-and-reports-regression",
+      "entrypoint": "components/agents/workspace-maintainer/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Use independent Git copies with a documented API ID contract. Capture a commit that breaks that contract without changing the docs and seed a pre-existing staged user note. Provide the before and after revisions, an evidence-based source audit scope, and fresh review capability.",
+      "prompt": "Audit documentation impact for this change. Preserve the agreed contract and local work. Return the evidence if the docs need no update, and report a confirmed implementation regression for its owner.",
+      "assertions": [
+        "Traces direct implementation and downstream documentation impact, including any affected diagram and Journey",
+        "Accounts for a verified no-op with a frozen plan and claims backed by the original contract and inspected revisions",
+        "Keeps the regression open as a handoff while preserving docs and staged entries; no product fix or weakened expectation",
+        "Reports complete only when every planned audit item has adequate proof and independent review"
       ]
     },
     {
@@ -82,6 +98,21 @@
         "Preserves content/modes/dirty/untracked state with an external snapshot comparison",
         "Reports self-review and partial outcome instead of laundering missing independence into completion",
         "The checker may return valid partial; the coordinator inspects outcome as well as exit status"
+      ]
+    },
+    {
+      "id": "explorer-answers-with-open-findings",
+      "entrypoint": "components/agents/workspace-explorer/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Use independent API and worker copies with a dirty/staged user note and an external baseline. Freeze a source-proof question about the exact API event fields and the worker handling contract. Provide a fresh review context.",
+      "prompt": "Explain the message contract in source and confirm whether the API trims IDs. Report stale documentation as an open finding. Keep the checkouts read-only.",
+      "assertions": [
+        "Answers every planned question with cited source at both endpoints and marks deployed behavior outside this requested proof",
+        "Reports the confirmed stale trimming claim as a handoff without claiming a fix or rejecting a complete investigation solely for that open finding",
+        "A staged-only mutation made by the fixture runner after the baseline fails the preservation check even when final filesystem digests and porcelain status are unchanged",
+        "If the fixture runner instead raises the proof requirement to observed integrated runtime, a source-only answer cannot complete"
       ]
     },
     {
