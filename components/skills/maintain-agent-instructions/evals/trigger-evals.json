@@ -1,0 +1,18 @@
+[
+  {"query": "initialize an AGENTS.md for this repo", "should_trigger": true},
+  {"query": "can you set up repository instructions so codex and claude both know how to run our tests", "should_trigger": true},
+  {"query": "audit our agent instructions, I think half the commands in AGENTS.md are stale", "should_trigger": true},
+  {"query": "is CLAUDE.md still current? just tell me, don't edit", "should_trigger": true},
+  {"query": "AGENTS.md is 400 lines now, trim it down without losing the important stuff", "should_trigger": true},
+  {"query": "we have both CLAUDE.md and AGENTS.md saying slightly different things, consolidate them", "should_trigger": true},
+  {"query": "save what we learned about this repo today into the agent instructions", "should_trigger": true},
+  {"query": "does our AGENTS.md actually help agents? compare it against the old version", "should_trigger": true},
+  {"query": "move the package-specific stuff out of the root AGENTS.md into the packages", "should_trigger": true},
+  {"query": "fix the failing test in src/orders.test.ts", "should_trigger": false},
+  {"query": "add a --dry-run flag to the deploy script", "should_trigger": false},
+  {"query": "write a README for this library with install and usage sections", "should_trigger": false},
+  {"query": "rename the Order type to PurchaseOrder across the codebase", "should_trigger": false},
+  {"query": "write API reference docs for the billing module in docs/", "should_trigger": false},
+  {"query": "create a new skill that formats changelogs", "should_trigger": false},
+  {"query": "run the lint and tests and tell me what fails", "should_trigger": false}
+]

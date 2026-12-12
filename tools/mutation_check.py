@@ -54,6 +54,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
         "components/skills/setup-repo-knowledge",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
+    "maintain-agent-instructions": (
+        "components/skills/maintain-agent-instructions",
+        (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
     "reevaluate-docs": (
         "components/skills/reevaluate-docs",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
@@ -167,6 +171,30 @@ MUTANTS = [
         "reevaluate-docs",
         find='if status in {"D", "R"}}',
         replace='if status in {"D"}}',
+    ),
+    Mutant(
+        "instructions-imports-read-code",
+        "instruction inventory treats @mentions inside fenced code as imports",
+        "components/skills/maintain-agent-instructions/scripts/inventory.py",
+        "maintain-agent-instructions",
+        find="in_fence = not in_fence",
+        replace="in_fence = False",
+    ),
+    Mutant(
+        "instructions-cycles-ignored",
+        "instruction inventory stops reporting import cycles",
+        "components/skills/maintain-agent-instructions/scripts/inventory.py",
+        "maintain-agent-instructions",
+        find="if state.get(nxt) == 1:",
+        replace="if False:",
+    ),
+    Mutant(
+        "instructions-audit-edits-pass",
+        "grader stops failing audit-only runs that changed files",
+        "components/skills/maintain-agent-instructions/evals/grade.py",
+        "maintain-agent-instructions",
+        find="return not changed, ",
+        replace="return True, ",
     ),
     Mutant(
         "catalog-shared-rubric-drifts",

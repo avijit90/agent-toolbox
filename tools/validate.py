@@ -95,6 +95,7 @@ def load_suites() -> list[Suite]:
     init_docs = ROOT / "components" / "skills" / "init-repo-docs"
     reevaluate = ROOT / "components" / "skills" / "reevaluate-docs"
     knowledge = ROOT / "components" / "skills" / "setup-repo-knowledge"
+    instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
     return [
         Suite(
             "catalog-static",
@@ -167,6 +168,13 @@ def load_suites() -> list[Suite]:
             "Reference glossary/ADR/feature-map outputs pass every scripted eval assertion; check_knowledge defect matrix",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             knowledge,
+        ),
+        Suite(
+            "maintain-agent-instructions-contract",
+            "contract",
+            "Instruction inventory (imports, pointers, cycles, repetition, size); eval-set coverage; grader accepts good outputs and rejects defects",
+            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            instructions,
         ),
         Suite(
             "runner-self-tests",

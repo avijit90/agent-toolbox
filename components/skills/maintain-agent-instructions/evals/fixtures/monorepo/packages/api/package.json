@@ -1,0 +1,9 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "test": "vitest run",
+    "test:integration": "docker compose up -d redis && vitest run -c vitest.integration.config.ts"
+  }
+}
