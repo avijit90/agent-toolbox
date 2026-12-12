@@ -96,6 +96,7 @@ def load_suites() -> list[Suite]:
     reevaluate = ROOT / "components" / "skills" / "maintain-repo-docs"
     knowledge = ROOT / "components" / "skills" / "create-repo-knowledge-base"
     instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
+    lifecycle = ROOT / "components" / "workflows" / "workspace-lifecycle"
     discovery = ROOT / "components" / "skills" / "discover-repo-architecture"
     workspace_init = ROOT / "components" / "skills" / "create-workspace-repo"
     workspace_maintain = ROOT / "components" / "skills" / "update-workspace-repo"
@@ -178,6 +179,13 @@ def load_suites() -> list[Suite]:
             "Instruction inventory (imports, pointers, cycles, repetition, size); eval-set coverage; grader accepts good outputs and rejects defects",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             instructions,
+        ),
+        Suite(
+            "workspace-lifecycle-contract",
+            "contract",
+            "Coordinator report gates, evidence rubrics, read-only snapshots, ownership and navigation defects; live trials reported separately",
+            (PYTHON, "-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            lifecycle,
         ),
         Suite(
             "architecture-discovery-fixtures",

@@ -19,7 +19,7 @@ The full component taxonomy is documented in [`docs/component-model.md`](./docs/
 - **Policies** — intended permission behavior
 - **Plugins** — compositions of other components
 
-Only types with actual content appear in the tree. Scripts, templates, references, and fixtures stay with the component that needs them. Commands declare their skill/workflow dependencies with repository-relative paths.
+Only types with actual content appear in the tree. Scripts, templates, references, and fixtures stay with the component that needs them. Commands declare their agent/skill/workflow dependencies with repository-relative paths.
 
 ## Source catalog
 
@@ -43,10 +43,17 @@ components/
 │   ├── create-workspace-repo/
 │   └── update-workspace-repo/
 ├── agents/
-│   └── style-grader/
+│   ├── style-grader/
+│   ├── workspace-creator/
+│   ├── workspace-maintainer/
+│   └── workspace-explorer/
 ├── workflows/
-│   └── remote-session-dispatch/
+│   ├── remote-session-dispatch/
+│   └── workspace-lifecycle/
 ├── commands/
+│   ├── workspace-creator/
+│   ├── workspace-maintainer/
+│   ├── workspace-explorer/
 │   ├── spawn-rc/
 │   ├── list-sessions/
 │   ├── resume-rc/
@@ -92,12 +99,16 @@ components/
 
 | Component | Purpose |
 |---|---|
+| [`workspace-creator`](./components/agents/workspace-creator) | Coordinate canonical setup across a workspace and child repos, with scoped implementation, independent verification, and pruning. |
+| [`workspace-maintainer`](./components/agents/workspace-maintainer) | Coordinate change-driven audits, updates, and cleanup while preserving ownership, local state, and existing expectations. |
+| [`workspace-explorer`](./components/agents/workspace-explorer) | Coordinate read-only discovery of architecture, conventions, decisions, anomalies, and coverage gaps. |
 | [`style-grader`](./components/agents/style-grader) | Strict calibrated judge for premise checking, position holding, uncertainty, and code-review quality. Returns one JSON judgment per call. |
 
 ### Workflows
 
 | Component | Purpose |
 |---|---|
+| [`workspace-lifecycle`](./components/workflows/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
 | [`remote-session-dispatch`](./components/workflows/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
 
 ### Hooks
@@ -115,10 +126,13 @@ components/
 
 ### Commands
 
-Commands are thin, independently addressable entry points. Their `command.md` frontmatter declares the skill or workflow they invoke.
+Commands are thin, independently addressable entry points. Their `command.md` frontmatter declares the agent, skill, or workflow they invoke.
 
 | Command | Invokes |
 |---|---|
+| [`workspace-creator`](./components/commands/workspace-creator) | `workspace-creator` — autonomous setup |
+| [`workspace-maintainer`](./components/commands/workspace-maintainer) | `workspace-maintainer` — autonomous update |
+| [`workspace-explorer`](./components/commands/workspace-explorer) | `workspace-explorer` — read-only discovery |
 | [`spawn-rc`](./components/commands/spawn-rc) | `remote-session-dispatch` — spawn |
 | [`list-sessions`](./components/commands/list-sessions) | `remote-session-dispatch` — list saved |
 | [`resume-rc`](./components/commands/resume-rc) | `remote-session-dispatch` — resume |
@@ -137,11 +151,11 @@ A `plugin.yaml` references component directories and contains no copies of their
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
-| [`workspace-kit`](./components/plugins/workspace-kit) | Architecture discovery, workspace setup and upkeep, root docs and knowledge bases, and all six Feature and Journey mapping skills |
+| [`workspace-kit`](./components/plugins/workspace-kit) | Three coordinator agents and entry commands, shared lifecycle/verification, discovery and documentation skills, and both mapping lifecycles |
 
 ### Using Workspace Kit
 
-Workspace Kit has three main use cases: setup, update, and discover. They are usage categories across standalone skills with documented handoffs; no three-mode dispatcher or automatic sequence is implemented. Start with read-only architecture discovery when you need orientation, save useful findings through the documentation skills when requested, map behavior and Journeys where verification matters, and audit or update affected knowledge as the system changes. A single repo needs no workspace scaffold. See the [usage guide](./docs/workspace-kit-guide.md) for skill selection, the suggested workflow, local personalization, and the end goal.
+Invoke `workspace-creator`, `workspace-maintainer`, or `workspace-explorer` for setup, update, or discovery. Each is a standalone coordinator entry point into the shared lifecycle: establish ownership, select skills, implement within scope, verify independently, and repair/prune against an evidence-backed rubric. The skills remain directly usable, and a single repo needs no workspace scaffold. Native registration and delegation bindings remain host/distribution responsibilities. See the [usage guide](./docs/workspace-kit-guide.md) for the full workflow, quality gates, document naming, and local personalization.
 
 ### Feature and Journey maps
 
@@ -151,7 +165,7 @@ Journey maps read existing Feature maps and stay in draft when a required Featur
 
 The skills honor existing layouts. For a new layout, functional maps use `docs/feature-maps/` and `docs/journey-maps/`. Implementation maps use `docs/features/` when available and `docs/implementation-maps/` when that location already holds behavioral docs. General docs maintenance reports findings on Feature and Journey maps. Their update skills apply map changes within the requested scope.
 
-Creation writes new maps and an index. Updates apply changes while preserving identities and links. Audits leave maps and product code unchanged and return findings unless a report file is requested. All use existing verification tools; runtime evidence is scoped to the actual revision, profile, paths, and boundaries exercised. A source-supported map can still have unverified runtime paths. New harnesses, product fixes, and diagram generation are separate work.
+Creation writes new maps and an `INDEX.md` navigation file; established user-owned layouts remain supported. Updates apply changes while preserving identities and links. Audits leave maps and product code unchanged and return findings unless a report file is requested. All use existing verification tools; runtime evidence is scoped to the actual revision, profile, paths, and boundaries exercised. A source-supported map can still have unverified runtime paths. New harnesses, product fixes, and diagram generation are separate work.
 
 The design and vocabulary are recorded in [`docs/feature-and-journey-skills-design.md`](./docs/feature-and-journey-skills-design.md) and [`GLOSSARY.md`](./GLOSSARY.md). Forward-test requests and their limits live in the [Feature evals](./components/plugins/workspace-kit/evals/features/README.md) and [Journey evals](./components/plugins/workspace-kit/evals/journeys/README.md).
 
@@ -168,6 +182,8 @@ python3 tools/validate.py
 ```
 
 CI runs the same command with `--require-all`, so an unavailable runtime is reported as unsupported and fails the run instead of being counted as a pass. Artifacts land in `artifacts/validation/<run-id>/` (`summary.json`, `summary.md`, and `logs/`).
+
+Coordinator and internal navigation naming follows [AGENTS.md](./AGENTS.md). The lifecycle report checker and rubric are tested with calibrated outcomes and planted defects; those checks do not establish semantic judgment or native host behavior.
 
 The offline suites are classified deliberately:
 

@@ -1,58 +1,64 @@
 # Using Workspace Kit
 
-Workspace Kit helps a contributor find the owner of behavior, understand how it works, recover recorded reasons for important choices, and find evidence that a change works. It is a bundle of standalone skills. Its [manifest](../components/plugins/workspace-kit/plugin.yaml) contains skills; it has no workflow component, automatic dispatcher, or mandatory sequence.
+Workspace Kit helps contributors find the owner of behavior, understand its implementation and recorded reasons, and verify changes. You can invoke one coordinator directly; it discovers the repos, selects the required skills, arranges implementation and independent review, and returns an evidence-backed result.
 
-## Three main use cases
+## Three standalone entry points
 
-| Use case | Purpose | What happens |
+| Agent / command | Use case | Result |
 |---|---|---|
-| Setup | Establish shared navigation and useful project knowledge | Choose workspace/repo setup, knowledge-base, and mapping skills as needed; commit shared defaults and docs |
-| Update | Keep existing knowledge accurate as the system changes | Audit for findings, then apply scoped corrections; refresh shared membership while preserving local overrides |
-| Discover | Understand the system and surface uncertainties or anomalies | Report evidence in chat; compose with documentation skills in the same task when writing was requested |
+| `workspace-creator` | Setup | Canonically aligned workspace and child-repo documentation, portable configuration, and verified navigation |
+| `workspace-maintainer` | Update | Scoped audits and corrections, refreshed shared membership, and evidence-based cleanup |
+| `workspace-explorer` | Discover | Read-only architecture/convention/decision/anomaly report with coverage and uncertainty |
 
-These are usage categories across standalone skills. No three-mode dispatcher or automatic orchestration is implemented. Each category can use several skills, and setup does not require generating every kind of document.
+Each agent is a role-noun component with a thin command entry point. Each depends on the shared [workspace lifecycle](../components/workflows/workspace-lifecycle/workflow.md) and the selected skills. Standalone means there is no prerequisite mode invocation; installation still needs the declared dependency closure and supported host capabilities. This repository authors portable components; native registration and permission bindings remain distribution responsibilities.
 
-## Choose the skill for the question
+Example requests:
 
-| Your question or task | Skill | Result |
-|---|---|---|
-| How is this unfamiliar system built? What conventions, decisions, or anomalies shape it? | `discover-repo-architecture` | Read-only report with a traced flow, source links, enforcement, classified anomalies, decision status/rationale, and coverage limits |
-| Where should cross-repo work start? | `create-workspace-repo` | A shared workspace with portable defaults, instructions, and project docs |
-| The repo group or shared structure has grown | `update-workspace-repo` | Reviewed changes to shared workspace membership and docs; personal overrides preserved |
-| What does a contributor need to start working here? | `create-repo-docs` | README, agent instructions, and pointers to the right detail |
-| What do our terms mean, why were choices made, and how is behavior wired? | `create-repo-knowledge-base` | Glossary, evidenced ADRs, and implementation traces |
-| What capability do we support, and how can we prove it works? | `create-feature-maps` | Behavior-level Feature maps with interfaces, outcomes, and verification recipes |
-| How does an actor reach an outcome across Features? | `create-journey-maps` | Ordered Journey steps, handoffs, Feature links, and completion evidence |
-| Are existing maps still accurate? | `audit-feature-maps` / `audit-journey-maps` | Findings and verification gaps; target docs remain unchanged |
-| Apply known changes or audit findings to maps | `update-feature-maps` / `update-journey-maps` | Corrected existing entries and links, with their identities preserved |
-| Are general repo docs stale or misleading? | `maintain-repo-docs` | Evidence-backed audit and scoped corrections when authorized |
+- “Use workspace-creator to align this workspace and its three child repos. Keep decisions and conventions in their canonical owning repos.”
+- “Use workspace-maintainer to audit and update the docs affected by this change range, then remove duplication introduced by the update.”
+- “Use workspace-explorer to explain the delivery flow, surface anomalies, and distinguish accepted decisions from proposals.”
 
-## A useful path through an existing project
+## How an invocation proceeds
 
-1. **Understand:** use discovery when the architecture or ownership is unclear. It works for one repo or related repos and produces a report in chat. Existing useful docs can make this step unnecessary.
-2. **Establish navigation:** create repo instructions if they are missing. Create a workspace only when several independent repos need a common starting point; a single repo needs no workspace scaffold.
-3. **Keep useful knowledge:** when you want discovery findings saved, choose the relevant documentation skill. Record a decision's rationale only where evidence supports it; unexplained choices remain visible gaps.
-4. **Describe and verify behavior:** map the capabilities that matter. Build Journeys after their Features exist, so a Journey points to actual behavior and its proof. Implementation traces explain wiring; Feature maps explain supported behavior; Journeys explain actor-to-outcome continuity.
-5. **Maintain when something changes:** refresh affected docs and maps after changes, or audit them when confidence is low. An audit reports; an update applies corrections. A source-backed description and a passing mock are not substitutes for runtime verification of the claimed path.
+1. **Scope and ownership:** read existing instructions and metadata, validate checkouts, record revisions and dirty state, discover relevant facts, and build an ownership ledger. Use a single repo directly when no shared workspace is needed.
+2. **Scoped implementation:** select the documentation/mapping skills that serve the request. Write in the owning repo; surface cross-repo links in the workspace. Discovery remains read-only. Parallel workers receive disjoint ownership and explicit task packets.
+3. **Independent verification:** a fresh internal verifier checks source evidence, generated docs, links, ownership, decision status, applicable document checks, and runtime proof where required. The writer's confidence is not verification.
+4. **Repair and prune:** fix actionable findings, consolidate duplicate facts, replace copied detail with links, and remove unsupported or low-value material introduced by the run. Preserve user content, historical decision status, and established behavior expectations.
+5. **Report and publish when authorized:** return coverage, artifacts/findings, observed checks, rubric evidence, review independence, and remaining prerequisites. Commits and PRs are scoped separately for each owning Git repo when included in the user's authorization.
 
-These are optional handoffs driven by the task. Installing the plugin does not run them. Each skill contains its own procedure and can be invoked directly; no skill requires completing every preceding step.
+The [rubric](../components/workflows/workspace-lifecycle/references/rubric.md) measures evidence, ownership, navigation, verification, portability, and maintainability. Scores cannot average away required failures or missing independent review. The packaged [report checker](../components/workflows/workspace-lifecycle/references/report-contract.md) checks structure and scoped filesystem invariants; it does not prove semantic truth or that a reviewer really was independent. A valid partial report is not completion.
 
-A request to discover and document can run both phases in one task using the existing writing authorization. Discovery alone returns findings without edits. Anomalies are classified as documented exceptions, suspected drift or defects, conflicting evidence, or unknown intent; they do not become conventions merely because the agent found them. Accepted ADRs need explicit status and supporting rationale, while proposals, superseded records, and user statements keep their actual status and scope. Code proves an implementation choice; agreement and rationale require separate evidence.
+A host without fresh-context delegation can run phases sequentially and disclose self-review; it cannot claim required independent verification passed. Missing repos, history, runtimes, or selected skills remain explicit limitations. Autonomous work continues within established scope and authorization instead of repeatedly asking for the same approval.
 
-## Shared workspace versus each machine
+## What belongs where
 
-Workspace configuration and internal metadata live in `.workspace/`: shared `repos.json`, ignored `local.json`, and shared `scaffold.json`. Future workspace tooling belongs there too; README, agent instructions, and knowledge docs keep their existing homes. Checkout paths are relative to the repo root, not `.workspace/`.
+Project-wide terms, decisions binding several repos, shared conventions, C1/C2 views, and cross-repo Journeys belong in the workspace or selected shared documentation repo. Repo-specific decisions, conventions, commands, implementation traces, and local interfaces belong in the owning child. The IaC owner keeps deployment diagrams and stack inventory. Link to each fact's canonical home; do not copy its substance across repos.
 
-A maintainer runs workspace creation once and commits relative checkout defaults, shared docs, instructions, `.gitignore`, and the scaffold record. Contributors use those files directly with Git. A nonstandard checkout or worktree goes in ignored, untracked `.workspace/local.json` for that machine. It never becomes a shared default merely because an updater found it there.
+A repeated word with different domain meanings is not automatically one shared term. Use local `GLOSSARY.md` definitions and a `GLOSSARY-MAP.md` only when navigation across distinct vocabularies is needed. Record implementation, rationale, and agreement separately: code alone does not establish why a choice was made or who accepted it. Anomalies remain findings until their intent is resolved.
 
-Future agents follow the self-contained committed instructions, applying local overrides before defaults and validating the chosen checkout. Everyday work needs neither an installed setup skill nor Python. The resolver remains optional tooling inside the skill package. Maintainers periodically run the update skill and commit shared changes; local overrides and participating checkouts remain intact.
+Use `INDEX.md` for collection navigation. Keep a real repo onboarding `README.md`, definitions in `GLOSSARY.md`, descriptive Feature/Journey document names within their own collections, and stable ADR identities. New workspaces use internal INDEX files; old customized README or lowercase indexes remain canonical until a deliberate, link-repaired migration. The packaged scaffold's `migrate-indexes` previews ownership-safe moves before `--apply`.
 
-## What “workflow” means today
+## Shared defaults and each machine
 
-Each skill has a step-by-step workflow. The kit also has documented dependencies and handoffs: discovery can inform docs, Journeys use Features, and audits feed updates. There is no packaged orchestration workflow coordinating those tasks across sessions or automatically scheduling upkeep.
+Configuration and internal metadata live in `.workspace/`: shared `repos.json`, ignored `local.json`, and shared `scaffold.json`. Checkout paths remain relative to the Git repo root, not the metadata directory. Future workspace tooling belongs under `.workspace/`; current executable helpers remain in the installed package. Setup/update run evidence can live in ignored `.workspace/runs/`; read-only discovery uses external scratch.
 
-The catalog's `remote-session-dispatch` workflow belongs to a different plugin. This repository's [GitHub Actions workflow](../.github/workflows/ci.yml) runs offline validation of the toolbox itself; it does not maintain a consumer's workspace.
+A maintainer creates and commits portable defaults and shared docs once. Contributors use those files with Git, keeping personal worktrees and paths only in ignored local overrides. Ordinary future agents follow the self-contained committed instructions; they need neither an installed setup skill nor Python to use the workspace. Coordinator invocations add automation and verification when requested. Periodic maintenance preserves local overrides and participating checkout state.
 
-## The end goal
+## Skills remain directly usable
 
-A new contributor or agent can start at the shared instructions, locate the right checkout, find the owner of a capability, follow its implementation and cross-repo handoffs, distinguish recorded reasons from hypotheses, and run the relevant checks. Shared knowledge stays portable, local choices stay local, and documentation gets updated where its owning facts change. More documents are useful only when they improve those tasks.
+| Need | Skills |
+|---|---|
+| Orientation and anomaly evidence | `discover-repo-architecture` |
+| Shared starting point or repo-group growth | `create-workspace-repo`, `update-workspace-repo` |
+| Repo entry instructions and general doc maintenance | `create-repo-docs`, `maintain-repo-docs` |
+| Terms, evidenced decisions, and implementation traces | `create-repo-knowledge-base` |
+| Supported capabilities and proof | Feature create/update/audit skills |
+| Actor-to-outcome continuity across existing Features | Journey create/update/audit skills |
+
+The coordinators compose these procedures; they do not replace the skill contracts or require every artifact type. Features precede Journeys where those Journeys rely on them. A discovery-and-document request can complete both phases under the same writing authorization, with read-only and writing outcomes reported separately.
+
+The catalog's unrelated `remote-session-dispatch` workflow manages interactive sessions. This repository's [CI](../.github/workflows/ci.yml) validates the toolbox; installing the kit does not schedule consumer maintenance.
+
+## End goal
+
+A future contributor can find the right checkout, locate a behavior's owner, follow its implementation and handoffs, distinguish recorded decisions from hypotheses, and run the relevant proof. Useful knowledge has one home; local choices stay local; maintenance improves correctness and navigation without accumulating duplicated instructions.

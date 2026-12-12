@@ -25,7 +25,7 @@ Directories are created when there is content for them; this is not a list of ma
 
 Scripts, references, templates, fixtures, and examples are not separate component types by default. Keep them with the component that needs them so that component remains usable on its own.
 
-A component may declare a repository-relative dependency on another component when sharing is more important than standalone use. Distribution resolves that dependency. A command, for example, normally depends on the skill or workflow it invokes.
+A component may declare a repository-relative dependency on another component when sharing is more important than standalone use. Distribution resolves that dependency. A command, for example, depends on the agent, skill, or workflow it invokes. A coordinator agent may declare `depends_on` for a shared workflow; that workflow declares its skill dependencies. The source plugin includes this dependency closure. Standalone invocation does not imply a dependency-free file or host-native installation. Agent role names and documentation navigation naming follow the repository's AGENTS.md.
 
 Plugin-wide evaluation fixtures can live under `components/plugins/<name>/evals/` when they exercise the composition rather than one component.
 
