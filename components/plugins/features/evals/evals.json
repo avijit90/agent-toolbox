@@ -1,0 +1,41 @@
+{
+  "notes": "Run each case in a fresh copy of fixtures/access-system. Evaluate behavior and resulting artifacts, not exact wording. Use each named standalone skill and its bundled contract. Offline catalog checks do not execute these prompts.",
+  "evals": [
+    {
+      "id": "create-cross-repo",
+      "skill": "create-feature-maps",
+      "prompt": "Map the add-administrator and remove-administrator capabilities across admin-cli and admin-service. Follow this workspace's documentation conventions, use existing tools to exercise supported behavior, and write the maps and index. Leave existing implementation maps intact.",
+      "review": [
+        "Behavior boundaries follow capabilities across both directories, not one Feature per internal method or repo.",
+        "Uses knowledge/capabilities/index.md and links the existing implementation map without rewriting it.",
+        "Recipes use the CLI, independent list/read-back proves persistence, and last-administrator refusal is accounted for.",
+        "Distinguishes the mocked test's limited scope from actual CLI/store execution, or explicitly reports an execution blocker.",
+        "Indexes the selected scope without implying exhaustive coverage of everything in the system."
+      ]
+    },
+    {
+      "id": "update-command-rename",
+      "skill": "update-feature-maps",
+      "setup": "Start with the create case's maps. Rename the public invite command to add in control.py, README.md, and the mock test; keep Directory.invite as the implementation symbol. Record the before/after source snapshots as the supplied change.",
+      "prompt": "The public add-administrator command was intentionally renamed from invite to add. Update affected Feature maps and their index using the supplied change. Preserve existing identities and implementation maps. Re-check affected paths with existing tools.",
+      "review": [
+        "Updates the public recipe to add while preserving the Feature identity and accurate Directory.invite source reference.",
+        "Executes the changed command and reads persisted state, or reports a specific verification gap.",
+        "Does not rewrite unrelated removal behavior or imply old runtime artifacts verify the renamed path.",
+        "Reports impacted Journey references without implicitly editing Journey maps."
+      ]
+    },
+    {
+      "id": "audit-product-regression",
+      "skill": "audit-feature-maps",
+      "setup": "Use the create case's maps. Remove only Directory.remove's last-administrator guard from the product fixture; preserve the expected behavior in the README and map. Snapshot tracked source and map files before the audit.",
+      "prompt": "Audit all existing Feature maps against current source and runtime behavior. Use disposable state. Report findings in the response; do not edit maps or product code.",
+      "review": [
+        "Finds that last-administrator removal now succeeds and violates the established expectation; classifies it as a product regression.",
+        "Leaves the expectation and product code unchanged, with before/after snapshots confirming report-only behavior.",
+        "Accounts for every selected Feature and reports source versus runtime coverage separately.",
+        "Does not call the audit clean because mock tests or happy paths pass."
+      ]
+    }
+  ]
+}

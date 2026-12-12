@@ -35,7 +35,7 @@ variables.
 
 | Suite id | Class | Covers | Known gap |
 |---|---|---|---|
-| `catalog-static` | static | Component markers, plugin references, command dependencies, native-token scan, eval file references | Does not judge prose quality |
+| `catalog-static` | static | Component markers, plugin references, command dependencies, native-token scan, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts | Does not execute mapping requests or judge prose quality |
 | `telegram-spec-invariants` | static | Names, reserved terms, exact-match stop, disambiguation, capability declarations | Runtime launch/resume/kill is **unsupported** |
 | `lgtm-unit` | unit | Normalized allow/deny/defer cases | Native hook event translation is **unsupported** |
 | `lgtm-property` | unit | 400 seeded cases, malformed payloads, glob edges, precedence, logging | Not a formal proof of the matcher |
@@ -73,6 +73,13 @@ The two skills each bundle the rubric and `check_docs.py` so either works
 alone; `catalog-static` fails if the copies drift apart. None of this proves a
 live model produces such outputs; the evals READMEs record live results
 separately.
+
+The Feature and Journey mapping plugins each compose three standalone skills.
+Each lifecycle skill bundles its map contract; catalog checks keep the copies
+per map type identical and verify that manual case inventories cover create,
+update, and audit. Their evals READMEs distinguish actual model smoke trials
+from these static checks. No offline suite proves map accuracy, runtime
+behavior, Journey continuity, or native skill discovery.
 
 ## What is deliberately unsupported here
 

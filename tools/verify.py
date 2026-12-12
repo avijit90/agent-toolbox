@@ -32,6 +32,8 @@ EXPECTED_PLUGINS = {
     "principal-engineer-eval",
     "authoring-kit",
     "repo-docs",
+    "features",
+    "journeys",
 }
 # Components adapted from third-party sources must keep the upstream license
 # and a provenance record naming the source commit and the changes made.
@@ -45,6 +47,12 @@ SHARED_COPIES = [
     ("components/skills/init-repo-docs/references/rubric.md", "components/skills/reevaluate-docs/references/rubric.md"),
     ("components/skills/init-repo-docs/scripts/check_docs.py", "components/skills/reevaluate-docs/scripts/check_docs.py"),
 ]
+for map_type in ("feature", "journey"):
+    for operation in ("update", "audit"):
+        SHARED_COPIES.append((
+            f"components/skills/create-{map_type}-maps/references/map-contract.md",
+            f"components/skills/{operation}-{map_type}-maps/references/map-contract.md",
+        ))
 
 passes = 0
 failures = 0
@@ -180,6 +188,16 @@ def main() -> None:
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
+    for plugin, map_type in (("features", "feature"), ("journeys", "journey")):
+        expected = {f"components/skills/{operation}-{map_type}-maps" for operation in ("create", "update", "audit")}
+        check(f"{plugin} composes its three independent lifecycle skills", set(plugin_components.get(plugin, [])) == expected)
+        cases_path = COMPONENTS / "plugins" / plugin / "evals" / "evals.json"
+        check(f"{plugin} publishes forward-test cases", cases_path.is_file())
+        if cases_path.is_file():
+            cases = json.loads(cases_path.read_text(encoding="utf-8")).get("evals", [])
+            covered = {f"components/skills/{case.get('skill', '')}" for case in cases}
+            check(f"{plugin} forward-tests cover the lifecycle", covered == expected)
+            check(f"{plugin} forward-tests have requests and review criteria", all(case.get("prompt") and case.get("review") for case in cases))
 
     for rel in sorted(ADAPTED_COMPONENTS):
         adapted = ROOT / rel
