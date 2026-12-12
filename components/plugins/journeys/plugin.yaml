@@ -1,0 +1,6 @@
+name: journeys
+description: Discover, update, and audit actor-to-outcome Journey maps that compose existing Features and expose handoffs and verification gaps.
+components:
+  - components/skills/create-journey-maps
+  - components/skills/update-journey-maps
+  - components/skills/audit-journey-maps

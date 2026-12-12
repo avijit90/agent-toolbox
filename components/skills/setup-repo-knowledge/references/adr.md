@@ -49,7 +49,8 @@ Source: team decision, recorded from <who/where>
 
 - Files are `docs/adr/NNNN-kebab-case-title.md`, four digits, starting at `0001`, with no gaps. The title line is `# N. Title` with the same number.
 - New ADRs take the next number after the highest existing one. Never renumber existing ADRs.
-- `Status:` is `proposed`, `accepted`, `deprecated`, or `superseded by NNNN`. When a new ADR replaces an old one, set the old one to `superseded by NNNN` and say so in the new one's Context. That is the only edit made to an existing ADR.
+- `Status:` is `proposed`, `accepted`, `deprecated`, or `superseded by NNNN`. When a new ADR replaces an old one, set the old one to `superseded by NNNN` and say so in the new one's Context.
+- Existing ADRs are history. Allowed edits: the status line, a renamed path or command name, and an appended dated `Update:` line when a consequence has played out. Never rewrite the context, decision, or rationale.
 - Date new ADRs with today's date; for decisions recorded after the fact, say so in Context ("recorded retroactively; decision made before this repo's history").
 
 ## The index

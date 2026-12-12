@@ -161,6 +161,14 @@ MUTANTS = [
         replace="in_fence = False",
     ),
     Mutant(
+        "reevaluate-drift-ignores-renames",
+        "drift scan stops treating renamed files as stale paths",
+        "components/skills/reevaluate-docs/scripts/drift_scan.py",
+        "reevaluate-docs",
+        find='if status in {"D", "R"}}',
+        replace='if status in {"D"}}',
+    ),
+    Mutant(
         "catalog-shared-rubric-drifts",
         "reevaluate-docs' copy of the shared rubric diverges from init-repo-docs'",
         "components/skills/reevaluate-docs/references/rubric.md",

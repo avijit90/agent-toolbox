@@ -1,6 +1,6 @@
 ---
 name: plugin-creator
-description: Create a harness-neutral plugin, or any single component (skill, agent, command, hook, MCP server, workflow, rule, output style, policy), in an Agent Toolbox-style source catalog. Use when the user wants to build, scaffold, or plan a plugin or component, decide which component types a feature needs, write a plugin.yaml, or review one for portability, even if they name a specific harness's plugin format: author the portable source here and leave native packaging to distribution.
+description: Plan and build a harness-neutral plugin or component (skill, agent, command, hook, MCP server, workflow, rule, style, policy) in an Agent Toolbox-style catalog, and write its plugin.yaml. Use for creating, scaffolding, or reviewing plugins or components, even when a specific harness is named.
 ---
 
 # Plugin Creator
