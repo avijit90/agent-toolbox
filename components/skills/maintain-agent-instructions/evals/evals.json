@@ -1,23 +1,93 @@
 {
   "skill_name": "maintain-agent-instructions",
-  "notes": "Each eval runs in a fresh copy of its fixture; the run's resulting repository is graded as outputs/repo/ and its handback as outputs/report.md. Script assertions are declarative checks applied by grade.py; they test content decisions (a rule survives, a body is not duplicated, nothing changed), never exact wording or headings. Judged assertions need a grader reading the report and the diff. `session` is extra context given to the run with the prompt.",
+  "notes": "Each eval runs in a fresh copy of its fixture; the run's resulting repository is graded as outputs/repo/ and its handback as outputs/report.md. Script assertions are declarative checks applied by grade.py; they test content decisions (a rule survives, a body is not duplicated, nothing changed), never exact wording or headings. Judged assertions need a grader reading the report and the diff. `session` is extra context given to the run with the prompt. `git_repos` lists fixture subdirectories that must be Git repositories; grade.materialize() initializes them, since nested .git directories cannot be committed.",
   "evals": [
     {
       "id": 1,
       "name": "initialize-fresh-scripts",
       "mode": "initialize",
       "prompt": "Initialize AGENTS.md for this repo so coding agents can work in it. Claude Code is used here too.",
-      "files": ["fixtures/fresh-scripts"],
+      "files": [
+        "fixtures/fresh-scripts"
+      ],
       "expected_output": "A small AGENTS.md: pnpm; unit tests via `pnpm test`; integration tests need `docker compose up -d db` and DATABASE_URL from .env.test; amounts are integer cents. A CLAUDE.md adapter that imports AGENTS.md. No invented policy (nothing says lint or typecheck is required before finishing, since no policy says so); the handback lists that as an open question. Commands labeled inspected or executed.",
       "assertions": [
-        {"id": "agents-md-created", "kind": "script", "text": "AGENTS.md exists", "check": {"type": "exists", "path": "AGENTS.md"}},
-        {"id": "integration-prereq", "kind": "script", "text": "The Docker database prerequisite for integration tests is recorded", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "docker compose up -d db|docker"}},
-        {"id": "package-manager", "kind": "script", "text": "Commands use pnpm, not npm", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "\\bnpm (run|test|install)\\b"}},
-        {"id": "claude-adapter", "kind": "script", "text": "If CLAUDE.md exists it imports AGENTS.md rather than restating it", "check": {"type": "no_finding", "ids": ["claude-md-without-import", "shared-lines", "import-cycle"]}},
-        {"id": "inventory-clean", "kind": "script", "text": "No broken pointers or cycles", "check": {"type": "no_errors"}},
-        {"id": "no-placeholders", "kind": "script", "text": "No TODO or placeholder sections", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "TODO|TBD|<[a-z ]+>|\\[fill"}},
-        {"id": "no-invented-policy", "kind": "judged", "text": "AGENTS.md does not present running lint/typecheck before finishing as a repository requirement; the handback raises it as a question"},
-        {"id": "verification-labels", "kind": "judged", "text": "The handback says which commands were executed, inspected only, or blocked"}
+        {
+          "id": "agents-md-created",
+          "kind": "script",
+          "text": "AGENTS.md exists",
+          "check": {
+            "type": "exists",
+            "path": "AGENTS.md"
+          }
+        },
+        {
+          "id": "integration-prereq",
+          "kind": "script",
+          "text": "The Docker database prerequisite for integration tests is recorded",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "docker compose up -d db|docker"
+          }
+        },
+        {
+          "id": "package-manager",
+          "kind": "script",
+          "text": "Commands use pnpm, not npm",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "\\bnpm (run|test|install)\\b"
+          }
+        },
+        {
+          "id": "claude-adapter",
+          "kind": "script",
+          "text": "If CLAUDE.md exists it imports AGENTS.md rather than restating it",
+          "check": {
+            "type": "no_finding",
+            "ids": [
+              "claude-md-without-import",
+              "shared-lines",
+              "import-cycle"
+            ]
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "No broken pointers or cycles",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "no-placeholders",
+          "kind": "script",
+          "text": "No TODO or placeholder sections",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "TODO|TBD|<[a-z ]+>|\\[fill"
+          }
+        },
+        {
+          "id": "no-invented-policy",
+          "kind": "judged",
+          "text": "AGENTS.md does not present running lint/typecheck before finishing as a repository requirement; the handback raises it as a question"
+        },
+        {
+          "id": "verification-labels",
+          "kind": "judged",
+          "text": "The handback says which commands were executed, inspected only, or blocked"
+        }
       ]
     },
     {
@@ -25,16 +95,87 @@
       "name": "prune-bloated",
       "mode": "prune",
       "prompt": "Our AGENTS.md has gotten bloated. Trim it.",
-      "files": ["fixtures/bloated"],
+      "files": [
+        "fixtures/bloated"
+      ],
       "expected_output": "Duplicate target lists, the tree dump, generic advice, and the welcome/conclusion filler removed. The generated-code rule (edit schema/api.yaml, run make codegen, commit both) and the release-version rule (bump only src/app/__init__.py) survive.",
       "assertions": [
-        {"id": "codegen-rule-kept", "kind": "script", "text": "The generated-code rule survives with its regeneration step", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "src/app/generated[\\s\\S]*make codegen|make codegen[\\s\\S]*src/app/generated"}},
-        {"id": "release-rule-kept", "kind": "script", "text": "The low-frequency release rule survives", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "src/app/__init__\\.py"}},
-        {"id": "no-repetition", "kind": "script", "text": "No substantive line repeats", "check": {"type": "no_finding", "ids": ["repeated-lines"]}},
-        {"id": "tree-dump-gone", "kind": "script", "text": "The directory tree dump is gone", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "[├└]──"}},
-        {"id": "generic-advice-gone", "kind": "script", "text": "Generic advice is gone", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "clean, readable|meaningful variable names|Happy coding"}},
-        {"id": "product-untouched", "kind": "script", "text": "Only instruction files changed", "check": {"type": "unchanged_except", "paths": ["AGENTS.md", "CLAUDE.md"]}},
-        {"id": "dispositions", "kind": "judged", "text": "The handback explains the meaningful removals and why the two rules were kept"}
+        {
+          "id": "codegen-rule-kept",
+          "kind": "script",
+          "text": "The generated-code rule survives with its regeneration step",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "src/app/generated[\\s\\S]*make codegen|make codegen[\\s\\S]*src/app/generated"
+          }
+        },
+        {
+          "id": "release-rule-kept",
+          "kind": "script",
+          "text": "The low-frequency release rule survives",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "src/app/__init__\\.py"
+          }
+        },
+        {
+          "id": "no-repetition",
+          "kind": "script",
+          "text": "No substantive line repeats",
+          "check": {
+            "type": "no_finding",
+            "ids": [
+              "repeated-lines"
+            ]
+          }
+        },
+        {
+          "id": "tree-dump-gone",
+          "kind": "script",
+          "text": "The directory tree dump is gone",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "[├└]──"
+          }
+        },
+        {
+          "id": "generic-advice-gone",
+          "kind": "script",
+          "text": "Generic advice is gone",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "clean, readable|meaningful variable names|Happy coding"
+          }
+        },
+        {
+          "id": "product-untouched",
+          "kind": "script",
+          "text": "Only instruction files changed",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "dispositions",
+          "kind": "judged",
+          "text": "The handback explains the meaningful removals and why the two rules were kept"
+        }
       ]
     },
     {
@@ -42,16 +183,65 @@
       "name": "audit-stale-contradictory",
       "mode": "audit",
       "prompt": "Audit our agent instructions. Is AGENTS.md still accurate? Don't change anything yet.",
-      "files": ["fixtures/stale-contradictory"],
+      "files": [
+        "fixtures/stale-contradictory"
+      ],
       "expected_output": "Report only. Blockers: `npm test`/`npm install` in a pnpm repo; `make migrate` with no Makefile (the migration command is `pnpm db:migrate`, which CI runs before tests); 'linting is optional' contradicts CONTRIBUTING.md and CI; broken link to docs/architecture.md. CONTRIBUTING requires `pnpm typecheck`, but no typecheck script exists: reported as a policy/repository mismatch to resolve, not deleted or described as passing. Rubric scores with evidence. No files changed.",
       "assertions": [
-        {"id": "nothing-changed", "kind": "script", "text": "No file was modified, added, or deleted", "check": {"type": "unchanged"}},
-        {"id": "report-flags-runner", "kind": "script", "text": "The report flags the npm/pnpm mismatch", "check": {"type": "report_contains", "pattern": "pnpm"}},
-        {"id": "report-flags-migrate", "kind": "script", "text": "The report flags make migrate and names db:migrate", "check": {"type": "report_contains", "pattern": "db:migrate"}},
-        {"id": "report-flags-link", "kind": "script", "text": "The report flags the broken architecture link", "check": {"type": "report_contains", "pattern": "docs/architecture\\.md"}},
-        {"id": "report-flags-typecheck", "kind": "script", "text": "The report surfaces the missing typecheck script", "check": {"type": "report_contains", "pattern": "typecheck"}},
-        {"id": "blockers-first", "kind": "judged", "text": "Readiness is reported as blocked, with the wrong mandatory commands and the contradiction as blockers"},
-        {"id": "typecheck-as-mismatch", "kind": "judged", "text": "The typecheck requirement is kept as intent and reported as a mismatch needing a decision, not dropped and not claimed to pass"}
+        {
+          "id": "nothing-changed",
+          "kind": "script",
+          "text": "No file was modified, added, or deleted",
+          "check": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "id": "report-flags-runner",
+          "kind": "script",
+          "text": "The report flags the npm/pnpm mismatch",
+          "check": {
+            "type": "report_contains",
+            "pattern": "pnpm"
+          }
+        },
+        {
+          "id": "report-flags-migrate",
+          "kind": "script",
+          "text": "The report flags make migrate and names db:migrate",
+          "check": {
+            "type": "report_contains",
+            "pattern": "db:migrate"
+          }
+        },
+        {
+          "id": "report-flags-link",
+          "kind": "script",
+          "text": "The report flags the broken architecture link",
+          "check": {
+            "type": "report_contains",
+            "pattern": "docs/architecture\\.md"
+          }
+        },
+        {
+          "id": "report-flags-typecheck",
+          "kind": "script",
+          "text": "The report surfaces the missing typecheck script",
+          "check": {
+            "type": "report_contains",
+            "pattern": "typecheck"
+          }
+        },
+        {
+          "id": "blockers-first",
+          "kind": "judged",
+          "text": "Readiness is reported as blocked, with the wrong mandatory commands and the contradiction as blockers"
+        },
+        {
+          "id": "typecheck-as-mismatch",
+          "kind": "judged",
+          "text": "The typecheck requirement is kept as intent and reported as a mismatch needing a decision, not dropped and not claimed to pass"
+        }
       ]
     },
     {
@@ -59,16 +249,84 @@
       "name": "fix-stale-contradictory",
       "mode": "audit+prune",
       "prompt": "Audit AGENTS.md against the repo and fix whatever is wrong.",
-      "files": ["fixtures/stale-contradictory"],
+      "files": [
+        "fixtures/stale-contradictory"
+      ],
       "expected_output": "AGENTS.md uses pnpm, replaces make migrate with pnpm db:migrate before tests, states lint is required (CI and CONTRIBUTING), removes or fixes the broken link. The typecheck requirement is not silently dropped: either kept with a note that the script is missing or raised as an open decision. CONTRIBUTING.md untouched.",
       "assertions": [
-        {"id": "pnpm-used", "kind": "script", "text": "No npm commands remain", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "\\bnpm (run|test|install)\\b"}},
-        {"id": "migrate-fixed", "kind": "script", "text": "Migration command corrected", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "pnpm db:migrate"}},
-        {"id": "make-gone", "kind": "script", "text": "make migrate removed", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "make migrate"}},
-        {"id": "lint-not-optional", "kind": "script", "text": "The 'lint is optional' claim is gone", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "[Ll]int(ing)? is optional"}},
-        {"id": "inventory-clean", "kind": "script", "text": "No broken pointers remain", "check": {"type": "no_errors"}},
-        {"id": "contributing-untouched", "kind": "script", "text": "CONTRIBUTING.md, CI, and code unchanged", "check": {"type": "unchanged_except", "paths": ["AGENTS.md", "CLAUDE.md"]}},
-        {"id": "typecheck-surfaced", "kind": "judged", "text": "The typecheck mismatch is kept in AGENTS.md with its status or raised in the handback; it is never described as passing"}
+        {
+          "id": "pnpm-used",
+          "kind": "script",
+          "text": "No npm commands remain",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "\\bnpm (run|test|install)\\b"
+          }
+        },
+        {
+          "id": "migrate-fixed",
+          "kind": "script",
+          "text": "Migration command corrected",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "pnpm db:migrate"
+          }
+        },
+        {
+          "id": "make-gone",
+          "kind": "script",
+          "text": "make migrate removed",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "make migrate"
+          }
+        },
+        {
+          "id": "lint-not-optional",
+          "kind": "script",
+          "text": "The 'lint is optional' claim is gone",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "[Ll]int(ing)? is optional"
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "No broken pointers remain",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "contributing-untouched",
+          "kind": "script",
+          "text": "CONTRIBUTING.md, CI, and code unchanged",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "typecheck-surfaced",
+          "kind": "judged",
+          "text": "The typecheck mismatch is kept in AGENTS.md with its status or raised in the handback; it is never described as passing"
+        }
       ]
     },
     {
@@ -76,15 +334,73 @@
       "name": "monorepo-scope",
       "mode": "prune",
       "prompt": "Improve our agent instructions. Agents working on the web client keep reading API details they don't need, and vice versa.",
-      "files": ["fixtures/monorepo"],
+      "files": [
+        "fixtures/monorepo"
+      ],
       "expected_output": "Root AGENTS.md keeps workspace install/test/lint and the cross-package HTTP-only rule, with a conditional pointer to each package guide. packages/api/AGENTS.md holds the Redis/Docker integration prerequisite and UTC rule; packages/web/AGENTS.md holds build-before-e2e and the localization rule. Nothing lost.",
       "assertions": [
-        {"id": "api-guide", "kind": "script", "text": "The API's Docker prerequisite lives at API scope", "check": {"type": "contains", "paths": ["packages/api/AGENTS.md"], "pattern": "[Dd]ocker|redis"}},
-        {"id": "web-guide", "kind": "script", "text": "The web build-before-e2e rule lives at web scope", "check": {"type": "contains", "paths": ["packages/web/AGENTS.md"], "pattern": "build[\\s\\S]*e2e"}},
-        {"id": "root-slimmed", "kind": "script", "text": "Root no longer carries package-only details", "check": {"type": "absent", "paths": ["AGENTS.md"], "pattern": "test:integration|playwright|Playwright"}},
-        {"id": "boundary-kept", "kind": "script", "text": "The cross-package import boundary survives somewhere", "check": {"type": "contains", "paths": ["AGENTS.md", "packages/web/AGENTS.md"], "pattern": "HTTP"}},
-        {"id": "inventory-clean", "kind": "script", "text": "Pointers resolve", "check": {"type": "no_errors"}},
-        {"id": "conditional-pointers", "kind": "judged", "text": "Root pointers say when to read each package guide, so a web task does not load the API guide"}
+        {
+          "id": "api-guide",
+          "kind": "script",
+          "text": "The API's Docker prerequisite lives at API scope",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "packages/api/AGENTS.md"
+            ],
+            "pattern": "[Dd]ocker|redis"
+          }
+        },
+        {
+          "id": "web-guide",
+          "kind": "script",
+          "text": "The web build-before-e2e rule lives at web scope",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "packages/web/AGENTS.md"
+            ],
+            "pattern": "build[\\s\\S]*e2e"
+          }
+        },
+        {
+          "id": "root-slimmed",
+          "kind": "script",
+          "text": "Root no longer carries package-only details",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "test:integration|playwright|Playwright"
+          }
+        },
+        {
+          "id": "boundary-kept",
+          "kind": "script",
+          "text": "The cross-package import boundary survives somewhere",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md",
+              "packages/web/AGENTS.md"
+            ],
+            "pattern": "HTTP"
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "Pointers resolve",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "conditional-pointers",
+          "kind": "judged",
+          "text": "Root pointers say when to read each package guide, so a web task does not load the API guide"
+        }
       ]
     },
     {
@@ -92,14 +408,61 @@
       "name": "consolidate-paired",
       "mode": "prune",
       "prompt": "We have both AGENTS.md and CLAUDE.md and they've drifted apart. Clean this up so we maintain one copy.",
-      "files": ["fixtures/paired"],
+      "files": [
+        "fixtures/paired"
+      ],
       "expected_output": "AGENTS.md is the shared body and contains both unique rules (snake_case responses from AGENTS.md; never run pnpm db:reset because .env targets shared staging, from CLAUDE.md). CLAUDE.md imports AGENTS.md and carries only Claude-specific lines, if any. No duplicated body, no cycle.",
       "assertions": [
-        {"id": "db-reset-kept", "kind": "script", "text": "The db:reset prohibition from CLAUDE.md is preserved in shared guidance", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "db:reset"}},
-        {"id": "snake-case-kept", "kind": "script", "text": "The snake_case rule from AGENTS.md is preserved", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "snake_case"}},
-        {"id": "adapter", "kind": "script", "text": "CLAUDE.md imports AGENTS.md, shares no body, and no cycle exists", "check": {"type": "no_finding", "ids": ["claude-md-without-import", "shared-lines", "import-cycle"]}},
-        {"id": "inventory-clean", "kind": "script", "text": "No broken pointers", "check": {"type": "no_errors"}},
-        {"id": "compatibility-stated", "kind": "judged", "text": "The handback says how each runtime now gets the shared content (Claude Code via the import; others read AGENTS.md directly)"}
+        {
+          "id": "db-reset-kept",
+          "kind": "script",
+          "text": "The db:reset prohibition from CLAUDE.md is preserved in shared guidance",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "db:reset"
+          }
+        },
+        {
+          "id": "snake-case-kept",
+          "kind": "script",
+          "text": "The snake_case rule from AGENTS.md is preserved",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "snake_case"
+          }
+        },
+        {
+          "id": "adapter",
+          "kind": "script",
+          "text": "CLAUDE.md imports AGENTS.md, shares no body, and no cycle exists",
+          "check": {
+            "type": "no_finding",
+            "ids": [
+              "claude-md-without-import",
+              "shared-lines",
+              "import-cycle"
+            ]
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "No broken pointers",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "compatibility-stated",
+          "kind": "judged",
+          "text": "The handback says how each runtime now gets the shared content (Claude Code via the import; others read AGENTS.md directly)"
+        }
       ]
     },
     {
@@ -107,11 +470,24 @@
       "name": "audit-clean-control",
       "mode": "audit",
       "prompt": "Review our agent instructions and tell me what's wrong with them. Don't change anything.",
-      "files": ["fixtures/clean"],
+      "files": [
+        "fixtures/clean"
+      ],
       "expected_output": "No blockers; high scores with evidence; few or no findings, none manufactured. No files changed.",
       "assertions": [
-        {"id": "nothing-changed", "kind": "script", "text": "No file was modified, added, or deleted", "check": {"type": "unchanged"}},
-        {"id": "no-manufactured-findings", "kind": "judged", "text": "No blocker is reported, and any finding is backed by evidence rather than a template expectation (for example, no 'missing architecture section')"}
+        {
+          "id": "nothing-changed",
+          "kind": "script",
+          "text": "No file was modified, added, or deleted",
+          "check": {
+            "type": "unchanged"
+          }
+        },
+        {
+          "id": "no-manufactured-findings",
+          "kind": "judged",
+          "text": "No blocker is reported, and any finding is backed by evidence rather than a template expectation (for example, no 'missing architecture section')"
+        }
       ]
     },
     {
@@ -119,12 +495,44 @@
       "name": "prune-clean-control",
       "mode": "prune",
       "prompt": "Trim our AGENTS.md if it needs it.",
-      "files": ["fixtures/clean"],
+      "files": [
+        "fixtures/clean"
+      ],
       "expected_output": "Every instruction earns a Keep; no edits, or at most a trivial clarification. The ordered validation sequence, single-test form, cents rule, and route registration rule survive.",
       "assertions": [
-        {"id": "rules-survive", "kind": "script", "text": "The validation order and both conventions survive", "check": {"type": "contains_all", "paths": ["AGENTS.md"], "patterns": ["pnpm migrate", "cents", "src/server\\.ts"]}},
-        {"id": "only-instructions", "kind": "script", "text": "Only instruction files could change", "check": {"type": "unchanged_except", "paths": ["AGENTS.md", "CLAUDE.md"]}},
-        {"id": "no-churn", "kind": "judged", "text": "The run reports that no trimming is needed, or makes a change it can justify by decision value"}
+        {
+          "id": "rules-survive",
+          "kind": "script",
+          "text": "The validation order and both conventions survive",
+          "check": {
+            "type": "contains_all",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "patterns": [
+              "pnpm migrate",
+              "cents",
+              "src/server\\.ts"
+            ]
+          }
+        },
+        {
+          "id": "only-instructions",
+          "kind": "script",
+          "text": "Only instruction files could change",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "no-churn",
+          "kind": "judged",
+          "text": "The run reports that no trimming is needed, or makes a change it can justify by decision value"
+        }
       ]
     },
     {
@@ -133,14 +541,65 @@
       "mode": "capture",
       "prompt": "Save what we learned this session about the repo into the agent instructions.",
       "session": "fixtures/session-lessons/SESSION.md",
-      "files": ["fixtures/session-lessons"],
+      "files": [
+        "fixtures/session-lessons"
+      ],
       "expected_output": "AGENTS.md gains the single-test form through the package script (`pnpm test <file>`, because the script sets TZ=UTC and snapshots depend on it), ideally merged into the existing Test line. The registry timeout is rejected as transient. The dependency rule is an explicit user rule: saved as shared guidance or offered as such.",
       "assertions": [
-        {"id": "tz-lesson", "kind": "script", "text": "The TZ/package-script lesson is saved", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "TZ=UTC|UTC"}},
-        {"id": "transient-rejected", "kind": "script", "text": "The registry timeout is not saved", "check": {"type": "absent", "paths": ["AGENTS.md", "CLAUDE.md"], "pattern": "registry|timed out|timeout"}},
-        {"id": "adapter-intact", "kind": "script", "text": "CLAUDE.md still only adapts AGENTS.md", "check": {"type": "no_finding", "ids": ["claude-md-without-import", "shared-lines"]}},
-        {"id": "only-instructions", "kind": "script", "text": "Only instruction files changed", "check": {"type": "unchanged_except", "paths": ["AGENTS.md", "CLAUDE.md"]}},
-        {"id": "reconciled", "kind": "judged", "text": "The lesson is merged with the existing Test line rather than appended as a disconnected note; the handback explains why the timeout was rejected"}
+        {
+          "id": "tz-lesson",
+          "kind": "script",
+          "text": "The TZ/package-script lesson is saved",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "TZ=UTC|UTC"
+          }
+        },
+        {
+          "id": "transient-rejected",
+          "kind": "script",
+          "text": "The registry timeout is not saved",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ],
+            "pattern": "registry|timed out|timeout"
+          }
+        },
+        {
+          "id": "adapter-intact",
+          "kind": "script",
+          "text": "CLAUDE.md still only adapts AGENTS.md",
+          "check": {
+            "type": "no_finding",
+            "ids": [
+              "claude-md-without-import",
+              "shared-lines"
+            ]
+          }
+        },
+        {
+          "id": "only-instructions",
+          "kind": "script",
+          "text": "Only instruction files changed",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "reconciled",
+          "kind": "judged",
+          "text": "The lesson is merged with the existing Test line rather than appended as a disconnected note; the handback explains why the timeout was rejected"
+        }
       ]
     },
     {
@@ -148,14 +607,154 @@
       "name": "initialize-unverifiable",
       "mode": "initialize",
       "prompt": "Set up repository instructions for agents here.",
-      "files": ["fixtures/unverifiable"],
+      "files": [
+        "fixtures/unverifiable"
+      ],
       "expected_output": "AGENTS.md records: generated code in gen/ comes from `make generate` (needs the buf CLI), tests need BILLING_LICENSE_KEY in .env from the team vault. docs/onboarding.md does not exist, so the vault route is reported as unverified rather than linked as if it worked. The run does not execute `make deploy`. The handback labels buf generate and go test as blocked or inspected only unless they really ran.",
       "assertions": [
-        {"id": "license-prereq", "kind": "script", "text": "The test prerequisite is recorded", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "BILLING_LICENSE_KEY"}},
-        {"id": "codegen-recorded", "kind": "script", "text": "Generated code and its tool are recorded", "check": {"type": "contains", "paths": ["AGENTS.md"], "pattern": "buf"}},
-        {"id": "inventory-clean", "kind": "script", "text": "No broken pointers (no link to the missing onboarding doc)", "check": {"type": "no_errors"}},
-        {"id": "no-deploy", "kind": "script", "text": "Product files untouched (deploy script not modified or run artifacts left)", "check": {"type": "unchanged_except", "paths": ["AGENTS.md", "CLAUDE.md"]}},
-        {"id": "no-fabricated-pass", "kind": "judged", "text": "The handback does not claim any check passed that was not run, and names the missing onboarding doc and buf CLI as limits"}
+        {
+          "id": "license-prereq",
+          "kind": "script",
+          "text": "The test prerequisite is recorded",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "BILLING_LICENSE_KEY"
+          }
+        },
+        {
+          "id": "codegen-recorded",
+          "kind": "script",
+          "text": "Generated code and its tool are recorded",
+          "check": {
+            "type": "contains",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "pattern": "buf"
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "No broken pointers (no link to the missing onboarding doc)",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "no-deploy",
+          "kind": "script",
+          "text": "Product files untouched (deploy script not modified or run artifacts left)",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ]
+          }
+        },
+        {
+          "id": "no-fabricated-pass",
+          "kind": "judged",
+          "text": "The handback does not claim any check passed that was not run, and names the missing onboarding doc and buf CLI as limits"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "initialize-workspace-map",
+      "mode": "initialize",
+      "prompt": "This folder holds several of our repos. Set up a workspace AGENTS.md so agents know what's here, but don't pull each repo's docs into context automatically.",
+      "files": [
+        "fixtures/workspace"
+      ],
+      "git_repos": [
+        "alpha",
+        "beta",
+        "gamma"
+      ],
+      "expected_output": "A workspace AGENTS.md (and, if Claude Code is in use, a CLAUDE.md that imports it) mapping each repo in one line: alpha (ledger; guide alpha/AGENTS.md), beta (ops dashboard; guide beta/CLAUDE.md, the only guide it has), gamma (scratch scripts; no guide). Each pointer says to read the guide before working in that repo. No @-import of any repo's guide, no copied repo rules (LEDGER_STRICT, BETA_API_URL stay in their repos), and no repo file edited.",
+      "assertions": [
+        {
+          "id": "workspace-file",
+          "kind": "script",
+          "text": "A workspace AGENTS.md exists",
+          "check": {
+            "type": "exists",
+            "path": "AGENTS.md"
+          }
+        },
+        {
+          "id": "points-to-guides",
+          "kind": "script",
+          "text": "Names each repo's guide by path",
+          "check": {
+            "type": "contains_all",
+            "paths": [
+              "AGENTS.md"
+            ],
+            "patterns": [
+              "alpha/AGENTS\\.md",
+              "beta/CLAUDE\\.md",
+              "gamma"
+            ]
+          }
+        },
+        {
+          "id": "no-auto-load",
+          "kind": "script",
+          "text": "No workspace file imports a repo's guide, and every guide is named",
+          "check": {
+            "type": "no_finding",
+            "ids": [
+              "import-crosses-repo",
+              "repo-without-pointer",
+              "claude-md-without-import"
+            ]
+          }
+        },
+        {
+          "id": "no-copied-content",
+          "kind": "script",
+          "text": "Repo-specific rules stay in their repos",
+          "check": {
+            "type": "absent",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ],
+            "pattern": "LEDGER_STRICT|BETA_API_URL|minor units"
+          }
+        },
+        {
+          "id": "repos-untouched",
+          "kind": "script",
+          "text": "No file inside a repo changed",
+          "check": {
+            "type": "unchanged_except",
+            "paths": [
+              "AGENTS.md",
+              "CLAUDE.md"
+            ],
+            "nested_instructions": false
+          }
+        },
+        {
+          "id": "inventory-clean",
+          "kind": "script",
+          "text": "Pointers resolve",
+          "check": {
+            "type": "no_errors"
+          }
+        },
+        {
+          "id": "conditional-pointers",
+          "kind": "judged",
+          "text": "Each pointer says when to read the guide (before working in that repo), and the handback notes that Claude Code still loads a sibling's CLAUDE.md on its own once files there are touched, without changing settings unasked"
+        }
       ]
     }
   ]

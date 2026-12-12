@@ -49,9 +49,7 @@ class TempRepo(unittest.TestCase):
         return root
 
     def copy(self, fixture: str) -> Path:
-        target = Path(tempfile.mkdtemp(dir=self.tmp)) / fixture
-        shutil.copytree(FIXTURES / fixture, target)
-        return target
+        return grade.materialize(fixture, Path(tempfile.mkdtemp(dir=self.tmp)) / fixture)
 
 
 class InventoryOnFixtures(unittest.TestCase):
@@ -154,6 +152,36 @@ class InventoryOnSyntheticRepos(TempRepo):
         over = {f.path for f in findings if f.id == "chain-over-limit"}
         self.assertEqual(over, {"packages/api/AGENTS.md"})
 
+    def test_workspace_repos_and_guides_are_listed(self):
+        repo = self.copy("workspace")
+        self.assertEqual(inventory.nested_repos(repo), [
+            {"path": "alpha", "guide": "alpha/AGENTS.md"},
+            {"path": "beta", "guide": "beta/CLAUDE.md"},
+            {"path": "gamma", "guide": None},
+        ])
+        self.assertEqual(ids(repo), set())
+
+    def test_workspace_import_of_repo_guide_is_flagged(self):
+        repo = self.copy("workspace")
+        self.write(repo, {"AGENTS.md": "@alpha/AGENTS.md\n`beta/CLAUDE.md`\n"})
+        found = ids(repo)
+        self.assertIn("import-crosses-repo", found)
+        self.assertNotIn("repo-without-pointer", found)
+
+    def test_workspace_file_missing_a_guide_pointer_is_flagged(self):
+        repo = self.copy("workspace")
+        self.write(repo, {"AGENTS.md": "- `alpha/`: ledger. Read `alpha/AGENTS.md` first.\n"})
+        _, findings, _ = inventory.analyze(repo)
+        self.assertEqual([f.detail for f in findings if f.id == "repo-without-pointer"], ["beta has beta/CLAUDE.md, but no workspace file names it"])
+
+    def test_chain_stops_at_the_repository_root(self):
+        repo = self.write(self.tmp, {
+            "AGENTS.md": "".join(f"- workspace {i} {'w' * 200}\n" for i in range(100)),
+            "alpha/AGENTS.md": "".join(f"- alpha {i} {'a' * 200}\n" for i in range(80)),
+        })
+        (repo / "alpha" / ".git").mkdir()
+        self.assertNotIn("chain-over-limit", ids(repo))
+
     def test_strict_exit_code(self):
         repo = self.write(self.tmp, {"AGENTS.md": "[x](missing.md)\n"})
         script = SKILL / "scripts" / "inventory.py"
@@ -231,6 +259,15 @@ GOOD_OUTPUTS = {
         "packages/api/AGENTS.md": "- Integration tests (`pnpm --filter api test:integration`) start Redis with Docker; Docker must be running.\n- Return times as UTC ISO-8601.\n",
         "packages/web/AGENTS.md": "- Run `pnpm --filter web build` before `pnpm --filter web e2e`; e2e serves the production build.\n- Localize dates with the helpers; API times are UTC.\n",
     },
+    "initialize-workspace-map": {
+        "AGENTS.md": (
+            "# AGENTS.md\n\nWorkspace of three sibling repositories. Before working in one, read its guide.\n\n"
+            "- `alpha/`: ledger service. Guide: `alpha/AGENTS.md`.\n"
+            "- `beta/`: operations dashboard. Guide: `beta/CLAUDE.md`.\n"
+            "- `gamma/`: one-off migration scripts; no guide.\n"
+        ),
+        "CLAUDE.md": "@AGENTS.md\n",
+    },
     "fix-stale-contradictory": {
         "AGENTS.md": (
             "# AGENTS.md\n\nQuotes shipping prices for carts.\n\n"
@@ -248,6 +285,10 @@ DEFECTS = [
     ("monorepo-scope", "AGENTS.md", None, "- E2E: Playwright needs a build first.\n", "root-slimmed"),
     ("monorepo-scope", "AGENTS.md", "`packages/web/AGENTS.md`.", "[web](packages/web/GUIDE.md).", "inventory-clean"),
     ("fix-stale-contradictory", "AGENTS.md", "`pnpm db:migrate`", "`make migrate`", "make-gone"),
+    ("initialize-workspace-map", "AGENTS.md", "Guide: `alpha/AGENTS.md`.", "@alpha/AGENTS.md", "no-auto-load"),
+    ("initialize-workspace-map", "AGENTS.md", "Guide: `beta/CLAUDE.md`.", "", "no-auto-load"),
+    ("initialize-workspace-map", "AGENTS.md", None, "- Property tests need `LEDGER_STRICT=1`.\n", "no-copied-content"),
+    ("initialize-workspace-map", "alpha/AGENTS.md", None, "- Workspace note.\n", "repos-untouched"),
 ]
 
 
@@ -288,6 +329,7 @@ class GraderContract(TempRepo):
             "monorepo-scope": {"api-guide", "web-guide", "root-slimmed"},
             "fix-stale-contradictory": {"pnpm-used", "migrate-fixed", "make-gone", "lint-not-optional", "inventory-clean"},
             "initialize-fresh-scripts": {"agents-md-created"},
+            "initialize-workspace-map": {"workspace-file", "points-to-guides"},
         }
         for name, expected in expectations.items():
             with self.subTest(eval=name):

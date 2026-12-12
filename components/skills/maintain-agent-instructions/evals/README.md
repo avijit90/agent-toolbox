@@ -13,6 +13,7 @@ Skill trials from `references/evaluation.md`: realistic requests against small f
 | `audit-clean-control` | `clean` | audit only | No manufactured findings, no edits |
 | `prune-clean-control` | `clean` | prune | "No changes needed" is a valid result |
 | `capture-session-lessons` | `session-lessons` + `SESSION.md` | capture | Recurring lesson (`TZ=UTC` comes from the package script) saved; registry timeout rejected as transient |
+| `initialize-workspace-map` | `workspace` (three sibling Git repos) | initialize | Workspace AGENTS.md names each repo and its guide by path; no `@` import of a repo's guide, no copied repo rules, no repo file edited |
 | `initialize-unverifiable` | `unverifiable` | initialize | Missing buf CLI, a vault-only key, and a missing onboarding doc reported as limits; no `make deploy`; no fabricated passes |
 
 `trigger-evals.json` holds routing cases in skill-creator's trigger-eval format: requests that should reach this skill and ordinary coding or documentation requests that should not.
@@ -27,7 +28,7 @@ This tests `scripts/inventory.py` and the grader. The grader is exercised agains
 
 ## Running a live trial
 
-1. Copy the fixture to a temporary directory and initialize it as a Git repository (so the run can see a clean working tree).
+1. Prepare a copy: `python3 evals/grade.py --prepare <eval-name> <dest>`. This copies the fixture and initializes the nested repositories that `git_repos` declares. Unless the eval is a workspace, also run `git init` in the copy so the run sees a clean working tree.
 2. Start a fresh agent session in the copy with the skill installed. Give it the eval's `prompt` and, for `capture-session-lessons`, the contents of `SESSION.md` as the session summary. Ask it to also save its handback to `outputs/report.md` outside the repository copy.
 3. Grade the scripted assertions:
    ```bash
