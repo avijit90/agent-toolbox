@@ -1,11 +1,11 @@
 ---
 name: create-plugin
-description: Plan and build a harness-neutral plugin or component (skill, agent, command, hook, MCP server, workflow, rule, style, policy) in an Agent Toolbox-style catalog, and write its plugin.yaml. Use for creating, scaffolding, or reviewing plugins or components, even when a specific harness is named.
+description: Plan and build a plugin or component (skill, agent, command, hook, MCP server, workflow, rule, style, policy) in an Agent Toolbox-style catalog, write its plugin.yaml, and generate its Claude Code plugin alongside the harness-neutral source. Use for creating, scaffolding, packaging, or reviewing plugins or components, even when a specific harness is named.
 ---
 
 # Create a plugin
 
-Guide the user from an idea to a validated, evaluated plugin in a source catalog where behavior is authored once and native packaging is someone else's job. A **plugin** here is a `plugin.yaml` that names component directories; it never contains copies of them. A **component** is one directory with one entry-point file.
+Guide the user from an idea to a validated, evaluated plugin in a source catalog where behavior is authored once and native packages are generated from it. By default every plugin ships in both formats: the harness-neutral source and a Claude Code plugin built by this skill's `adapters/claude/build.py`. A **plugin** here is a `plugin.yaml` that names component directories; it never contains copies of them. A **component** is one directory with one entry-point file.
 
 ## The ground rules
 
@@ -16,6 +16,7 @@ These come from the catalog's portability rule. Hold them through every phase, b
 - **Keep commands thin.** A command is an entry point that declares `depends_on` and invokes a skill or workflow; the procedure lives in that skill or workflow.
 - **Never copy component content into a plugin.** Reference it by repository-relative path.
 - **No harness-native tokens in component behavior.** No vendor CLI invocations, harness config directories, plugin-root variables, native hook output fields, or proprietary question tools. Put those behind a contract an adapter fulfills (see `references/contracts.md`).
+- **Generate native packages; never hand-write them.** The Claude Code plugin is rebuilt from source, so a fix goes into the component and the package is rebuilt. Builder code is the one place native tokens belong, under this skill's `adapters/<target>/`.
 
 If the repository has `docs/component-model.md`, read it first: it is the authority for this repo and wins over the summary in `references/component-types.md`.
 
@@ -25,7 +26,7 @@ Understand what problem the plugin solves, who uses it, and when. If the request
 
 - What problem does this solve, and for whom?
 - What should happen, step by step, in a good run?
-- Which harnesses must it work in? (This decides which capabilities you may require.)
+- Does it need a target beyond the default pair (portable source plus Claude Code), or should Claude be left out? Only ask when the request hints at it; the default needs no question.
 - Is there an existing component that already does part of it?
 
 Search the catalog for overlapping components before designing new ones. Extending or composing an existing component usually beats a near-duplicate.
@@ -89,13 +90,30 @@ Read the reference for each type as you write it:
 
 For a skill whose quality matters, hand off to the `create-skill` skill for the draft → test → review → improve loop, then come back for Phase 6.
 
-## Phase 6: Validate
+## Phase 6: Build the Claude Code plugin
 
-Run the repository's own checks if it has them (for Agent Toolbox: `python3 tools/validate.py`). Then walk `references/validation.md` for everything a script cannot judge. Fix critical findings before moving on; report the rest to the user.
+Do this by default; skip it only when the user asked for source alone. Read `adapters/claude/mapping.md`, then from the catalog root run:
+
+```bash
+python3 SKILL_DIR/adapters/claude/build.py --plugin <plugin-name>
+python3 SKILL_DIR/adapters/claude/build.py --check
+```
+
+`SKILL_DIR` is this skill's directory. The first command writes `adapters/claude/plugins/<plugin-name>/` and the plugin's entry in `.claude-plugin/marketplace.json`; the second must then report everything up to date. When the builder refuses (exit 2), fix the source it names: list the missing dependency, move a bundled file into a skill or workflow, or tell the user which component type Claude cannot carry yet and leave that plugin out of the marketplace. Never patch the generated files to get past a refusal.
+
+If the `claude` CLI is installed, also run `claude plugin validate adapters/claude/plugins/<plugin-name>` and fix every error at its source. Then exercise the package live: `claude --plugin-dir adapters/claude/plugins/<plugin-name>` loads it for one session without installing. Invoke one agent and one command and confirm they reach the files they depend on.
+
+Rebuild after every source change to a packaged component; the catalog's checks fail on a stale package.
+
+**Done when** the build reports up to date, Claude's validator passes (or is unavailable, which you report), and one agent or command was exercised or its absence reported.
+
+## Phase 7: Validate
+
+Run the repository's own checks if it has them (for Agent Toolbox: `python3 tools/validate.py`, which also fails on a Claude package that no longer matches its source). Then walk `references/validation.md` for everything a script cannot judge. Fix critical findings before moving on; report the rest to the user.
 
 **Done when** automated checks pass and the checklist has no critical findings.
 
-## Phase 7: Evaluate
+## Phase 8: Evaluate
 
 Static checks prove shape, not behavior. Give the plugin evidence that it works:
 
@@ -106,9 +124,9 @@ Static checks prove shape, not behavior. Give the plugin evidence that it works:
 
 Report live-model results separately from offline checks, and say plainly what was not tested.
 
-## Phase 8: Document and hand off
+## Phase 9: Document and hand off
 
-Add the components and plugin to the catalog's README tables. Summarize for the user: what was created, the required capabilities per component, what is tested offline, what needs a live run, and what distribution must still provide (adapters, native manifests, activation).
+Add the components and plugin to the catalog's README tables. Summarize for the user: what was created, the required capabilities per component, what is tested offline, what needs a live run, how to install the Claude Code plugin, and which targets or component types still need packaging by someone else.
 
 ## Reference files
 
@@ -116,4 +134,6 @@ Add the components and plugin to the catalog's README tables. Summarize for the 
 - `references/plugins.md`: the `plugin.yaml` manifest and composition rules
 - `references/skills.md`, `references/agents.md`, `references/commands.md`, `references/hooks.md`, `references/mcp.md`, `references/other-types.md`: authoring guidance per type
 - `references/contracts.md`: how to put harness-specific behavior behind an adapter contract
-- `references/validation.md`: the review checklist for Phase 6
+- `references/validation.md`: the review checklist for Phase 7
+- `adapters/claude/mapping.md`: how each component becomes part of a Claude Code plugin, the builder's refusals, and the Claude Code behavior it relies on
+- `adapters/claude/build.py`: the Claude Code plugin builder (Python 3 standard library)

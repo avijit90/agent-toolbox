@@ -100,6 +100,7 @@ def load_suites() -> list[Suite]:
     discovery = ROOT / "components" / "skills" / "discover-repo-architecture"
     workspace_init = ROOT / "components" / "skills" / "create-workspace-repo"
     workspace_maintain = ROOT / "components" / "skills" / "update-workspace-repo"
+    plugin_creator = ROOT / "components" / "skills" / "create-plugin"
     return [
         Suite(
             "catalog-static",
@@ -207,6 +208,13 @@ def load_suites() -> list[Suite]:
             "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, legacy resolver removal without recreation, stable reruns, fresh clone",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             workspace_maintain,
+        ),
+        Suite(
+            "create-plugin-claude-adapter",
+            "integration",
+            "Claude Code adapter builder against temporary catalogs: every mapped type, link rewriting, stable rebuilds, drift check, refusals that write nothing",
+            (PYTHON, "-B", "-m", "unittest", "discover", "-s", "adapters/claude/tests", "-p", "test_*.py", "-v"),
+            plugin_creator,
         ),
         Suite(
             "runner-self-tests",

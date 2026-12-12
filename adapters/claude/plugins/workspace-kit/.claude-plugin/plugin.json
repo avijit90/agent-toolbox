@@ -1,6 +1,6 @@
 {
   "name": "workspace-kit",
-  "description": "Workspace Kit skills for discovering, setting up, and maintaining multi-repo workspaces, repository documentation, knowledge bases, and Feature and Journey maps.",
+  "description": "Autonomous workspace creator, maintainer, and explorer agents with shared orchestration, verification, and documentation skills.",
   "author": {
     "name": "avijit90"
   },

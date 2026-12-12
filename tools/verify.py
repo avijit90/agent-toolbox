@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -152,45 +153,36 @@ def check_exists(label: str, path: Path) -> bool:
     return ok
 
 
+CLAUDE_BUILDER = COMPONENTS / "skills" / "create-plugin" / "adapters" / "claude" / "build.py"
+
+
 def check_claude_adapter() -> None:
-    """Match adapter manifests and link every skill from each source plugin."""
+    """Every marketplace plugin is exactly what create-plugin's builder generates from source."""
     root_dir = ROOT / ".claude-plugin"
     extra = sorted(p.name for p in root_dir.iterdir()) if root_dir.is_dir() else []
     check("root .claude-plugin holds only marketplace.json", extra in ([], ["marketplace.json"]), ", ".join(extra))
     marketplace = root_dir / "marketplace.json"
-    if not marketplace.is_file():
+    if not marketplace.is_file() or not check_exists("claude adapter builder exists", CLAUDE_BUILDER):
         return
     entries = json.loads(marketplace.read_text(encoding="utf-8")).get("plugins", [])
     for entry in entries:
         name = entry.get("name", "")
-        label = f"claude adapter {name}"
-        check(f"{label} source is its adapter directory",
+        check(f"claude adapter {name} source is its adapter directory",
               entry.get("source") == f"./adapters/claude/plugins/{name}", str(entry.get("source")))
-        source_def = COMPONENTS / "plugins" / name / "plugin.yaml"
-        if not check_exists(f"{label} has a source plugin.yaml", source_def):
-            continue
-        adapter = CLAUDE_ADAPTER / name
-        manifest = adapter / ".claude-plugin" / "plugin.json"
-        if not check_exists(f"{label} has .claude-plugin/plugin.json", manifest):
-            continue
-        source = parse_simple_yaml(source_def)
-        native = json.loads(manifest.read_text(encoding="utf-8"))
-        refs = source.get("components") or []
-        skill_refs = [ref for ref in refs if ref.startswith("components/skills/")]
-        description = native.get("description")
-        check(f"{label} manifest and marketplace agree",
-              native.get("name") == name and isinstance(description, str)
-              and bool(description.strip()) and entry.get("description") == description)
-        if len(skill_refs) == len(refs):
-            check(f"{label} full plugin description matches plugin.yaml", description == source.get("description"))
-        check(f"{label} source declares skills", bool(skill_refs))
-        wanted = {Path(ref).name: (ROOT / ref).resolve() for ref in skill_refs}
-        skills_dir = adapter / "skills"
-        links = {p.name: p for p in skills_dir.iterdir()} if skills_dir.is_dir() else {}
-        check(f"{label} skills match plugin.yaml", set(links) == set(wanted),
-              f"extra={sorted(set(links) - set(wanted))} missing={sorted(set(wanted) - set(links))}")
-        bad = [n for n, p in links.items() if not p.is_symlink() or p.resolve() != wanted.get(n)]
-        check(f"{label} skills are symlinks to their components", not bad, ", ".join(sorted(bad)))
+    done = subprocess.run([sys.executable, str(CLAUDE_BUILDER), "--repo", str(ROOT), "--check", "--json"],
+                          capture_output=True, text=True, check=False)
+    try:
+        report = json.loads(done.stdout)
+    except json.JSONDecodeError:
+        report = {"error": (done.stdout + done.stderr).strip()}
+    if "error" in report:
+        check("claude adapters build from source", False, report["error"])
+        return
+    for name, changes in sorted(report.get("plugins", {}).items()):
+        stale = ", ".join(f"{c['action']} {c['path']}" for c in changes)
+        check(f"claude adapter {name} matches its generated build", not changes,
+              (stale + "; rebuild with python3 " + str(CLAUDE_BUILDER.relative_to(ROOT))) if changes else "")
+    check("marketplace.json matches the generated entries", report.get("marketplace") == "unchanged")
     listed = {e.get("name") for e in entries}
     present = {p.name for p in CLAUDE_ADAPTER.iterdir()} if CLAUDE_ADAPTER.is_dir() else set()
     check("every claude adapter plugin is listed in the marketplace", present == listed,
@@ -427,6 +419,8 @@ def main() -> None:
             continue
         if "evals" in path.parts:
             continue
+        if len(path.relative_to(COMPONENTS).parts) > 3 and path.relative_to(COMPONENTS).parts[2] == "adapters":
+            continue  # a component's adapters/<target>/ folder is the one place native packaging code may live
         text = path.read_text(encoding="utf-8")
         for token in native_tokens:
             if token in text:

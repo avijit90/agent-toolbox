@@ -2,11 +2,11 @@
 
 Source repository for reusable coding-agent components. Consumers can select an individual component or a named plugin that groups several components. The authoring source does not assume one coding CLI.
 
-A future distribution repository owns adapters, native manifests, registries, and installation. This repository owns behavior, dependencies, references, scripts, and evaluation assets. It also ships thin skill adapters for the [Claude Code marketplace](#install-in-claude-code).
+This repository owns behavior, dependencies, references, scripts, and evaluation assets. It also ships generated [Claude Code plugins](#install-in-claude-code) built from that source; adapters for other harnesses, registries, and installers belong to a future distribution repository.
 
 ## Install in Claude Code
 
-The repository root is a Claude Code marketplace named `agent-toolbox`. It installs the skills from `authoring-kit` and `workspace-kit`. These adapters cover skills only. The Workspace Kit coordinator agents, commands, and shared workflow remain in the portable source catalog. Each adapter under `adapters/claude/plugins/` links to the skills named in the source plugin's `plugin.yaml`.
+The repository root is a Claude Code marketplace named `agent-toolbox` with two plugins: `authoring-kit` (skills) and `workspace-kit` (skills, the `workspace-creator`, `workspace-maintainer`, and `workspace-explorer` subagents, their `/workspace-kit:` commands, and the shared `workspace-lifecycle` workflow they read). Each plugin under `adapters/claude/plugins/` is generated from its source `plugin.yaml` by `create-plugin`'s builder: skills and workflows are links to their components, and agents and commands are rebuilt from theirs. Do not edit the generated files.
 
 ```bash
 claude plugin marketplace add /path/to/agent-toolbox --scope user
@@ -14,7 +14,16 @@ claude plugin install authoring-kit@agent-toolbox --scope user
 claude plugin install workspace-kit@agent-toolbox --scope user
 ```
 
-Claude Code follows the skill links when it installs the plugin into its cache. After pulling changes, run `claude plugin marketplace update agent-toolbox` and reinstall to pick them up. `tools/verify.py` checks the marketplace manifests and the skill links against the source catalog.
+Claude Code follows the links when it installs a plugin into its cache. After pulling changes, run `claude plugin marketplace update agent-toolbox` and reinstall to pick them up.
+
+After changing a packaged component, rebuild its plugin and commit the result:
+
+```bash
+python3 components/skills/create-plugin/adapters/claude/build.py          # every marketplace plugin
+python3 components/skills/create-plugin/adapters/claude/build.py --check  # what tools/verify.py runs
+```
+
+See [`mapping.md`](./components/skills/create-plugin/adapters/claude/mapping.md) for how each component type maps to Claude Code and what the builder refuses.
 
 ## Component model
 
@@ -96,7 +105,7 @@ components/
 | [`maintain-repo-docs`](./components/skills/maintain-repo-docs) | Re-evaluate and deslop a repo's docs (AGENTS.md, CLAUDE.md, README, nested files, other agents' rule files, `docs/`): grades against the shared rubric, checks every claim against the code, flags slop, reports with file:line evidence before editing, then applies approved fixes. A drift mode scopes the check to a PR or merge (renamed files, removed commands, changed behavior). Also captures session learnings. Adapted from Anthropic's claude-md-management (Apache-2.0; see its `NOTICE.md`). |
 | [`create-repo-knowledge-base`](./components/skills/create-repo-knowledge-base) | Build a `docs/` knowledge base from evidence in the code: `GLOSSARY.md`, ADRs for decisions already made (rationale only from a cited source; the rest listed as not yet recorded), and feature maps traced from entry point to side effects, all linked from AGENTS.md. Ships a structural checker and evals. |
 | [`create-skill`](./components/skills/create-skill) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a harness-neutral backend contract. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
-| [`create-plugin`](./components/skills/create-plugin) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
+| [`create-plugin`](./components/skills/create-plugin) | Plan, build, validate, and evaluate harness-neutral plugins and components in this catalog's model, and generate each plugin's Claude Code package from that source by default (`adapters/claude/build.py`, with a drift check). Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
 | [`style-evaluator`](./components/skills/style-evaluator) | Evaluates output styles against baselines across six behavioral categories. Includes 28 prompts, code fixtures, deterministic and judge grading, comparison, HTML reporting, and a harness-neutral backend contract. |
 | [`create-feature-maps`](./components/skills/create-feature-maps) | Discover supported capabilities across interfaces/repos and write behavior-level maps with proof recipes, implementation links, and scoped evidence. |
 | [`update-feature-maps`](./components/skills/update-feature-maps) | Correct existing maps after changes or audit findings while preserving identities, references, and expected behavior. |

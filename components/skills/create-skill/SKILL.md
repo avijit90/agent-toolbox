@@ -408,6 +408,10 @@ Take `best_description` from the JSON output and update the skill's SKILL.md fro
 
 ---
 
+### Rebuild the plugin package (catalog skills only)
+
+When the skill belongs to a plugin in an Agent Toolbox-style catalog, rebuild that plugin's Claude Code package with the `create-plugin` skill's builder (its Phase 6) so the installed plugin picks up the change. Skip this for a standalone skill.
+
 ### Package and Present (only if the host installs packaged skills)
 
 Skip this step unless the user's host installs skills from an archive. If it does, package the skill and give the user the resulting `.skill` file (a zip archive):

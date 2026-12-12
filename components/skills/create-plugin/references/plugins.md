@@ -26,6 +26,6 @@ components:
 - **Check overlap.** A component may belong to several plugins. Prefer reuse over a second copy with small edits.
 - **Keep it small.** Each extra component is something a user must understand. Leave out what the job doesn't need.
 
-## What distribution adds later
+## What packaging adds
 
-The native manifest for each harness, the install layout, path variables, marketplace metadata, and version pinning. None of it belongs in `plugin.yaml`.
+The native manifest for each harness, the install layout, path variables, marketplace metadata, and version pinning. None of it belongs in `plugin.yaml`. For Claude Code, this skill's `adapters/claude/build.py` generates all of it from `plugin.yaml` and the components (see `adapters/claude/mapping.md`); other targets still come from distribution.
