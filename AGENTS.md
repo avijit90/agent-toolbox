@@ -4,7 +4,7 @@ Read `docs/component-model.md` before adding a component. Author portable behavi
 
 ## Agent names
 
-Name agents for their role using nouns, not task verbs. For example: `workspace-creator`, `workspace-maintainer`, and `workspace-verifier`. Apply the name consistently to the directory, `agent.md` frontmatter, manifests, and invocation examples. Choose the role name before scaffolding so it is correct in the first draft.
+Name agents for their role using nouns, not task verbs. For example: `workspace-creator`, `workspace-maintainer`, and `workspace-explorer`. Apply the name consistently to the directory, `agent.md` frontmatter, manifests, and invocation examples. Choose the role name before scaffolding so it is correct in the first draft. Verification is an internal workflow role, distinct from the public exploration role.
 
 Skills and workflows may use action names such as `create-workspace-repo` or `discover-repo-architecture`. Preserve existing published names unless renaming them is part of the requested scope.
 

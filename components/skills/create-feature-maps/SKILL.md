@@ -7,11 +7,13 @@ description: Discover supported capabilities and create behavior-level Feature m
 
 Discover what a person or another system can do, then write maps that another agent can exercise without rediscovering the implementation. Read [references/map-contract.md](references/map-contract.md) before drafting; it defines boundaries, evidence, and the fallback output shape.
 
+New collection navigation uses `INDEX.md`. Keep descriptive entry names inside the collection; no redundant `feature-` or `journey-` prefix is required. Preserve an established index filename until its explicit migration, updating links in the same change.
+
 ## 1. Establish the scope and destination
 
 Read the caller's agent instructions, glossary, existing maps, indexes, and documentation conventions. Identify the selected system, repositories, public interfaces, and requested capabilities. Reuse existing Feature identities and locations; an existing entry belongs to the update workflow. If a material boundary or output destination cannot be inferred, ask about that boundary while inspecting the available sources.
 
-Use the caller's layout. Without one, put functional maps in `docs/feature-maps/`, with `README.md` as the index. Existing `docs/features/` implementation maps retain their own purpose and receive links, not replacement content. A system-spanning map can live in the caller's shared documentation repo; a repo-local invocation only claims discovery within the repositories available to it.
+Use the caller's layout. Without one, put functional maps in `docs/feature-maps/`, with `INDEX.md` as the index. Existing `docs/features/` implementation maps retain their own purpose and receive links, not replacement content. A system-spanning map can live in the caller's shared documentation repo; a repo-local invocation only claims discovery within the repositories available to it.
 
 **Done when:** the discovery scope, documentation destination, existing entries, and unavailable sources are explicit.
 

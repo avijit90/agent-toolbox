@@ -91,9 +91,9 @@ class ExistingWorkspaceTests(TempCase):
             self.assertEqual(actions[path], "preserve", path)
         self.assertEqual(actions[".gitignore"], "merge")
         self.assertEqual(actions[".workspace/repos.json"], "merge")
-        for path in ("CLAUDE.md", "docs/decisions/README.md", "docs/design/README.md",
+        for path in ("CLAUDE.md", "docs/decisions/INDEX.md", "docs/design/INDEX.md",
                      "docs/design/c1-context.md", "docs/design/c2-containers.md", "docs/conventions/workspace-ownership.md",
-                     "docs/journeys/README.md"):
+                     "docs/journeys/INDEX.md"):
             self.assertEqual(actions[path], "create", path)
         layout = {key: value["path"] for key, value in report["layout"].items()}
         self.assertEqual(layout, {"glossary": "docs/glossary.md", "adr": "docs/decisions", "conventions": "docs/conventions",
@@ -125,10 +125,10 @@ class ExistingWorkspaceTests(TempCase):
         self.assertEqual([r["id"] for r in manifest["repos"]], ["kestrel-firmware", "kestrel-ground"])
         self.assertEqual(manifest["repos"][1]["path"], "../kestrel-ground")
 
-        index = after["docs/decisions/README.md"].decode()
+        index = after["docs/decisions/INDEX.md"].decode()
         self.assertIn("- [1. Use MQTT for telemetry](0001-use-mqtt.md)", index)
         self.assertIn("- [2. Pin the ARM toolchain](0002-pin-toolchain.md)", index)
-        self.assertIn("- [Design overview](overview.md)", after["docs/design/README.md"].decode(), "existing design docs are linked in place")
+        self.assertIn("- [Design overview](overview.md)", after["docs/design/INDEX.md"].decode(), "existing design docs are linked in place")
         self.assertEqual(after["CLAUDE.md"], b"@AGENTS.md\n")
         self.assertNotIn("scripts/setup-workspace.py", after)
 
@@ -157,7 +157,7 @@ class ExistingWorkspaceTests(TempCase):
         statuses = {entry["path"]: entry["status"] for entry in report["files"]}
         self.assertEqual(statuses["AGENTS.md"], "user-owned")
         self.assertEqual(statuses["CLAUDE.md"], "missing")
-        self.assertEqual(statuses["docs/decisions/README.md"], "missing")
+        self.assertEqual(statuses["docs/decisions/INDEX.md"], "missing")
         self.assertFalse(report["gitignore_ignores_local"])
         self.assertTrue(report["local_overrides_present"])
         skeleton = report["facts_skeleton"]
@@ -171,11 +171,11 @@ class ExistingWorkspaceTests(TempCase):
         self.assertIn("facts.project.name, facts.project.summary still hold", report["error"])
 
         self.scaffold("apply", self.workspace, facts=kestrel_facts())
-        (self.workspace / "docs/design/README.md").write_text("# Design\n\nRewritten by hand.\n", encoding="utf-8")
+        (self.workspace / "docs/design/INDEX.md").write_text("# Design\n\nRewritten by hand.\n", encoding="utf-8")
         code, report = self.scaffold("inventory", self.workspace)
         statuses = {entry["path"]: entry["status"] for entry in report["files"]}
         self.assertEqual(statuses["CLAUDE.md"], "generated")
-        self.assertEqual(statuses["docs/design/README.md"], "customized")
+        self.assertEqual(statuses["docs/design/INDEX.md"], "customized")
         self.assertEqual(statuses["AGENTS.md"], "user-owned")
         self.assertEqual(report["facts_skeleton_source"], "record")
 
@@ -307,7 +307,7 @@ class GeneratedFileOwnershipTests(TempCase):
         self.assertEqual(code, 0, report)
         self.assertEqual(self.actions(report)["docs/journeys/book-a-reefer.md"], "orphaned")
         self.assertTrue((self.workspace / "docs/journeys/book-a-reefer.md").exists())
-        index = (self.workspace / "docs/journeys/README.md").read_text(encoding="utf-8")
+        index = (self.workspace / "docs/journeys/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("(book-a-reefer.md)", index, "the index still lists the kept file")
 
     def test_hand_added_docs_join_the_generated_indexes(self):
@@ -315,9 +315,9 @@ class GeneratedFileOwnershipTests(TempCase):
         (self.workspace / "docs/conventions/commit-style.md").write_text("# Commit style\n", encoding="utf-8")
         code, report = self.scaffold("apply", self.workspace)
         self.assertEqual(code, 0)
-        self.assertEqual(self.actions(report)["docs/adr/README.md"], "update")
-        self.assertIn("[1. Share one booking id](0001-share-one-booking-id.md)", (self.workspace / "docs/adr/README.md").read_text(encoding="utf-8"))
-        self.assertIn("[Commit style](commit-style.md)", (self.workspace / "docs/conventions/README.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.actions(report)["docs/adr/INDEX.md"], "update")
+        self.assertIn("[1. Share one booking id](0001-share-one-booking-id.md)", (self.workspace / "docs/adr/INDEX.md").read_text(encoding="utf-8"))
+        self.assertIn("[Commit style](commit-style.md)", (self.workspace / "docs/conventions/INDEX.md").read_text(encoding="utf-8"))
 
     def test_recorded_layout_outside_the_workspace_is_rejected(self):
         record = self.record()
@@ -333,12 +333,12 @@ class GeneratedFileOwnershipTests(TempCase):
         outside = self.tmp / "outside"
         outside.mkdir()
         adr = self.workspace / "docs/adr"
-        (adr / "README.md").unlink()
+        (adr / "INDEX.md").unlink()
         adr.rmdir()
         adr.symlink_to(outside, target_is_directory=True)
         code, report = self.scaffold("apply", self.workspace, "--include-deleted")
         self.assertEqual(code, 1, report)
-        action = next(a for a in report["actions"] if a["path"] == "docs/adr/README.md")
+        action = next(a for a in report["actions"] if a["path"] == "docs/adr/INDEX.md")
         self.assertEqual(action["action"], "conflict")
         self.assertIn("outside the workspace", action["reason"])
         self.assertEqual(list(outside.iterdir()), [], "nothing is written through the symlink")
@@ -348,8 +348,8 @@ class GeneratedFileOwnershipTests(TempCase):
         code, report = self.scaffold("plan", workspace, facts=orchard_facts())
         self.assertEqual(code, 1, report)
         actions = {a["path"]: a for a in report["actions"]}
-        self.assertEqual(actions["docs/adr/README.md"]["action"], "conflict")
-        self.assertIn("docs is a file where a folder is needed", actions["docs/adr/README.md"]["reason"])
+        self.assertEqual(actions["docs/adr/INDEX.md"]["action"], "conflict")
+        self.assertIn("docs is a file where a folder is needed", actions["docs/adr/INDEX.md"]["reason"])
         code, report = self.scaffold("apply", workspace, facts=orchard_facts())
         self.assertEqual(code, 1, report)
         self.assertEqual((workspace / "docs").read_text(encoding="utf-8"), "notes kept in a plain file\n")
@@ -358,23 +358,23 @@ class GeneratedFileOwnershipTests(TempCase):
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores file permissions")
     def test_a_failed_write_exits_2_and_records_only_what_was_written(self):
         (self.workspace / "docs/adr/0001-share-one-booking-id.md").write_text("# 1. Share one booking id\n", encoding="utf-8")
-        index = self.workspace / "docs/adr/README.md"
-        before = self.record()["files"]["docs/adr/README.md"]
+        index = self.workspace / "docs/adr/INDEX.md"
+        before = self.record()["files"]["docs/adr/INDEX.md"]
         index.chmod(0o444)
         self.addCleanup(index.chmod, 0o644)
         code, report = self.scaffold("apply", self.workspace, facts=self.grown_facts())
         self.assertEqual(code, 2, report)
-        self.assertIn("docs/adr/README.md", report["error"])
-        self.assertEqual(self.actions(report)["docs/adr/README.md"], "failed")
+        self.assertIn("docs/adr/INDEX.md", report["error"])
+        self.assertEqual(self.actions(report)["docs/adr/INDEX.md"], "failed")
         self.assertEqual(self.actions(report)["README.md"], "update")
         self.assertIn("orchard-mobile", (self.workspace / "README.md").read_text(encoding="utf-8"))
         record = self.record()
-        self.assertEqual(record["files"]["docs/adr/README.md"], before, "the failed file keeps its old base")
+        self.assertEqual(record["files"]["docs/adr/INDEX.md"], before, "the failed file keeps its old base")
         self.assertEqual(record["files"]["README.md"]["sha256"], hashlib.sha256((self.workspace / "README.md").read_bytes()).hexdigest())
         index.chmod(0o644)
         code, report = self.scaffold("apply", self.workspace)
         self.assertEqual(code, 1, report)
-        self.assertEqual(self.actions(report)["docs/adr/README.md"], "update", "a rerun picks the failed write up again")
+        self.assertEqual(self.actions(report)["docs/adr/INDEX.md"], "update", "a rerun picks the failed write up again")
 
     def test_bad_record_or_missing_facts_is_a_usage_error(self):
         empty = self.tmp / "empty"

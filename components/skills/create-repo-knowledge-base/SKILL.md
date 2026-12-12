@@ -5,6 +5,8 @@ description: Build a repo knowledge base from evidence in the code, covering the
 
 # Create a repo knowledge base
 
+Use `INDEX.md` for new internal navigation indexes; keep the repo-root `README.md` for onboarding. `GLOSSARY.md` contains definitions; use `GLOSSARY-MAP.md` only to link distinct domain glossaries. Feature and Journey entries keep descriptive slugs in their collections. Preserve established custom index names and offer an explicit migration instead of creating a duplicate canonical index.
+
 Create three kinds of doc under `docs/`, each answering one question an agent (or a new teammate) has to answer before changing code safely:
 
 | Doc | Question | Read when |
@@ -42,9 +44,9 @@ Follow `references/glossary.md`. Harvest candidate terms from domain types, tabl
 Follow `references/adr.md` and use `assets/adr-template.md`. Look for decisions already made: framework, datastore, queue, auth, monorepo layout, deliberate oddities explained in comments ("disabled on purpose because…"). For each:
 
 - **Rationale known** (from a comment, an existing doc, a commit message, or the user) → write an ADR with status `accepted`, citing the evidence.
-- **Rationale unknown** → do not write an ADR. List it under "Decisions not yet recorded" in `docs/adr/README.md`, with the evidence that the decision exists, so the team can fill it in.
+- **Rationale unknown** → do not write an ADR. List it under "Decisions not yet recorded" in `docs/adr/INDEX.md`, with the evidence that the decision exists, so the team can fill it in.
 
-Number new ADRs after the highest existing number. Keep `docs/adr/README.md` as an index of every ADR.
+Number new ADRs after the highest existing number. Keep `docs/adr/INDEX.md` as an index of every ADR.
 
 **Done when** every ADR's rationale cites its source, and every unexplained decision you found is in the not-yet-recorded list.
 
@@ -52,7 +54,7 @@ Number new ADRs after the highest existing number. Keep `docs/adr/README.md` as 
 
 Follow `references/feature-maps.md`. A feature is a capability a user or another system invokes: a route group, a CLI command, a background job, a pipeline. For each feature worth mapping, trace it from entry point to side effects and write: purpose, entry points, flow, key files (`path` plus symbol), data touched, tests, gotchas, and related ADRs and glossary terms. Every path must exist; read the code to trace the flow rather than guessing from file names.
 
-Use an established implementation-only map directory when available. For a new directory, try `docs/features/`, then `docs/implementation-maps/`. If both hold other content, select a new implementation-only location under `docs/`. List the implementation maps in their directory’s `README.md`. Preserve functional Feature and Journey entries and their indexes. If a combined document already gives the implementation trace, link to it and skip creating a duplicate. Keep combined documents outside the standalone implementation-map check.
+Use an established implementation-only map directory when available. For a new directory, try `docs/features/`, then `docs/implementation-maps/`. If both hold other content, select a new implementation-only location under `docs/`. List the implementation maps in their directory’s `INDEX.md` (or the established index filename). Preserve functional Feature and Journey entries and their indexes. If a combined document already gives the implementation trace, link to it and skip creating a duplicate. Keep combined documents outside the standalone implementation-map check.
 
 **Done when** each map's flow has been traced through the code, and every path in it exists.
 

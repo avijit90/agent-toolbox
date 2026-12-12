@@ -47,9 +47,9 @@ class CreateFromSiblingsTests(CreateCase):
         expected = {
             "AGENTS.md", "CLAUDE.md", "README.md", "GLOSSARY.md", ".gitignore", ".workspace/repos.json",
             ".workspace/scaffold.json",
-            "docs/adr/README.md", "docs/conventions/README.md", "docs/conventions/workspace-ownership.md",
-            "docs/architecture/README.md", "docs/architecture/c1-context.md", "docs/architecture/c2-containers.md",
-            "docs/journeys/README.md", "docs/journeys/book-a-reefer.md",
+            "docs/adr/INDEX.md", "docs/conventions/INDEX.md", "docs/conventions/workspace-ownership.md",
+            "docs/architecture/INDEX.md", "docs/architecture/c1-context.md", "docs/architecture/c2-containers.md",
+            "docs/journeys/INDEX.md", "docs/journeys/book-a-reefer.md",
         }
         self.assertEqual(files, expected)
         self.assertNotIn(".workspace/local.json", files, "the default layout needs no override file")
@@ -131,7 +131,7 @@ class CreateFromSiblingsTests(CreateCase):
     def test_record_hashes_every_generated_file(self):
         self.assert_portable(self.workspace)
         record = json.loads((self.workspace / ".workspace/scaffold.json").read_text(encoding="utf-8"))
-        self.assertEqual(record["template_version"], "3")
+        self.assertEqual(record["template_version"], "4")
         self.assertEqual(set(record["files"]), set(tree_bytes(self.workspace)) - {".workspace/scaffold.json"})
         self.assertEqual(record["facts"], orchard_facts())
         self.assertNotRegex(json.dumps(record), r"20\d\d-\d\d-\d\dT", "no timestamps: reruns stay stable")
@@ -168,14 +168,14 @@ class CreateFromSiblingsTests(CreateCase):
         self.assertIn('subgraph s_orchard_freight["Orchard Freight"]', c2)
         self.assertIn('c_booking_api["Booking API (Go)"]', c2)
         self.assertIn("https://github.com/orchard-freight/orchard-api/blob/HEAD/docs/architecture/c3/", c2)
-        arch = (self.workspace / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (self.workspace / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         for env_name in ("staging", "production"):
             self.assertIn(f"https://github.com/orchard-freight/orchard-infra/blob/HEAD/docs/architecture/deployment/{env_name}.md", arch)
         self.assertIn("https://github.com/orchard-freight/orchard-infra/blob/HEAD/docs/inventory/README.md", arch)
         journey = (self.workspace / "docs/journeys/book-a-reefer.md").read_text(encoding="utf-8")
         self.assertIn("1. The portal validates the form", journey)
         self.assertIn("https://github.com/orchard-freight/orchard-web/blob/HEAD/docs/features/booking-form.md", journey)
-        journeys = (self.workspace / "docs/journeys/README.md").read_text(encoding="utf-8")
+        journeys = (self.workspace / "docs/journeys/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("- `orchard-web`: [`docs/features/`](https://github.com/orchard-freight/orchard-web/blob/HEAD/docs/features/)", journeys)
         self.assertIn("## Repo glossaries", (self.workspace / "GLOSSARY.md").read_text(encoding="utf-8"))
         ownership = (self.workspace / "docs/conventions/workspace-ownership.md").read_text(encoding="utf-8")
@@ -224,7 +224,7 @@ class SecondProjectTests(CreateCase):
         self.assertEqual(sum(1 for line in agents.splitlines() if line.startswith("| `tide-")), 2)
         self.assertIn("Jira issue links (blocks, relates to)", agents)
         self.assertIn("`tide-multi-repo`", agents)
-        arch = (self.tide / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (self.tide / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("eu-harbor: [`docs/deploy/eu-harbor.md`](https://gitlab.com/tidewater-health/tide-platform/-/blob/trunk/docs/deploy/eu-harbor.md)", arch)
         self.assertIn("docs/stacks/README.md", arch)
         c2 = (self.tide / "docs/architecture/c2-containers.md").read_text(encoding="utf-8")
@@ -351,10 +351,10 @@ class UnknownFactsTests(CreateCase):
         del facts["infrastructure"]["environments"][0]["doc"]
         code, report = self.scaffold("create", root / "orchard-workspace", facts=facts)
         self.assertEqual(code, 0, report)
-        arch = (root / "orchard-workspace" / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (root / "orchard-workspace" / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("- Staging: TODO(workspace-repo): record the path of this environment's deployment doc", arch)
         self.assertNotIn("deployment/staging.md", arch)
-        self.assertIn("docs/architecture/README.md", {t["path"] for t in report["todos"]})
+        self.assertIn("docs/architecture/INDEX.md", {t["path"] for t in report["todos"]})
 
     def test_links_to_docs_missing_from_a_checkout_are_advisories(self):
         root = build_project(self.tmp / "orchard", ORCHARD_REPOS)
@@ -380,7 +380,7 @@ class UnknownFactsTests(CreateCase):
         code, report = self.scaffold("create", workspace, facts=facts)
         self.assertEqual(code, 0, report)
         names = sorted(p.name for p in (workspace / "docs/architecture").iterdir())
-        self.assertEqual(names, ["README.md", "c1-booking-context.md", "c1-telemetry-context.md",
+        self.assertEqual(names, ["INDEX.md", "c1-booking-context.md", "c1-telemetry-context.md",
                                  "c2-booking-containers.md", "c2-telemetry-containers.md"])
 
 

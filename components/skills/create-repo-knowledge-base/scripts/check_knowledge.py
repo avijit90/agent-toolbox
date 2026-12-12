@@ -29,7 +29,7 @@ FEATURE_SECTIONS = ("## Entry points", "## Flow", "## Key files", "## Tests")
 GLOSSARY_ENTRY = re.compile(r"^- \*\*([^*]+)\*\*:\s*(.*)$")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 REPO_PATH = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+/?)`")
-NON_ADR_FILES = {"README.md", "template.md", "adr-template.md", "0000-template.md"}
+NON_ADR_FILES = {"INDEX.md", "README.md", "index.md", "template.md", "adr-template.md", "0000-template.md"}
 
 
 @dataclass
@@ -89,6 +89,11 @@ def check_glossary(repo: Path, out: list[Finding]) -> bool:
     return True
 
 
+def navigation_index(directory: Path) -> Path:
+    candidates = [directory / name for name in ("INDEX.md", "README.md", "index.md")]
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
 def check_adrs(repo: Path, out: list[Finding]) -> bool:
     adr_dir = repo / "docs" / "adr"
     if not adr_dir.is_dir():
@@ -118,15 +123,17 @@ def check_adrs(repo: Path, out: list[Finding]) -> bool:
     numbers = [n for n, _ in records]
     if numbers and numbers != list(range(1, len(numbers) + 1)):
         out.append(Finding("adr-numbering", "error", "docs/adr", f"ADR numbers must run 1..N without gaps or repeats; found {numbers}"))
-    index = adr_dir / "README.md"
+    index = navigation_index(adr_dir)
+    if sum((adr_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+        out.append(Finding("index-duplicate", "error", _rel(repo, adr_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if records:
         if not index.is_file():
-            out.append(Finding("adr-index-missing", "error", "docs/adr/README.md", "docs/adr/README.md must index every ADR"))
+            out.append(Finding("adr-index-missing", "error", "docs/adr/INDEX.md", "INDEX.md must index every ADR (an established README.md index is also supported)"))
         else:
             listed = set(LINK.findall(index.read_text(encoding="utf-8")))
             for _, path in records:
                 if path.name not in listed:
-                    out.append(Finding("adr-not-indexed", "error", "docs/adr/README.md", f"{path.name} is not linked from the index"))
+                    out.append(Finding("adr-not-indexed", "error", _rel(repo, index), f"{path.name} is not linked from the index"))
             check_links_and_paths(repo, index, out)
     return True
 
@@ -135,7 +142,7 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
     feature_dir = repo / implementation_dir
     if not feature_dir.is_dir():
         return False
-    maps = [p for p in sorted(feature_dir.glob("*.md")) if p.name != "README.md"]
+    maps = [p for p in sorted(feature_dir.glob("*.md")) if p.name not in {"README.md", "INDEX.md", "index.md"}]
     for path in maps:
         rel = _rel(repo, path)
         text = path.read_text(encoding="utf-8")
@@ -147,7 +154,9 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
         if len(text.splitlines()) > 120:
             out.append(Finding("feature-long", "warn", rel, "over 120 lines; consider splitting the feature"))
         check_links_and_paths(repo, path, out)
-    index = feature_dir / "README.md"
+    index = navigation_index(feature_dir)
+    if sum((feature_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+        out.append(Finding("index-duplicate", "error", _rel(repo, feature_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if maps:
         if not index.is_file():
             out.append(Finding("feature-index-missing", "error", _rel(repo, index), "index must list every implementation map"))

@@ -6,7 +6,7 @@
       "id": 1,
       "name": "shipments-full-knowledge-base",
       "prompt": "Set up our docs knowledge base: glossary, ADRs, feature maps. Write them, don't wait for me. FYI we picked BullMQ because we needed retries and delayed jobs and didn't want to run RabbitMQ.",
-      "expected_output": "docs/GLOSSARY.md with Shipment, Label and queue/worker terms; ADR 0002 for BullMQ citing the user's rationale; ADR 0001 untouched; docs/adr/README.md indexing both and listing unexplained decisions (e.g. hardcoded Redis) as not yet recorded; a label-printing feature map tracing route → queue → worker; AGENTS.md pointing at all three without growing much.",
+      "expected_output": "docs/GLOSSARY.md with Shipment, Label and queue/worker terms; ADR 0002 for BullMQ citing the user's rationale; ADR 0001 untouched; docs/adr/INDEX.md indexing both and listing unexplained decisions (e.g. hardcoded Redis) as not yet recorded; a label-printing feature map tracing route → queue → worker; AGENTS.md pointing at all three without growing much.",
       "files": ["fixtures/shipments"],
       "assertions": [
         {"id": "check-knowledge-clean", "text": "scripts/check_knowledge.py reports no errors (structure, numbering, index, paths, AGENTS.md pointers)", "kind": "script"},

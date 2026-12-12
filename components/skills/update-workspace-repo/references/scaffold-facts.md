@@ -33,7 +33,7 @@ Resolve a TODO by adding the fact and rerunning `apply`. A generated file you ed
   "infrastructure": {
     "repo": "orchard-infra",
     "environments": [{"name": "Production", "doc": "docs/architecture/deployment/production.md"}],
-    "inventory": "docs/inventory/README.md"
+    "inventory": "docs/inventory/INDEX.md"
   },
   "tracker": {
     "name": "GitHub Issues",
@@ -90,7 +90,7 @@ Resolve a TODO by adding the fact and rerunning `apply`. A generated file you ed
 | `repos[].web_url`, `docs_base_url`, `forge` | no | override link derivation; `docs_base_url` is the prefix a repo-relative path is appended to, for forges other than GitHub, GitLab, and Bitbucket |
 | `repos[].root_commit` | no | written to the manifest for identity checks |
 | `repos[].docs` | no | existing docs to link: `architecture`, `features`, `adr`, `glossary` (repo-relative paths). Only listed docs are linked |
-| `infrastructure` | no | `repo` (an id), `environments` (`name`, optional `doc`: TODO when absent), `inventory` (default `docs/inventory/README.md`) |
+| `infrastructure` | no | `repo` (an id), `environments` (`name`, optional `doc`: TODO when absent), `inventory` (default `docs/inventory/INDEX.md`) |
 | `tracker` | no | `name` required; `workspace_issues` (URL or text), `relationships`, `labels` optional |
 | `systems` | no | one entry: `c1-context.md` / `c2-containers.md`; several: `c1-ID-context.md` / `c2-ID-containers.md`. Relationship endpoints name the system, an actor, an external system, or a container; containers collapse into the system in the C1 diagram |
 | `journeys` | no | `title` required; `features[].repo` must be a repo id; summary, steps, and evidence are TODO when absent |
@@ -117,7 +117,7 @@ python3 "$SKILL_DIR/scripts/scaffold_workspace.py" inventory --workspace "$WORKS
 - `create` scaffolds a new workspace (creating the directory when it writes the first file). It refuses with exit 3, writing nothing, when the target already has the workspace's files or a scaffold record. A starter repo is still new: an existing `.gitignore` is merged, and an existing `README.md` (or `LICENSE`, never generated) is kept as user-owned.
 - `plan` is a dry run of `apply`: the per-file actions, conflicts, advisories, and TODOs.
 - `apply` writes every create, update, and merge, records the result, and leaves conflicts untouched. A `merge` of `.workspace/repos.json` rewrites the whole file as canonical two-space JSON: entries keep their content, not their formatting.
-- Generated index READMEs (ADRs, conventions, architecture, Journeys) list the hand-written docs in their folder, so a doc added since the last run updates an index nobody touched.
+- Generated `INDEX.md` navigation files (ADRs, conventions, architecture, Journeys) list the hand-written docs in their folder, so a doc added since the last run updates an index nobody touched.
 - The resolver runs from the skill package with `--workspace`; it is never generated in the workspace. A recorded legacy `scripts/setup-workspace.py` is `orphaned`, kept byte-identical until removed or adopted. An unrecorded copy stays user-owned. The report flags both for review; removed copies are never recreated, including with `--include-deleted`.
 - `plan` and `apply` reuse the recorded facts when `--facts` is omitted. A new `--facts` replaces the recorded ones on apply.
 - `migrate --workspace WORKSPACE [--json]` plans moving legacy root-level metadata into `.workspace/`; add `--apply` to perform reviewed moves. It preserves manifest/local content and file modes, remaps recorded file paths, and adds the new local ignore rule before moving local data. Duplicate targets or malformed/symlinked sources block all moves; no destination is overwritten. A later machine can migrate just its legacy local file after pulling shared changes. See the contract for partial filesystem-error handling.
@@ -145,3 +145,5 @@ The layout of an existing workspace resolves per slot as: `layout` in the facts,
 | 3 | `create` refused: existing workspace content |
 
 `--json` prints the report as an object with `actions` (`path`, `kind`, `action`, `reason`, optional `diff`), `conflicts`, `advisories`, `todos` (`path`, `line`, `text`), `layout`, and `summary`. Advisories flag legacy resolver copies and user-owned entry points that lack self-contained checkout instructions or a repo, a user-owned glossary missing a term from the facts, manifest entries that differ from the facts, Journeys that link fewer than two Features, and linked repo docs (`repos[].docs`, environment docs, the inventory, Journey Feature docs) missing from the repo's checkout. A path the scaffold would write through a file where a folder belongs, or through a symlink leading out of the workspace, is a `conflict`.
+
+`migrate-indexes --workspace WORKSPACE [--json]` previews ownership-safe internal `README.md` to `INDEX.md` moves; add `--apply` to execute. Customized/unrecorded indexes and existing destinations are conflicts, not overwrite targets. Existing legacy names remain selected until migrated, so a refresh creates no duplicate navigation. Rerun normal plan/apply to update generated links after the moves.

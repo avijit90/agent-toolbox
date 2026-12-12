@@ -179,7 +179,7 @@ def orchard_facts() -> dict:
             {"id": "orchard-infra", "purpose": "Terraform for every Orchard Freight environment", "instructions": ["CLAUDE.md"],
              "clone_url": "https://github.com/orchard-freight/orchard-infra.git", "owner": "Platform Guild", "area": "Platform"},
         ],
-        "infrastructure": {"repo": "orchard-infra", "environments": [
+        "infrastructure": {"repo": "orchard-infra", "inventory": "docs/inventory/README.md", "environments": [
             {"name": "Staging", "doc": "docs/architecture/deployment/staging.md"},
             {"name": "Production", "doc": "docs/architecture/deployment/production.md"},
         ]},

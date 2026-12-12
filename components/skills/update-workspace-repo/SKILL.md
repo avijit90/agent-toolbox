@@ -5,6 +5,8 @@ description: Update an existing multi-repo workspace repo (not a package-manager
 
 # Update workspace repo
 
+Use `INDEX.md` for new internal navigation indexes; keep the repo-root `README.md` for onboarding. `GLOSSARY.md` contains definitions; use `GLOSSARY-MAP.md` only to link distinct domain glossaries. Feature and Journey entries keep descriptive slugs in their collections. Preserve established custom index names and offer an explicit migration instead of creating a duplicate canonical index.
+
 Reconcile an existing workspace repo with the contract while keeping everything its users own. [references/workspace-contract.md](references/workspace-contract.md) is the single source for layout, ownership, link, tracker, and checkout-resolution rules, including the per-file decisions the scaffold makes on a rerun. Read it before step 2. [references/scaffold-facts.md](references/scaffold-facts.md) has the facts format, every command and flag, and the exit codes.
 
 In the commands below, `SKILL_DIR` is this skill's directory and `WORKSPACE` is the workspace repo root. Locate this installed skill through the agent's available skills and set those paths locally. Run both scripts directly from the package with `--workspace`; keep scripts, wrappers, and machine-specific installation paths out of the workspace.
@@ -29,6 +31,8 @@ python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" --json
 - **Claude support**: whether the user works with Claude or any repo has a `CLAUDE.md`. This sets `claude_import` in the facts.
 
 **Done when:** every contract file has an inventory status, every layout slot has a path, every manifest repo has a resolver status, and every instruction-file or membership difference is listed.
+
+If inventory reports legacy internal `README.md` navigation indexes, use the packaged scaffold's `migrate-indexes --workspace "$WORKSPACE" --json` to show a rename plan. Apply approved moves with `--apply`, then refresh links through the normal plan/apply cycle. Customized or user-owned indexes remain in place until explicitly reconciled; do not create parallel `INDEX.md` navigation.
 
 ## 2. Write the facts
 

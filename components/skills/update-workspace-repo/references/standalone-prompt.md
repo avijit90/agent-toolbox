@@ -48,11 +48,11 @@ Use this layout for a new workspace. For an existing workspace, reuse equivalent
 │       ├── adr/                          # Project-level decisions
 │       ├── conventions/                  # Project-wide working rules
 │       ├── architecture/
-│       │   ├── README.md                 # Architecture index and deployment links
+│       │   ├── INDEX.md                  # Architecture index and deployment links
 │       │   ├── c1-context.md             # Project system context
 │       │   └── c2-containers.md          # Containers inside that system
 │       └── journeys/
-│           ├── README.md
+│           ├── INDEX.md
 │           └── <journey>.md
 │
 ├── <implementation-repo-a>/
@@ -95,7 +95,7 @@ Use this layout for a new workspace. For an existing workspace, reuse equivalent
         │   └── deployment/
         │       └── <environment>.md
         └── inventory/
-            └── README.md                 # Stack or layer index and IaC links
+            └── INDEX.md                  # Stack or layer index and IaC links
 ```
 
 - In home, point to the real child instruction files. Add a short workspace backlink to each child's active instructions when child changes are in scope. Keep enough local guidance for a standalone clone. Use relative documentation links inside a repo, forge default-branch URLs for published cross-repo docs, and PR or commit-permalink URLs for evidence tied to a revision. Agents follow the self-contained checkout instructions for local branch files; packaged automation is optional. Group repo navigation by area when the map gets large.

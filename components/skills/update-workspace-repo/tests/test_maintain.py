@@ -148,8 +148,8 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertIn("-## Team notes", actions["AGENTS.md"]["diff"])
         self.assertEqual(actions["README.md"]["action"], "update")
         self.assertEqual(actions[".workspace/repos.json"]["action"], "merge")
-        self.assertEqual(actions["docs/adr/README.md"]["action"], "update", "the index picks up the hand-written ADR")
-        self.assertIn("+- [1. Share one booking id across repos](0001-share-one-booking-id.md)", actions["docs/adr/README.md"]["diff"])
+        self.assertEqual(actions["docs/adr/INDEX.md"]["action"], "update", "the index picks up the hand-written ADR")
+        self.assertIn("+- [1. Share one booking id across repos](0001-share-one-booking-id.md)", actions["docs/adr/INDEX.md"]["diff"])
         self.assertNotIn("scripts/setup-workspace.py", actions)
         self.assertEqual(report["conflicts"], ["AGENTS.md"])
 
@@ -230,7 +230,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertEqual(self.actions(report)[journey], "adopt")
         code, report = self.scaffold("plan", self.workspace)
         self.assertNotIn(journey, self.actions(report))
-        self.assertIn("(book-a-reefer.md)", (self.workspace / "docs/journeys/README.md").read_text(encoding="utf-8"))
+        self.assertIn("(book-a-reefer.md)", (self.workspace / "docs/journeys/INDEX.md").read_text(encoding="utf-8"))
         self.assert_settled(self.workspace)
 
     def test_stale_override_is_surfaced_not_bypassed(self):
@@ -429,8 +429,8 @@ class HandWrittenWorkspaceTests(MaintainCase):
             self.assertEqual(actions[path], "preserve", path)
         self.assertEqual(actions[".workspace/repos.json"], "merge")
         self.assertEqual(actions[".gitignore"], "merge")
-        for path in ("CLAUDE.md", "docs/decisions/README.md", "docs/design/README.md", "docs/design/c1-context.md",
-                     "docs/conventions/workspace-ownership.md", "docs/journeys/README.md"):
+        for path in ("CLAUDE.md", "docs/decisions/INDEX.md", "docs/design/INDEX.md", "docs/design/c1-context.md",
+                     "docs/conventions/workspace-ownership.md", "docs/journeys/INDEX.md"):
             self.assertEqual(actions[path], "create", path)
         self.assertFalse(any(path.startswith(("docs/adr/", "docs/architecture/")) for path in actions))
         self.assertIn("AGENTS.md lacks self-contained checkout resolution", "\n".join(report["advisories"]))
@@ -447,7 +447,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         manifest = json.loads(manifest_text)
         self.assertEqual(manifest["repos"][0], json.loads(self.before[".workspace/repos.json"])["repos"][0])
         self.assertEqual([r["id"] for r in manifest["repos"]], ["lantern-api", "lantern-app"])
-        self.assertIn("[1. Publish GTFS feeds nightly](0001-gtfs-feeds.md)", after["docs/decisions/README.md"].decode())
+        self.assertIn("[1. Publish GTFS feeds nightly](0001-gtfs-feeds.md)", after["docs/decisions/INDEX.md"].decode())
         self.assertEqual(git(self.workspace, "check-ignore", ".workspace/local.json"), ".workspace/local.json")
 
         code, report = self.scaffold("inventory", self.workspace)

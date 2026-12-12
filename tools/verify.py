@@ -60,12 +60,13 @@ WORKSPACE_SHARED = [
     "scripts/scaffold_workspace.py",
     "tests/workspace_fixtures.py",
     "tests/test_metadata_migration.py",
+    "tests/test_index_migration.py",
 ] + [
     f"assets/templates/{name}" for name in (
         "AGENTS.md.tmpl", "CLAUDE.md.tmpl", "GLOSSARY.md.tmpl", "README.md.tmpl", "gitignore.tmpl",
-        "docs/adr/README.md.tmpl", "docs/architecture/README.md.tmpl", "docs/architecture/c1-context.md.tmpl",
-        "docs/architecture/c2-containers.md.tmpl", "docs/conventions/README.md.tmpl",
-        "docs/conventions/workspace-ownership.md.tmpl", "docs/journeys/README.md.tmpl", "docs/journeys/journey.md.tmpl",
+        "docs/adr/INDEX.md.tmpl", "docs/architecture/INDEX.md.tmpl", "docs/architecture/c1-context.md.tmpl",
+        "docs/architecture/c2-containers.md.tmpl", "docs/conventions/INDEX.md.tmpl",
+        "docs/conventions/workspace-ownership.md.tmpl", "docs/journeys/INDEX.md.tmpl", "docs/journeys/journey.md.tmpl",
     )
 ]
 for rel in WORKSPACE_SHARED:

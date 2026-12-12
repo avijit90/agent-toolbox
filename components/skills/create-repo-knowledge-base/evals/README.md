@@ -25,3 +25,5 @@ Iteration 1 (2026-12-07, one run per configuration):
 | Mean time / tokens | 106 s / 59.8k | 92 s / 47.7k |
 
 About half the baseline's misses are format conventions the skill defines (file names, entry and section shapes), which exist so `check_knowledge.py` and agents can rely on them. The substantive difference is the evidence rule: without the skill, one ADR was written with an inferred rationale; with it, unexplained decisions went to "Decisions not yet recorded". Both configurations found the same real issues in the code (unused retry options, a 202/200 mismatch, unquoted CSV output) and reported them without editing code.
+
+Navigation-only reference-output files were subsequently renamed from `README.md` to `INDEX.md`, with their internal references repaired. Current offline contract tests validate those normalized outputs and continued support for established legacy indexes. The live results above predate that naming change; they are not a new live-agent trial of index selection or migration.

@@ -55,7 +55,7 @@ Source: team decision, recorded from <who/where>
 
 ## The index
 
-`docs/adr/README.md` lists every ADR as a link with its status, then the decisions not yet recorded:
+`docs/adr/INDEX.md` lists every ADR as a link with its status, then the decisions not yet recorded:
 
 ```markdown
 # Architecture decisions

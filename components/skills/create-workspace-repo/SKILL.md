@@ -5,6 +5,8 @@ description: Create a new multi-repo workspace repo, the starting checkout for c
 
 # Create a workspace repo
 
+Use `INDEX.md` for new internal navigation indexes; keep the repo-root `README.md` for onboarding. `GLOSSARY.md` contains definitions; use `GLOSSARY-MAP.md` only to link distinct domain glossaries. Feature and Journey entries keep descriptive slugs in their collections. Preserve established custom index names and offer an explicit migration instead of creating a duplicate canonical index.
+
 A workspace repo is where cross-repo work starts. It maps independent Git checkouts and holds what spans them: project-wide terms, decisions, conventions, system context and container views, and Journeys. Each participating repo keeps its own instructions and implementation docs and stays usable alone. Create portable shared defaults once; contributors personalize only the ignored `.workspace/local.json`. Keep workspace configuration, internal metadata, and future workspace tooling under `.workspace/`; checkout paths still resolve from the workspace repo root. Generated instructions must work without an installed skill. Use `update-workspace-repo` for periodic shared updates as the project grows.
 
 [references/workspace-contract.md](references/workspace-contract.md) is the single source for layout, ownership, link, tracker, and checkout-resolution rules. Read it before step 2. Paths under `scripts/`, `references/`, and `assets/` are relative to this skill's directory. Set `SKILL_DIR` locally to that installed directory and `WORKSPACE` to the target workspace's absolute root. Run the bundled scripts in place with `--workspace`; keep them in the skill package and keep installation paths out of committed files.

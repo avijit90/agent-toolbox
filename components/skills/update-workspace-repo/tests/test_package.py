@@ -65,7 +65,7 @@ class SkillMetadataTests(unittest.TestCase):
 
     def test_scaffold_behavior_the_plan_report_calls_out_lives_in_the_reference(self):
         facts = (SKILL / "references" / "scaffold-facts.md").read_text(encoding="utf-8")
-        for needle in ("canonical two-space JSON", "index READMEs", "never generated in the workspace"):
+        for needle in ("canonical two-space JSON", "INDEX.md", "never generated in the workspace"):
             self.assertIn(needle, facts)
         self.assertNotIn("canonical two-space JSON", self.text, "SKILL.md points at the reference instead of restating it")
 

@@ -31,11 +31,11 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
 │       ├── conventions/                  # Project-wide working rules
 │       │   └── workspace-ownership.md    # These rules applied to the project
 │       ├── architecture/
-│       │   ├── README.md                 # Architecture index and deployment links
+│       │   ├── INDEX.md                  # Architecture index and deployment links
 │       │   ├── c1-context.md             # Project system context
 │       │   └── c2-containers.md          # Containers inside that system
 │       └── journeys/
-│           ├── README.md
+│           ├── INDEX.md
 │           └── JOURNEY.md
 │
 ├── IMPLEMENTATION-REPO/                  # One per participating repo
@@ -65,7 +65,7 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
         │   └── deployment/
         │       └── ENVIRONMENT.md
         └── inventory/
-            └── README.md                 # Stack or layer index and IaC links
+            └── INDEX.md                  # Stack or layer index and IaC links
 ```
 
 ## Where each doc belongs
@@ -83,7 +83,7 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
 | System context (C1) and containers (C2) | workspace `docs/architecture/` |
 | Components (C3) and selected code views (C4) | that repo's `docs/architecture/c3/` and `c4/` |
 | Deployment diagram per environment | the IaC owner's `docs/architecture/deployment/` |
-| Stack or layer inventory with IaC links | the IaC owner's `docs/inventory/README.md` |
+| Stack or layer inventory with IaC links | the IaC owner's `docs/inventory/INDEX.md` |
 
 - Link an existing design or deployment doc in place when it already has a clear owner; do not copy it into the workspace.
 - Distinguish a reusable reference from duplicated guidance. Keep repo-specific decisions in the repo, and keep enough local guidance for a standalone clone.
@@ -235,3 +235,11 @@ The scaffold records what it generated in the committed `.workspace/scaffold.jso
 | generated, no longer produced by the facts | n/a | `orphaned`: kept and reported; dropped from the record once removed |
 
 `.gitignore` and `.workspace/repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The resolver is not generated. A legacy `scripts/setup-workspace.py` recorded by an older scaffold becomes `orphaned` and stays byte-identical; an unrecorded copy stays user-owned. Both are reported for review and removal after entry points and customizations are reconciled. Removed copies are dropped from the record and never recreated, even with `--include-deleted`. `.workspace/local.json` and the participating checkouts are never written by the scaffold.
+
+## Navigation index naming
+
+New folder navigation uses `INDEX.md`; the repo-root `README.md` remains onboarding. Definitions stay in `GLOSSARY.md`; `GLOSSARY-MAP.md` is reserved for linking multiple domain glossaries. Entries use descriptive slugs in their Feature or Journey collection, without requiring redundant prefixes.
+
+An existing `README.md` navigation file remains canonical until explicitly migrated; the scaffold does not create a competing `INDEX.md`. `migrate-indexes --workspace WORKSPACE --json` previews renaming recorded, untouched ADR, convention, architecture, and Journey indexes. Add `--apply` for approved moves. A customized or unrecorded source or an occupied destination blocks the migration without writing. Existing facts and local overrides stay unchanged. Rerun `plan`/`apply` afterward to refresh generated entry-point links; reconcile customized links through the usual conflict process. Historical ADR bodies are never rewritten.
+
+Local setup/update coordinator evidence belongs in ignored `.workspace/runs/`; discovery evidence uses external scratch so target worktrees remain unchanged. Shared metadata remains tracked.
