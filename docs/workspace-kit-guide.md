@@ -6,7 +6,7 @@ Workspace Kit helps contributors find the owner of behavior, understand its impl
 
 | Agent / command | Use case | Result |
 |---|---|---|
-| `workspace-creator` | Setup | Canonically aligned workspace and child-repo documentation, portable configuration, and verified navigation |
+| `workspace-creator` | Setup | Full documentation coverage for the selected repos, portable configuration, and independently verified content |
 | `workspace-maintainer` | Update | Scoped audits and corrections, refreshed shared membership, and evidence-based cleanup |
 | `workspace-explorer` | Discover | Read-only architecture/convention/decision/anomaly report with coverage and uncertainty |
 
@@ -14,7 +14,7 @@ Each agent is a role-noun component with a thin command entry point. Each depend
 
 Example requests:
 
-- “Use workspace-creator to align this workspace and its three child repos. Keep decisions and conventions in their canonical owning repos.”
+- “Use workspace-creator to set up this workspace and its three child repos. Fill missing documentation, keep each fact in its owning repo, and show me what changed.”
 - “Use workspace-maintainer to audit and update the docs affected by this change range, then remove duplication introduced by the update.”
 - “Use workspace-explorer to explain the delivery flow, surface anomalies, and distinguish accepted decisions from proposals.”
 
@@ -31,6 +31,17 @@ The [rubric](../components/workflows/workspace-lifecycle/references/rubric.md) m
 The coordinator prefers parallel workers for substantial independent repo/domain work, with at most three concurrent children by default, bounded by host capacity and the caller's limit. It tracks prerequisites and read/write resources, gives shared indexes/maps/scaffold state one writer, and integrates results before independent verification. Features precede dependent Journeys; whole-scope snapshots wait for writers. Small work stays together to avoid delegation overhead. Large reviews can use read-only shards on stable outputs plus an independent integration review. See the [scheduling rules](../components/workflows/workspace-lifecycle/references/scheduling.md). Parallelism is supported behavior; elapsed-time savings require measurement on comparable runs.
 
 A host without fresh-context delegation can run phases sequentially and disclose self-review; it cannot claim required independent verification passed. Missing repos, history, runtimes, or selected skills remain explicit limitations. Autonomous work continues within established scope and authorization instead of repeatedly asking for the same approval.
+
+## What a complete setup delivers
+
+| Target | Required coverage |
+|---|---|
+| Each child repo, or a single repo used on its own | Onboarding `README.md`, `AGENTS.md`, `CLAUDE.md` importing `AGENTS.md`, a domain glossary, ADRs, conventions, C3 component and selected C4 code diagrams, and Feature maps |
+| Shared workspace repo | Onboarding and agent entry files, project glossary, shared ADRs and conventions, C1 context and C2 container diagrams, cross-repo Journeys, and portable workspace metadata |
+
+Creator inspects each repo before writing and fixes the expected artifacts and their owners in a setup plan outside the target repos. A fresh verifier checks that plan against the request, then checks the actual docs against source, history, and applicable tests. The report checker validates planned paths and coverage, so a missing planned file or family cannot disappear from a completion claim. The final summary marks which files were created, updated, or verified as-is and identifies any evidence still needed. See the [setup procedure](../components/workflows/workspace-lifecycle/references/setup-coverage.md) and [report contract](../components/workflows/workspace-lifecycle/references/report-contract.md).
+
+The workspace scaffold renders its entry files, shared glossary, and C1/C2 diagrams from discovered facts. Child entry docs go through `create-repo-docs`, and the knowledge-base skill covers local glossaries, ADRs, conventions, and C3/C4 diagrams. Feature maps supply the evidence and handoffs needed by the Journey maps. An empty index or scaffold placeholder cannot satisfy required content. When evidence is unavailable, Creator completes the independent work it can and reports the unmet requirement instead of asserting facts or completion.
 
 ## What belongs where
 
@@ -53,11 +64,11 @@ A maintainer creates and commits portable defaults and shared docs once. Contrib
 | Orientation and anomaly evidence | `discover-repo-architecture` |
 | Shared starting point or repo-group growth | `create-workspace-repo`, `update-workspace-repo` |
 | Repo entry instructions and general doc maintenance | `create-repo-docs`, `maintain-repo-docs` |
-| Create or maintain a domain glossary, document evidenced decisions, or trace an implementation | `create-repo-knowledge-base` |
+| Create or maintain a domain glossary, document evidenced decisions and conventions, or diagram and trace an implementation | `create-repo-knowledge-base` |
 | Supported capabilities and proof | Feature create/update/audit skills |
 | Actor-to-outcome continuity across existing Features | Journey create/update/audit skills |
 
-The coordinators compose these procedures; they do not replace the skill contracts or require every artifact type. Features precede Journeys where those Journeys rely on them. A discovery-and-document request can complete both phases under the same writing authorization, with read-only and writing outcomes reported separately.
+The coordinators compose these procedures. Creator applies the setup coverage requirements; Explorer and Maintainer select work for the requested discovery or change. A discovery-and-document request can complete both phases under the same writing authorization, with read-only and writing outcomes reported separately.
 
 The catalog's unrelated `remote-session-dispatch` workflow manages interactive sessions. This repository's [CI](../.github/workflows/ci.yml) validates the toolbox; installing the kit does not schedule consumer maintenance.
 

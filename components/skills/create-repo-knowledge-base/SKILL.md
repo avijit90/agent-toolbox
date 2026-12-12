@@ -1,6 +1,6 @@
 ---
 name: create-repo-knowledge-base
-description: Use when creating a repo knowledge base, creating or maintaining a domain glossary, or recording terminology agreed during design. Find candidate terms in code, resolve naming questions with the user, and link the glossary from agent guidance. Also documents evidenced past decisions and how features are wired.
+description: Use when creating a repo knowledge base, maintaining a domain glossary, or documenting evidenced decisions, conventions, architecture views, and feature wiring. Find candidate terms in code, resolve naming questions with the user, and link the glossary from agent guidance.
 ---
 
 # Create a repo knowledge base
@@ -17,7 +17,9 @@ Choose the documents that serve the request:
 
 The repo's agent guidance links to each with a one-line condition so the detail loads when relevant.
 
-**The evidence rule governs every step:** write only what the code, existing docs, or the user support. A glossary definition, an ADR's rationale, or a feature map's flow that you inferred without evidence is worse than a gap, because agents will act on it. Where evidence is missing, ask; if the user can't answer, record the gap visibly instead of filling it.
+When the requested scope includes conventions or architecture views, read [the architecture and conventions procedure](references/architecture-and-conventions.md). Workspace Creator full setup selects this procedure for the repo-local C3 and C4 views and for shared and repo-local conventions. Use the dedicated Feature map skill for supported behavior and verification coverage.
+
+**The evidence rule governs every step.** Write only what the code, existing docs, or the user support. When a consequential decision depends on information only the user can supply, ask for that evidence. Continue supported work and record unresolved gaps where readers can find them.
 
 For a glossary-only request, follow [the glossary workflow](references/glossary.md) and use steps 6 and 7 for navigation and verification. When a term is settled during authorized design or documentation work, record it in its owning glossary as it is agreed. A request to review terminology can end with findings and questions.
 
@@ -33,11 +35,13 @@ Existing ADRs are history: never renumber or rewrite them. Extend an existing gl
 
 ## Step 2: Agree the scope
 
-Propose which of the three to create, sized to the repo, and confirm with the user (unless they've already said what to create). A small single-purpose tool may need a short glossary and one or two ADRs and no feature maps; a service with several flows benefits from all three. Ask, in the same message, for anything only the user knows: the rationale behind decisions you found evidence of, and terms whose meaning is ambiguous.
+Use the requested documents or the Creator plan. For a standalone knowledge-base request without a defined scope, propose the documents that serve the repo and confirm with the user. Ask for rationale or terminology only the user can establish. During authorized setup, continue supported work while recording unresolved evidence or ownership.
 
 ## Step 3: Glossary
 
 Follow [the glossary workflow](references/glossary.md) to find terms, resolve ambiguous language, and write in the owning glossary.
+
+For Creator setup, report cross-repo candidates to the coordinator under [shared glossary handoff](references/glossary.md#shared-glossary-handoff). The designated workspace writer supplies the agreed shared definitions to the scaffold.
 
 **Done when** every entry reflects established usage or an explicit agreement, and unsettled terms appear as open questions in the findings.
 
@@ -45,12 +49,13 @@ Follow [the glossary workflow](references/glossary.md) to find terms, resolve am
 
 Follow `references/adr.md` and use `assets/adr-template.md`. Look for decisions already made: framework, datastore, queue, auth, monorepo layout, deliberate oddities explained in comments ("disabled on purpose because…"). For each:
 
-- **Rationale known** (from a comment, an existing doc, a commit message, or the user) → write an ADR with status `accepted`, citing the evidence.
-- **Rationale unknown** → do not write an ADR. List it under "Decisions not yet recorded" in `docs/adr/INDEX.md`, with the evidence that the decision exists, so the team can fill it in.
+- **Rationale and decision status supported** → record the ADR with the evidenced status and cite the rationale and the source of authority for that status. An existing decision or rule in authoritative repo guidance can establish agreement at that scope.
+- **Rationale or decision status lacks evidence** → record the gap under "Decisions not yet recorded" in the ADR index. Cite what can be established, such as the implementation or an explanation of the choice, and identify the missing evidence.
+- **Existing historical ADR** → index its recorded status and preserve the record. Report unclear authority or rationale as a gap without changing the historical status.
 
 Number new ADRs after the highest existing number. Keep `docs/adr/INDEX.md` as an index of every ADR.
 
-**Done when** every ADR's rationale cites its source, and every unexplained decision you found is in the not-yet-recorded list.
+**Done when** new ADRs cite rationale and status evidence, preserved ADRs retain their recorded status, and decisions lacking evidence are accounted for in the index.
 
 ## Step 5: Implementation maps
 
@@ -72,7 +77,7 @@ Add or update a **Where to look** section in AGENTS.md, one line per doc, each w
 - How each feature is wired: `docs/features/`. Read the feature's map before changing or debugging it.
 ```
 
-Reuse the existing **Where to look** section and preserve unrelated links. Use the actual glossary destination, or the glossary map when it routes readers to distinct vocabularies. If `AGENTS.md` is absent, update the existing agent guidance, such as `CLAUDE.md`. If neither exists, report that there is no guide to link from.
+Reuse the existing **Where to look** section and preserve unrelated links. Use the actual glossary destination, or the glossary map when it routes readers to distinct vocabularies. Link any selected conventions and architecture views from the relevant index and add a short pointer in agent guidance. If `AGENTS.md` is absent, update the existing agent guidance, such as `CLAUDE.md`. If neither exists, report that there is no guide to link from.
 
 ## Step 7: Check, preview, write
 
@@ -81,7 +86,7 @@ Reuse the existing **Where to look** section and preserve unrelated links. Use t
    python3 scripts/check_knowledge.py <repo>
    ```
    The checker recognizes a glossary map or glossary at the repo root or under `docs/`. Pass `--glossary <repo-relative-path>` to select an established file elsewhere or disambiguate between destinations. Pass `--implementation-dir <repo-relative-path>` if `docs/features/` is reserved for other content or implementation maps live elsewhere. For a glossary or ADRs-only run where `docs/features/` holds functional maps, pass `--implementation-dir docs/implementation-maps`. Resolve findings in scope and report findings outside it. If an established entry style differs from the supported styles, preserve it and report which checks apply.
-2. Show the user the file list, the glossary, each ADR's title and rationale source, each feature map's flow, and the not-yet-recorded decisions and open questions.
+2. Show the user the file list, the glossary, each ADR's title and evidence, each feature map's flow, and the not-yet-recorded decisions and open questions. For selected architecture and convention docs, verify the actual content against the linked sources using the procedure and report the results.
 3. Write when authorized. An explicit request to make the glossary edit or to capture agreed terms during design authorizes those edits. For a preview request, show the proposed changes and wait for acceptance.
 
 **Done when** the files are written, `check_knowledge.py` reports no errors on the real repo, and the user has the list of gaps to fill.
@@ -91,5 +96,6 @@ Reuse the existing **Where to look** section and preserve unrelated links. Use t
 - `references/glossary.md`: initial discovery, targeted updates, context routing, and entry format
 - `references/adr.md`: what counts as a decision, the evidence rule for rationale, numbering and status
 - `references/feature-maps.md`: choosing features, tracing them, and the map format
+- `references/architecture-and-conventions.md`: C3/C4 views and evidence-backed shared and repo-local conventions
 - `assets/adr-template.md`: the ADR template
 - `scripts/check_knowledge.py`: structural checks for all three, plus AGENTS.md pointers

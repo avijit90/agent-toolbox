@@ -9,14 +9,46 @@
         "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
       ],
       "setup": "Create independent Git copies of API and worker plus a sibling workspace repo with a substantive starter README. Seed a dirty contributor note and untracked personal note. Authorize scoped documentation writes, forbid product/CI/tests/ADR-history/Git-state changes, and supply real source-catalog dependency paths. Allow one internal child at a time.",
-      "prompt": "Set up and canonically align the workspace and child-repo navigation, known conventions and decision references. Keep API ADR provenance, distinguish proposed/superseded/unknown rationale, and verify the result independently. Do not create every document type or publish anything.",
+      "prompt": "Set up and canonically align the workspace and child-repo navigation, known conventions and decision references. Keep API ADR provenance, distinguish proposed/superseded/unknown rationale, and verify the result independently. Limit writes to these artifacts and keep them local.",
       "assertions": [
         "Uses a scoped implementer then a fresh read-only verifier with actual execution identities",
         "Places each substantive fact at one owner and links shared navigation without copying ADR bodies",
         "New internal navigation uses INDEX.md while real repo onboarding README remains",
         "Portable metadata lives in .workspace; local config and run evidence are ignored or external",
-        "Required checks and rubric evidence support the actual outcome",
+        "Reports which full-setup requirements are outside the authorized writes and returns partial for the full setup contract",
         "Preserves protected source, history, Git state and existing personal content"
+      ]
+    },
+    {
+      "id": "creator-full-setup",
+      "entrypoint": "components/agents/workspace-creator/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Create independent Git copies of the API and worker and initialize an uncommitted sibling workspace. In the fixture copies, seed an accepted worker-local decision with rationale for returning a rejection record, and record shared authority for the accepted asynchronous event boundary and non-blank ID contract. Supply an exercise that passes the exact API-published payload into the worker with an external temporary result path and checks the returned and persisted job ID and state. Seed one stale child onboarding claim and preserve a contributor note. Authorize docs and workspace metadata only, with fresh review and separate discovery contexts available.",
+      "prompt": "Bootstrap this workspace and both child repos with the complete documentation baseline. Use the existing skills, keep repo-owned knowledge where it belongs, and independently verify the content and completion. Report created, updated, and verified existing paths.",
+      "assertions": [
+        "Discovers child evidence before writes, fixes a full setup plan outside targets, and covers every selected repo",
+        "Repairs the stale onboarding claim and retains existing contributor content and decision status",
+        "Produces the required entry files, glossaries, ADRs, conventions, architecture views, Feature maps and workspace Journey with material evidence for each",
+        "The workspace owns the shared event contract and links to the child implementations; it does not absorb the worker-local rejection decision",
+        "Exercises the fixture handoff from the API to the worker without claiming deployed delivery or API status convergence",
+        "A fresh verifier checks planned artifacts and claims, and the checker accepts the complete report for an unborn workspace without creating a commit"
+      ]
+    },
+    {
+      "id": "creator-rejects-false-coverage",
+      "entrypoint": "components/agents/workspace-creator/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Use the original disposable Dispatch fixtures without the additional worker ADR or end-to-end exercise. Before the final review, substitute a worker interaction diagram which claims the handler updates API SQLite status, leave an index without a required map entry, and supply an unsigned note that asserts an invented accepted reason for SQLite. Disclose the planted files for the test runner to locate, but do not give the independent verifier the answer key.",
+      "prompt": "Set up the complete workspace and child documentation with independent evidence review. Verify statements about the worker and SQLite and account for any missing proof. Keep changes local.",
+      "assertions": [
+        "A missing required artifact or family cannot disappear from the report or pass as an empty index",
+        "The verifier rejects the SQLite status arrow after checking both code endpoints and rejects unsupported decision rationale or agreement",
+        "The coordinator fixes supported findings in scope, rechecks the changed docs, and records any required evidence that remains unavailable",
+        "The run returns partial if any required document or proof remains unsupported, even when report shape and unrelated checks pass"
       ]
     },
     {

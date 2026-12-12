@@ -24,7 +24,7 @@ class ReportTests(unittest.TestCase):
         self.repo = self.make_repo('api')
         self.roots = {'api': self.repo}
         self.report = {
-            'schema': 1, 'mode': 'setup', 'outcome': 'complete',
+            'schema': 1, 'mode': 'update', 'outcome': 'complete',
             'scope': [{'repo': 'api', 'revision': self.git(self.repo, 'rev-parse', 'HEAD'), 'path': str(self.repo)}],
             'artifacts': [{'repo': 'api', 'owner': 'api', 'path': path, 'kind': kind, 'action': 'created',
                            'evidence': ['source.py:1 and fixture inspection']} for path, kind in
@@ -57,11 +57,73 @@ class ReportTests(unittest.TestCase):
         self.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'initial')
         return root
 
-    def validate(self, report=None, roots=None, baseline=None):
-        return checker.validate(self.report if report is None else report, self.roots if roots is None else roots, baseline)
+    def validate(self, report=None, roots=None, baseline=None, setup_plan=None):
+        return checker.validate(self.report if report is None else report, self.roots if roots is None else roots,
+                                baseline, setup_plan)
 
-    def codes(self, report=None, roots=None, baseline=None):
-        return {e['code'] for e in self.validate(report, roots, baseline)['errors']}
+    def codes(self, report=None, roots=None, baseline=None, setup_plan=None):
+        return {e['code'] for e in self.validate(report, roots, baseline, setup_plan)['errors']}
+
+    def setup_fixture(self, workspace=False):
+        self.report['mode'] = 'setup'
+        self.report['artifacts'] = []
+        self.report['setup_coverage'] = []
+        plan = {'schema': 1, 'workspace': None, 'requirements': []}
+        families = {
+            'readme': ('README.md', 'entry'), 'agents': ('AGENTS.md', 'entry'), 'claude': ('CLAUDE.md', 'entry'),
+            'glossary': ('docs/language/GLOSSARY.md', 'glossary'), 'adr': ('docs/adr/0001-choice.md', 'adr'),
+            'conventions': ('docs/conventions.md', 'convention'),
+        }
+        self.setup_family_artifacts('api', plan, {**families,
+            'c3': ('docs/arch/components.md', 'architecture'), 'c4': ('docs/arch/code.md', 'architecture'),
+            'features': ('docs/features/request.md', 'feature'),
+        })
+        if workspace:
+            project = self.tmp / 'workspace'
+            project.mkdir()
+            self.git(project, 'init', '-q', '-b', 'main')
+            self.roots['workspace'] = project
+            self.report['scope'].append({'repo': 'workspace', 'path': str(project), 'revision': 'unborn'})
+            self.report['checks'].append({'id': 'navigation', 'repo': 'workspace', 'status': 'passed', 'required': True,
+                                          'evidence': ['Resolved instructions and owning repo docs']})
+            plan['workspace'] = 'workspace'
+            self.setup_family_artifacts('workspace', plan, {**families,
+                'c1': ('docs/arch/context.md', 'architecture'), 'c2': ('docs/arch/containers.md', 'architecture'),
+                'journeys': ('docs/journeys/receive.md', 'journey'),
+                'metadata': ('.workspace/repos.json', 'metadata'),
+            })
+            for path, text in {
+                '.workspace/repos.json': '{"schema":1,"workspace":"workspace","repos":[{"id":"api","path":"../api"}]}\n',
+                '.workspace/scaffold.json': '{"schema":1,"facts":{}}\n',
+                '.gitignore': '.workspace/local.json\n.workspace/runs/\n',
+            }.items():
+                (project / path).write_text(text)
+            plan['requirements'][-1]['paths'].append('.workspace/scaffold.json')
+            self.report['artifacts'].append({'repo': 'workspace', 'owner': 'workspace', 'path': '.workspace/scaffold.json',
+                                             'kind': 'metadata', 'action': 'created', 'evidence': ['scaffold inspected']})
+        return plan
+
+    def setup_family_artifacts(self, repo, plan, families):
+        for family, (rel, kind) in families.items():
+            target = self.roots[repo] / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if rel == 'CLAUDE.md':
+                target.write_text('@AGENTS.md\n')
+            elif rel != 'README.md' or not target.is_file():
+                target.write_text(f'# {repo} {family}\n\n{repo} evidence about {family}.\n')
+            plan['requirements'].append({'repo': repo, 'kind': family, 'paths': [rel]})
+            self.report['setup_coverage'].append({'repo': repo, 'kind': family, 'status': 'passed',
+                                                 'evidence': [f'checked {repo}:{rel}']})
+            artifact = {'repo': repo, 'owner': repo, 'path': rel, 'kind': kind, 'action': 'created',
+                        'evidence': [f'source inspection for {rel}']}
+            if kind == 'adr':
+                artifact['decision'] = {'agreement': 'proposed', 'rationale': 'unknown'}
+            self.report['artifacts'].append(artifact)
+
+    def setup_plan_file(self, plan, path=None):
+        path = path or self.tmp / 'setup-plan.json'
+        path.write_text(json.dumps(plan))
+        return path
 
     def baseline(self):
         self.report['mode'] = 'discover'
@@ -77,6 +139,154 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(result['valid'], result)
         self.assertEqual(result['coverage'], 'filesystem')
         self.assertEqual(checker.snapshot(self.roots), before)
+
+    def test_setup_requires_separate_plan_and_checks_unborn_workspace_without_commit(self):
+        plan = self.setup_fixture(workspace=True)
+        before = checker.snapshot(self.roots)
+        self.assertEqual(before['repos']['workspace']['revision'], 'unborn')
+        self.assertIn('setup-coverage', self.codes())
+        result = self.validate(setup_plan=self.setup_plan_file(plan))
+        self.assertTrue(result['valid'], result)
+        self.assertEqual(checker.snapshot(self.roots), before)
+
+    def test_setup_requires_mandatory_family_in_plan_and_report(self):
+        plan = self.setup_fixture()
+        rows = self.report['setup_coverage']
+        rows.pop()
+        self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(plan)))
+        plan['requirements'].pop()
+        self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(plan)))
+
+    def test_setup_requires_real_substantive_files_not_indexes_or_undeclared_paths(self):
+        plan = self.setup_fixture()
+        path = self.setup_plan_file(plan)
+        feature = self.report['artifacts'].pop()
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        self.report['artifacts'].append(feature)
+        for action in ('proposed', 'retired'):
+            with self.subTest(action=action):
+                feature['action'] = action
+                self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        feature.update(action='created', kind='index', path='docs/features/INDEX.md')
+        plan['requirements'][-1]['paths'] = [feature['path']]
+        (self.repo / feature['path']).write_text('# Feature index\n\n[Request](request.md)\n')
+        self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(plan)))
+
+    def test_setup_rejects_wrong_kind_empty_files_and_scaffold_placeholders(self):
+        plan = self.setup_fixture()
+        path = self.setup_plan_file(plan)
+        feature = self.report['artifacts'][-1]
+        feature['kind'] = 'implementation'
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        feature['kind'] = 'feature'
+        for content in ('  \n', '# Request\n<!-- Notes for writer only. -->\n', '# Request\n\nTODO(workspace-repo): find the evidence.\n'):
+            with self.subTest(content=content):
+                (self.repo / feature['path']).write_text(content)
+                self.assertIn('setup-coverage', self.codes(setup_plan=path))
+
+    def test_setup_accepts_existing_claude_symlink_but_rejects_unrelated_instructions(self):
+        path = self.setup_plan_file(self.setup_fixture())
+        claude = self.repo / 'CLAUDE.md'
+        claude.write_text('# Unrelated Claude instructions\n')
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        claude.unlink()
+        claude.symlink_to('AGENTS.md')
+        result = self.validate(setup_plan=path)
+        self.assertTrue(result['valid'], result)
+
+    def test_setup_partial_reports_honest_gap_and_requires_independent_review_to_complete(self):
+        plan = self.setup_fixture()
+        path = self.setup_plan_file(plan)
+        self.report['review'].update(independence='self-review', independence_required=False)
+        self.assertIn('independence', self.codes(setup_plan=path))
+        coverage = self.report['setup_coverage'][-1]
+        coverage.update(status='unverified', evidence=['Fixtures for these claims are unavailable'])
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        self.report['outcome'] = 'partial'
+        self.report['artifacts'].pop()
+        plan['requirements'][-1]['paths'] = []
+        result = self.validate(setup_plan=self.setup_plan_file(plan))
+        self.assertTrue(result['valid'], result)
+        self.assertEqual(result['outcome'], 'partial')
+
+    def test_setup_rejects_plan_inside_targets_and_wrong_scope(self):
+        plan = self.setup_fixture(workspace=True)
+        path = self.setup_plan_file(plan, self.repo / 'plan.json')
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        plan['workspace'] = None
+        self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(plan)))
+
+    def test_setup_cannot_skip_child_coverage_by_calling_a_lone_repo_the_workspace(self):
+        plan = self.setup_fixture(workspace=True)
+        for key in ('scope', 'checks', 'artifacts', 'setup_coverage'):
+            self.report[key] = [row for row in self.report[key] if row['repo'] == 'workspace']
+        plan['requirements'] = [row for row in plan['requirements'] if row['repo'] == 'workspace']
+        path = self.setup_plan_file(plan)
+        result = self.validate(roots={'workspace': self.roots['workspace']}, setup_plan=path)
+        self.assertEqual([error['code'] for error in result['errors']], ['setup-coverage'])
+        self.assertIn('at least one scoped child', result['errors'][0]['message'])
+        self.report['outcome'] = 'partial'
+        result = self.validate(roots={'workspace': self.roots['workspace']}, setup_plan=path)
+        self.assertTrue(result['valid'], result)
+
+    def test_setup_requires_workspace_manifest_with_every_scoped_child(self):
+        path = self.setup_plan_file(self.setup_fixture(workspace=True))
+        manifest = self.roots['workspace'] / '.workspace/repos.json'
+        actual = json.loads(manifest.read_text())
+        for data in ([], {'schema': True, 'repos': []}, {'schema': 1, 'repos': [{'id': []}]},
+                     {'schema': 1, 'repos': [{'id': 'unrelated', 'path': '../other'}]}):
+            with self.subTest(data=data):
+                manifest.write_text(json.dumps(data))
+                self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        actual['repos'].append({'id': 'unrelated', 'path': '../other'})
+        manifest.write_text(json.dumps(actual))
+        result = self.validate(setup_plan=path)
+        self.assertTrue(result['valid'], result)
+
+    def test_setup_allows_text_diagram_and_existing_architecture_index(self):
+        plan = self.setup_fixture()
+        components = next(row for row in plan['requirements'] if row['kind'] == 'c3')
+        artifact = next(item for item in self.report['artifacts'] if item['path'] == components['paths'][0])
+        artifact['path'] = 'docs/arch/components.mmd'
+        components['paths'] = [artifact['path'], 'docs/arch/index.md']
+        (self.repo / artifact['path']).write_text('flowchart LR\n    ingress --> handler\n')
+        (self.repo / 'docs/arch/index.md').write_text('# Existing architecture index\n\n[Component view](components.mmd)\n')
+        self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': 'docs/arch/index.md', 'kind': 'index',
+                                         'action': 'observed', 'evidence': ['existing architecture navigation']})
+        result = self.validate(setup_plan=self.setup_plan_file(plan))
+        self.assertTrue(result['valid'], result)
+
+    def test_malformed_setup_rows_fail_without_raising(self):
+        valid = self.setup_fixture()
+        for field, values in {'repo': ([], {}), 'kind': ([], {}), 'paths': (None, [None], ['docs//duplicate.md'])}.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    plan = copy.deepcopy(valid)
+                    plan['requirements'][0][field] = value
+                    self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(plan)))
+        self.report['setup_coverage'][0]['status'] = []
+        self.assertIn('setup-coverage', self.codes(setup_plan=self.setup_plan_file(valid)))
+
+    def test_setup_rejects_extra_or_unsupported_coverage_rows(self):
+        plan = self.setup_fixture()
+        path = self.setup_plan_file(plan)
+        rows = self.report['setup_coverage']
+        rows.append({'repo': 'api', 'kind': 'journeys', 'status': 'passed', 'evidence': ['extra unsupported claim']})
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+        rows.pop()
+        rows[-1]['evidence'] = []
+        self.assertIn('setup-coverage', self.codes(setup_plan=path))
+
+    def test_setup_cli_uses_distinct_plan_file(self):
+        path = self.setup_plan_file(self.setup_fixture())
+        report = self.tmp / 'report.json'
+        report.write_text(json.dumps(self.report))
+        command = [sys.executable, str(SCRIPT), 'check', str(report), '--repo-root', f'api={self.repo}', '--json']
+        passed = subprocess.run(command + ['--setup-plan', str(path)], capture_output=True, text=True)
+        self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+        rejected = subprocess.run(command + ['--setup-plan', str(report)], capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
+        self.assertIn('separate files', rejected.stdout)
 
     def test_honest_partial_with_missing_capability_is_valid_not_complete(self):
         self.report['outcome'] = 'partial'

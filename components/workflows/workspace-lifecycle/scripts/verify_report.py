@@ -19,13 +19,26 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 DIMENSIONS = ("evidence", "ownership", "navigation", "verification", "portability", "maintainability")
-KINDS = {"entry", "index", "glossary", "adr", "convention", "implementation", "feature", "journey", "metadata"}
+KINDS = {"entry", "index", "glossary", "adr", "convention", "architecture", "implementation", "feature", "journey", "metadata"}
 ACTIONS = {"created", "updated", "renamed", "preserved", "observed", "retired", "proposed"}
 AGREEMENT = {"accepted", "proposed", "rejected", "deprecated", "superseded", "user-supplied", "unknown"}
 SUBSTANTIVE = KINDS - {"entry", "index", "metadata"}
+SETUP_ENTRY_PATHS = {"readme": "README.md", "agents": "AGENTS.md", "claude": "CLAUDE.md"}
+SHARED_METADATA_PATHS = (".workspace/repos.json", ".workspace/scaffold.json")
+SETUP_COLLECTIONS = {"adr": "adr", "conventions": "convention", "features": "feature", "journeys": "journey"}
+SETUP_ARCHITECTURE_FAMILIES = {"c1", "c2", "c3", "c4"}
+SETUP_FAMILY_KINDS = {**dict.fromkeys(SETUP_ENTRY_PATHS, "entry"), **SETUP_COLLECTIONS,
+                      **dict.fromkeys(SETUP_ARCHITECTURE_FAMILIES, "architecture"),
+                      "glossary": "glossary", "metadata": "metadata"}
+SETUP_SHARED_FAMILIES = set(SETUP_ENTRY_PATHS) | {"glossary", "adr", "conventions"}
+SETUP_WORKSPACE_FAMILIES = SETUP_SHARED_FAMILIES | {"c1", "c2", "journeys", "metadata"}
+SETUP_CHILD_FAMILIES = SETUP_SHARED_FAMILIES | {"c3", "c4", "features"}
+ATTEMPT_STATUSES = {"passed", "failed", "unverified"}
 GIT_ENV_DROP = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_NAMESPACE"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^\n]*?[\"'])?\)")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.M | re.S)
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+MARKDOWN_HEADING = re.compile(r"^#{1,6}(?:\s|$)")
 
 
 class InputError(ValueError):
@@ -99,6 +112,17 @@ def git_read(root, *args):
     return result.stdout.rstrip("\n")
 
 
+def git_revision(root, allow_unborn=False):
+    result = git_result(root, "rev-parse", "--verify", "HEAD")
+    if result.returncode == 0:
+        return result.stdout.strip()
+    if allow_unborn:
+        status = git_read(root, "status", "--porcelain=v2", "--branch", "--untracked-files=no")
+        if "# branch.oid (initial)" in status.splitlines():
+            return "unborn"
+    raise InputError(f"cannot inspect Git revision for {root.name}: {result.stderr.strip()}")
+
+
 def snapshot(roots):
     def traversal_error(error):
         raise InputError(f"cannot inspect snapshot subtree: {error}")
@@ -124,14 +148,16 @@ def snapshot(roots):
                     raise InputError(f"cannot snapshot non-regular source file: {repo}:{rel}")
         if Path(git_read(root, "rev-parse", "--show-toplevel")).resolve() != root.resolve():
             raise InputError(f"snapshot root is not a repository checkout root: {repo}")
-        repos[repo] = {"root": str(root), "revision": git_read(root, "rev-parse", "HEAD"),
-                       "branch": git_read(root, "rev-parse", "--abbrev-ref", "HEAD"),
+        revision = git_revision(root, allow_unborn=True)
+        branch = (git_read(root, "symbolic-ref", "--short", "HEAD") if revision == "unborn"
+                  else git_read(root, "rev-parse", "--abbrev-ref", "HEAD"))
+        repos[repo] = {"root": str(root), "revision": revision, "branch": branch,
                        "status": git_read(root, "status", "--porcelain=v1", "--untracked-files=all"),
                        "files": files}
     return {"schema": 1, "repos": repos}
 
 
-def validate(report, roots=None, baseline=None):
+def validate(report, roots=None, baseline=None, setup_plan=None):
     roots = roots or {}
     errors, warnings = [], []
 
@@ -175,7 +201,7 @@ def validate(report, roots=None, baseline=None):
             try:
                 need(Path(item["path"]).expanduser().resolve() == roots[repo], loc + ".path", "scope path does not match the supplied repository root", "ownership")
                 need(Path(git_read(roots[repo], "rev-parse", "--show-toplevel")).resolve() == roots[repo], loc + ".path", "supplied path is not a Git checkout root", "ownership")
-                need(git_read(roots[repo], "rev-parse", "HEAD") == item.get("revision"), loc + ".revision", "reported revision does not match the checked checkout", "revision")
+                need(git_revision(roots[repo], allow_unborn=mode == "setup") == item.get("revision"), loc + ".revision", "reported revision does not match the checked checkout", "revision")
             except (InputError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 fail("ownership", loc, str(exc))
     for repo in roots:
@@ -251,7 +277,7 @@ def validate(report, roots=None, baseline=None):
             need(key not in check_ids, loc, "duplicate check id in repository", "duplicate")
             check_ids.add(key)
         need(isinstance(item.get("repo"), str) and item["repo"] in scope, loc + ".repo", "check repo must be scoped", "ownership")
-        need(isinstance(item.get("status"), str) and item["status"] in {"passed", "failed", "unverified"}, loc + ".status", "unknown check status")
+        need(isinstance(item.get("status"), str) and item["status"] in ATTEMPT_STATUSES, loc + ".status", "unknown check status")
         need(type(item.get("required")) is bool, loc + ".required", "required must be a boolean")
         need(evidence(item.get("evidence")), loc + ".evidence", "record check evidence or the concrete unmet prerequisite", "evidence")
         if item.get("required") is True:
@@ -305,13 +331,18 @@ def validate(report, roots=None, baseline=None):
             need(review.get("reviewer") != review.get("implementation_author"), "review", "the implementer cannot attest to independent review of its own work", "independence")
         if complete:
             need(independence != "unavailable", "review", "unavailable review capability prevents completion", "independence")
-            if required_review:
+            if mode == "setup" or required_review:
                 need(independence == "independent", "review", "required independent review was not performed", "independence")
+
+    if mode == "setup":
+        setup_coverage_checks(report, setup_plan, scope, roots, artifacts, complete, need)
+    elif setup_plan is not None or "setup_coverage" in report:
+        fail("setup-coverage", "mode", "setup coverage and --setup-plan apply only to setup reports")
 
     if roots:
         filesystem_checks(artifacts, roots, fail)
         for repo, root in roots.items():
-            for rel in (".workspace/repos.json", ".workspace/scaffold.json"):
+            for rel in SHARED_METADATA_PATHS:
                 try:
                     target = member(root, rel)
                     if target.is_file():
@@ -324,7 +355,7 @@ def validate(report, roots=None, baseline=None):
                     ignored = git_result(root, "check-ignore", "--no-index", ".workspace/local.json")
                     need(ignored.returncode == 0, f"{repo}:.workspace/local.json", "local overrides must be gitignored", "portability")
                     need(not git_read(root, "ls-files", "--", ".workspace/local.json"), f"{repo}:.workspace/local.json", "local overrides must stay untracked", "portability")
-                    for shared in (".workspace/repos.json", ".workspace/scaffold.json"):
+                    for shared in SHARED_METADATA_PATHS:
                         if (root / shared).exists():
                             need(git_result(root, "check-ignore", "--no-index", shared).returncode == 1, f"{repo}:{shared}", "shared metadata must not be ignored", "portability")
                 except (InputError, OSError, subprocess.SubprocessError) as exc:
@@ -346,6 +377,160 @@ def validate(report, roots=None, baseline=None):
             except (InputError, OSError, subprocess.SubprocessError) as exc:
                 fail("snapshot", "--baseline", str(exc))
     return result(report, errors, warnings, roots, baseline)
+
+
+def setup_rows(rows, location, scope, need):
+    by_key = {}
+    if not need(isinstance(rows, list), location, "must be an array", "setup-coverage"):
+        return by_key
+    for index, row in enumerate(rows):
+        loc = f"{location}[{index}]"
+        if not need(isinstance(row, dict), loc, "row must be an object", "setup-coverage"):
+            continue
+        repo, family = row.get("repo"), row.get("kind")
+        repo_ok = need(isinstance(repo, str) and repo in scope, loc + ".repo", "repo must be declared in scope", "setup-coverage")
+        family_ok = need(isinstance(family, str) and family in SETUP_FAMILY_KINDS, loc + ".kind", "unknown setup document family", "setup-coverage")
+        if repo_ok and family_ok:
+            key = (repo, family)
+            need(key not in by_key, loc, "duplicate repo and document family", "setup-coverage")
+            by_key[key] = (row, loc)
+    return by_key
+
+
+def setup_plan_rows(path, scope, roots, complete, need):
+    location = "--setup-plan"
+    try:
+        resolved = Path(path).resolve()
+        targets = set(roots.values())
+        targets.update(Path(item["path"]).expanduser().resolve() for item in scope.values() if nonempty(item.get("path")))
+        outside = not any(resolved == root or root in resolved.parents for root in targets)
+        if not need(outside, location, "setup plan must be outside all target repositories", "setup-coverage"):
+            return {}
+        plan = read_json(resolved)
+    except (InputError, OSError, RuntimeError, ValueError) as exc:
+        need(False, location, str(exc), "setup-coverage")
+        return {}
+    valid_schema = isinstance(plan, dict) and type(plan.get("schema")) is int and plan["schema"] == 1
+    if not need(valid_schema, location, "setup plan must be an object with schema 1", "setup-coverage"):
+        return {}
+    workspace = plan.get("workspace")
+    workspace_ok = (workspace is None and len(scope) == 1) or (isinstance(workspace, str) and workspace in scope)
+    if not need("workspace" in plan and workspace_ok, location, "workspace must be a scoped repo id or null for single-repo setup", "setup-coverage"):
+        return {}
+    if complete and workspace is not None:
+        need(len(scope) >= 2, location, "complete workspace setup requires at least one scoped child repository", "setup-coverage")
+    expected = {(repo, family) for repo in scope for family in
+                (SETUP_WORKSPACE_FAMILIES if repo == workspace else SETUP_CHILD_FAMILIES)}
+    planned = setup_rows(plan.get("requirements"), location + ".requirements", scope, need)
+    for repo, family in sorted(expected - planned.keys()):
+        need(False, location, f"required family is missing from plan: {repo}/{family}", "setup-coverage")
+    for repo, family in sorted(planned.keys() - expected):
+        need(False, location, f"family is not applicable to selected repo role: {repo}/{family}", "setup-coverage")
+    return planned
+
+
+def setup_paths(value):
+    if not isinstance(value, list):
+        return False
+    for path in value:
+        if not relative_path(path):
+            return False
+        parts = PurePosixPath(path)
+        if parts.as_posix() != path or ".git" in parts.parts:
+            return False
+    return len(set(value)) == len(value)
+
+
+def setup_coverage_checks(report, plan_path, scope, roots, artifacts, complete, need):
+    need(len(set(roots.values())) == len(roots), "--repo-root", "setup repo ids must identify distinct checkouts", "setup-coverage")
+    if complete:
+        need(plan_path is not None, "--setup-plan", "complete setup requires the independent pre-write coverage plan", "setup-coverage")
+    if plan_path is None and "setup_coverage" not in report:
+        return
+    declared = setup_rows(report.get("setup_coverage"), "setup_coverage", scope, need)
+    for row, loc in declared.values():
+        status = row.get("status")
+        need(isinstance(status, str) and status in ATTEMPT_STATUSES, loc + ".status", "unknown coverage status", "setup-coverage")
+        need(evidence(row.get("evidence")), loc + ".evidence", "cite independent review or the unresolved gap", "setup-coverage")
+        if complete:
+            need(status == "passed", loc, "every required family must pass before setup completion", "setup-coverage")
+        if status == "passed":
+            need(plan_path is not None, loc, "passed coverage requires its independent setup plan", "setup-coverage")
+    if plan_path is None:
+        return
+    planned = setup_plan_rows(plan_path, scope, roots, complete, need)
+    for repo, family in sorted(planned.keys() - declared.keys()):
+        need(False, "setup_coverage", f"missing coverage for planned family: {repo}/{family}", "setup-coverage")
+    for repo, family in sorted(declared.keys() - planned.keys()):
+        need(False, "setup_coverage", f"coverage was not in the plan: {repo}/{family}", "setup-coverage")
+    actual = {(item["repo"], item["path"]): item for item, _ in artifacts if item["action"] not in {"proposed", "retired"}}
+    for (repo, family), (row, loc) in planned.items():
+        paths = row.get("paths")
+        if not need(setup_paths(paths), loc + ".paths", "use a list of unique, normalized repo-relative artifact paths", "setup-coverage"):
+            continue
+        coverage = declared.get((repo, family))
+        if coverage and coverage[0].get("status") == "passed":
+            setup_family_artifacts(repo, family, paths, coverage[1], roots, actual, set(scope) - {repo}, need)
+
+
+def setup_family_artifacts(repo, family, paths, loc, roots, artifacts, other_repos, need):
+    required_paths = (SETUP_ENTRY_PATHS[family],) if family in SETUP_ENTRY_PATHS else ()
+    if family == "metadata":
+        required_paths = SHARED_METADATA_PATHS
+    for path in required_paths:
+        need(path in paths, loc, f"required file is missing from planned family: {path}", "setup-coverage")
+    expected_kind = SETUP_FAMILY_KINDS[family]
+    substantive = False
+    for path in paths:
+        label = f"{loc} ({repo}:{path})"
+        artifact = artifacts.get((repo, path))
+        if not need(artifact is not None, label, "planned path must be declared as an actual artifact", "setup-coverage"):
+            continue
+        kind = artifact["kind"]
+        if kind == expected_kind and PurePosixPath(path).name.casefold() != "index.md":
+            substantive = True
+        else:
+            indexed = family in SETUP_COLLECTIONS or family in SETUP_ARCHITECTURE_FAMILIES
+            need(indexed and kind == "index", label, f"expected a {expected_kind} artifact for {family}", "setup-coverage")
+        if repo in roots:
+            setup_file_content(roots[repo], path, family, label, other_repos, need)
+    need(substantive, loc, "passed family requires a substantive artifact beyond its index", "setup-coverage")
+
+
+def setup_file_content(root, path, family, loc, other_repos, need):
+    try:
+        target = member(root, path)
+        if not need(target.is_file(), loc, "required artifact is missing or is not a file", "setup-coverage"):
+            return
+        if family == "metadata" and path in SHARED_METADATA_PATHS:
+            data = read_json(target)
+            valid = isinstance(data, dict) and type(data.get("schema")) is int and data["schema"] == 1
+            need(valid, loc, "shared workspace metadata must be a JSON object with schema 1", "setup-coverage")
+            if valid and path == ".workspace/repos.json":
+                repos = data.get("repos")
+                if need(isinstance(repos, list) and bool(repos), loc, "workspace repo map must list its participating repositories", "setup-coverage"):
+                    ids = {row["id"] for row in repos if isinstance(row, dict) and nonempty(row.get("id"))}
+                    need(len(ids) == len(repos), loc, "workspace repo map entries must have unique repo ids", "setup-coverage")
+                    missing = sorted(other_repos - ids)
+                    need(not missing, loc, f"workspace repo map omits selected children: {', '.join(missing)}", "setup-coverage")
+            return
+        text = target.read_text(encoding="utf-8")
+        if family == "claude" and path == "CLAUDE.md":
+            imported = (target == member(root, "AGENTS.md") if (root / path).is_symlink() else text.strip() == "@AGENTS.md")
+            need(imported, loc, "CLAUDE.md must import the root AGENTS.md", "setup-coverage")
+        markdown = PurePosixPath(path).suffix.lower() == ".md"
+        if family not in SETUP_ARCHITECTURE_FAMILIES and family != "metadata":
+            need(markdown, loc, "documentation family requires Markdown files", "setup-coverage")
+        if markdown:
+            lines = COMMENT.sub("", text).splitlines()
+            body = [line.strip() for line in lines if line.strip() and not MARKDOWN_HEADING.match(line.lstrip())]
+            need(bool(body), loc, "required Markdown must contain content beyond headings and comments", "setup-coverage")
+            need("TODO(workspace-repo):" not in text and "No project-wide terms are recorded yet." not in body,
+                 loc, "required Markdown contains unresolved scaffold placeholders", "setup-coverage")
+        else:
+            need(bool(text.strip()), loc, "required artifact is blank", "setup-coverage")
+    except (InputError, OSError, UnicodeDecodeError, ValueError, RuntimeError) as exc:
+        need(False, loc, str(exc), "setup-coverage")
 
 
 def machine_paths(value, location, fail):
@@ -429,6 +614,7 @@ def main(argv=None):
     check.add_argument("report", type=Path)
     check.add_argument("--repo-root", action="append", default=[], metavar="ID=PATH")
     check.add_argument("--baseline", type=Path)
+    check.add_argument("--setup-plan", type=Path, help="separate setup coverage plan outside the target checkouts")
     check.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -437,7 +623,9 @@ def main(argv=None):
             payload = snapshot(roots)
             print(json.dumps(payload, indent=2, sort_keys=True))
             return 0
-        payload = validate(read_json(args.report), roots, args.baseline)
+        if args.setup_plan is not None and args.setup_plan.resolve() == args.report.resolve():
+            raise InputError("the setup plan and report must be separate files")
+        payload = validate(read_json(args.report), roots, args.baseline, args.setup_plan)
     except (InputError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         payload = {"valid": False, "outcome": None, "coverage": "none",
                    "errors": [{"code": "input", "location": "$", "message": str(exc)}], "warnings": [], "limitations": []}

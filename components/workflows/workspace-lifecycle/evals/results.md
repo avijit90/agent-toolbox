@@ -41,3 +41,9 @@ The coordinator joined the fragments before synthesizing source-level event-fiel
 This narrow source-invocation smoke does not replace the full parallel case in `evals.json`: it used catalog fixture subtrees rather than independent Git roots, did not exercise the full JSON report or dirty/untracked snapshot contract, and has no comparable sequential timing baseline. Worker preservation attestations alone are not independent proof of original snapshots. It establishes observed concurrent execution, not a measured latency improvement or complete end-to-end parallel-agent certification.
 
 Exact local report/check/source-hash records were retained outside consumer targets. They contain machine-local paths and are not portable project knowledge. Repeat the cases from [evals.json](evals.json) on the intended host; do not substitute these results for that host's activation/delegation tests.
+
+## Full-setup verifier semantic smoke
+
+A fresh verifier used the current setup review criteria on two candidate docs planted in independent copies of the Dispatch fixtures. It rejected a C4 diagram that showed the worker updating the API's SQLite status. The worker writes a result file and the API only reads the supplied SQLite database. It also rejected an ADR that attributed an unsupported acceptance and multi-region rationale to the team's SQLite choice. The source shows the implementation, and its README explicitly records unknown rationale.
+
+`python3 -B -m unittest discover -s tests -v` passed one test in each repo. The verifier checked that both tests exercise invalid inputs and leave valid delivery, handoff, and status persistence unverified. All 12 fixture files matched the pre-review SHA-256 snapshot. This trial exercised independent semantic review of two artifacts. The full setup evaluation also requires authorship, complete coverage, and the final report gate.

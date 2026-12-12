@@ -61,6 +61,8 @@ Also propose, as separate items: hand edits to user-owned files the advisories p
 
 Wait for the user's approval before a consequential change: settling a conflict, `--overwrite`, `--adopt`, `--include-deleted`, removing an orphaned file, the first apply without a record, rewriting a hand-formatted manifest, any hand edit to a user-owned file, override changes, clones, child-repo changes, and anything external (push, hosted repos, issues). Refreshing untouched generated files and creating missing ones in a scaffolded workspace needs no extra approval once the user asked for an update.
 
+When Creator invokes this skill for full setup, carry the authorized setup plan into reconciliation. Apply the initial record, necessary generated files, and evidence-backed edits to assigned workspace and child docs when those writes are already in scope. Preserve the substance of hand-written material. If a conflict can be resolved by merging the verified changes with the author's edits, report the resolution and continue. Ask only when the resolution needs a decision the user has yet to make or an action outside the granted scope.
+
 **Done when:** the user has seen the report, and each consequential item is approved, declined, or settled by their request.
 
 ## 4. Apply
