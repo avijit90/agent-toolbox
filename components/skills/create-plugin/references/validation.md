@@ -10,6 +10,8 @@ Run the repository's automated checks first; they cover structure. Then review w
 - [ ] Every command's `depends_on` resolves and is mentioned in its body.
 - [ ] Every file a component points to exists inside that component.
 - [ ] No harness-native tokens in component behavior.
+- [ ] The Claude Code plugin was rebuilt after the last source change, and `build.py --check` reports it up to date.
+- [ ] Every generated agent and command reaches the files it links to inside the plugin (Claude's validator and one live invocation, when available).
 
 ## Triggering
 

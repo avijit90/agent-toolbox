@@ -73,6 +73,9 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
     "update-workspace-repo": (
         "components/skills/update-workspace-repo",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),    "create-plugin-claude-adapter": (
+        "components/skills/create-plugin",
+        (sys.executable, "-m", "unittest", "discover", "-s", "adapters/claude/tests", "-p", "test_*.py"),
     ),
 }
 
@@ -241,6 +244,22 @@ MUTANTS = [
         "adapters/claude/plugins/workspace-kit/skills/discover-repo-architecture",
         "catalog",
         delete=True,
+    ),
+    Mutant(
+        "catalog-claude-adapter-hand-edited-agent",
+        "a generated Claude agent is edited by hand instead of rebuilt from source",
+        "adapters/claude/plugins/workspace-kit/agents/workspace-creator.md",
+        "catalog",
+        find="## Responsibilities\n",
+        replace="## Responsibilities (edited by hand)\n",
+    ),
+    Mutant(
+        "claude-adapter-builder-drops-unsupported-types",
+        "the Claude adapter builder stops refusing component types it cannot package",
+        "components/skills/create-plugin/adapters/claude/build.py",
+        "create-plugin-claude-adapter",
+        find="    if unsupported:\n",
+        replace="    if False:\n",
     ),
     Mutant(
         "workspace-resolver-skips-identity",
