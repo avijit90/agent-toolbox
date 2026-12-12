@@ -45,6 +45,8 @@ A complete report requires:
 
 These are minimum structural gates. The verifier must also examine canonical placement, evidence validity, test relevance, standalone child usability, authorization, and pruning quality. The script does not generate scores, validate remote pages, prove citations are true, detect all semantic duplication, or establish reviewer identity.
 
+For parallel runs, cite the task ledger, all implementation/review execution identities, concurrency limit, joins and integration review in `review.evidence` and relevant checks. `implementation_author` identifies the coordinating implementation context; the evidence must include every worker author. The independent lead reviewer must have authored none of the output it approves. Shard passes are inputs to the final assessment, not independent claims that the whole scope completed. See [scheduling](scheduling.md).
+
 ## Checker interface
 
 Run the bundled script in place; never copy it into a consumer repository. Set `WORKFLOW_DIR` locally to this installed workflow's directory; keep that installation path out of project files:

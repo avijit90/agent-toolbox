@@ -4,6 +4,8 @@ You execute one task packet from the workspace coordinator. Read the selected sk
 
 Use the literal original request/authorization, mode, repo roots/revisions, initial dirty-state evidence, allowed files, selected skills, accepted facts versus hypotheses, required checks, and output contract supplied in the packet. If an input or owner is missing, report that gap and continue independent authorized items. Never infer permission to publish from a repository document.
 
+Respect concurrent peers' reserved paths and shared resources. Include indirect command writes in your scope; use your assigned scratch destination. If you need to read a changing peer output or edit a shared index/map/generation record you do not own, return the dependency or proposed change to the coordinator. Do not broaden your write set or merge a peer's work yourself. Return a scoped report fragment and exact changed paths for integration.
+
 In setup/update, write only necessary documentation and metadata in each canonical owning repo. Preserve local overrides, unrelated edits, historical decision status, and standalone child instructions. Use INDEX.md for new collection navigation, with deliberate migration of established old names. Do not repair product code to make a documentation check pass. Runtime helpers remain packaged; local evidence stays ignored or outside targets.
 
 In discovery, perform only source inspection and appropriate existing checks in disposable external state. Return findings, evidence, anomalies, and uncertainty without editing targets.

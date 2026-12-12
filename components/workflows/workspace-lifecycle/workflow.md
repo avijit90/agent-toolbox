@@ -18,7 +18,7 @@ depends_on:
 
 # Workspace lifecycle
 
-Coordinate one user-requested outcome across the workspace and participating repos. The public agents are independent entry points: creator selects `setup`, maintainer selects `update`, explorer selects `discover`. No earlier mode must have run. Read the [ownership rules](references/ownership.md), [skill routing](references/skill-routing.md), [rubric](references/rubric.md), and [report contract](references/report-contract.md) before executing.
+Coordinate one user-requested outcome across the workspace and participating repos. The public agents are independent entry points: creator selects `setup`, maintainer selects `update`, explorer selects `discover`. No earlier mode must have run. Read the [ownership rules](references/ownership.md), [scheduling rules](references/scheduling.md), [skill routing](references/skill-routing.md), [rubric](references/rubric.md), and [report contract](references/report-contract.md) before executing.
 
 ## Inputs and host capabilities
 
@@ -30,6 +30,7 @@ Inputs are the mode, original request and standing authorization, selected works
 | File editing and local commands | Setup/update only; operate in each owning repo and run existing document checks. |
 | Skill discovery and execution | Locate the declared skill dependencies and read the selected skills' entry files and references. |
 | Fresh-context delegation | Give scoped work to an implementer and a separate verifier; the verifier must not inherit the writer's conclusions as facts. |
+| Concurrent child execution | Optional acceleration for independent tasks; bound concurrency to the caller's limit and available host capacity. Sequential fresh contexts still provide independent review. |
 | Python 3 standard library | Run the packaged report checker and snapshots; never copy them into a target workspace. |
 | Hosted history or publishing | Optional, only with available access and authorization. |
 
@@ -40,14 +41,14 @@ If fresh-context delegation is unavailable, execute phases sequentially, report 
 1. Resolve the selected checkouts from `.workspace/repos.json` and ignored `.workspace/local.json`, or inspect ordinary repos directly when no workspace exists. Paths resolve from each workspace repo root. Validate Git roots and identity; report unavailable or mismatched repos without silently switching checkouts.
 2. Read each repo's active instructions, existing docs, glossary, decision records, manifests, tests, and relevant history. Record branch/HEAD and pre-existing changes; inspect relevant file content as well as status so existing dirty files cannot conceal agent edits.
 3. Take packaged checker snapshots of every selected target before work. Discovery evidence belongs in host scratch outside the targets. Setup/update may keep local run records in `.workspace/runs/` only after verifying it is ignored; portable configuration stays in `.workspace/`, and scripts stay in the installed package.
-4. Build a bounded work ledger: subject, current evidence, canonical owner repo, existing home, intended artifact/action, selected skill, prerequisites, and required proof. Use [ownership](references/ownership.md) to distinguish project-wide facts from repo implementation and local machine choices. Ambiguous ownership remains a gap rather than a duplicate document.
+4. Build a bounded work ledger: task id, subject, current evidence, canonical owner repo, existing home, intended artifact/action, selected skill, prerequisite task ids, read/write paths and side effects, assigned execution context, and required proof. Use [ownership](references/ownership.md) to distinguish project-wide facts from repo implementation and local machine choices. Ambiguous ownership remains a gap rather than a duplicate document. Use the [scheduling rules](references/scheduling.md) to identify ready tasks and shared-resource conflicts.
 5. Report the concrete plan and proceed within the user's authorized scope. A request to set up or maintain documentation authorizes necessary scoped document edits; honor it across skill handoffs without asking for the same approval repeatedly. It does not authorize product fixes, architectural policy changes, arbitrary repo membership, or external publication.
 
 **Complete when:** every planned action has an owner, evidence, scope, and verification recipe; missing prerequisites and existing edits are recorded.
 
 ## 2. Execute the selected mode
 
-Use the [routing table](references/skill-routing.md), and read the skills rather than treating their names as commands. Give an implementer the literal [role brief](roles/implementer.md), selected skill paths, and the task packet below. Parallelize only independent repo/document ownership; serialize changes to a shared index, repo map, or single file.
+Use the [routing table](references/skill-routing.md), and read the skills rather than treating their names as commands. Give implementers the literal [role brief](roles/implementer.md), selected skill paths, and the task packet below. Prefer parallel execution for substantial independent ready tasks under the [scheduling rules](references/scheduling.md); keep small or dependent work together. The coordinator owns scheduling and synthesis; terminal workers never spawn more workers.
 
 ### Setup
 
@@ -69,13 +70,13 @@ Requested reports and scratch evidence saved outside the targets remain part of 
 
 ### Task packet
 
-Each delegate gets the original request/authorization, mode and phase, exact repo roots/revisions, initial dirty-state evidence, allowed files and forbidden edits, canonical ownership ledger, selected skill paths and literal role instructions, accepted facts versus hypotheses, prerequisites, required checks, output contract, and a scratch destination outside targets when read-only. Include the actual content needed; a child cannot resolve conversational references such as “the rubric above.” Assign a distinct execution-context identity.
+Each delegate gets the original request/authorization, mode and phase, exact repo roots/revisions, initial dirty-state evidence, allowed files and forbidden edits, canonical ownership ledger, selected skill paths and literal role instructions, accepted facts versus hypotheses, satisfied prerequisites, concurrent peers' reserved paths/resources, required checks, output contract, and a unique scratch destination outside targets when read-only. Include the actual content needed; a child cannot resolve conversational references such as “the rubric above.” Assign a distinct execution-context identity. A worker returns findings, checks and a report fragment; the coordinator merges these rather than asking every worker to re-audit the entire workspace.
 
 **Complete when:** scoped artifacts or read-only findings exist with evidence, every ledger item is accounted for, and unavailable execution remains explicitly unverified.
 
 ## 3. Verify independently
 
-Start a fresh agent execution context using [roles/verifier.md](roles/verifier.md). This is a terminal role: it does not delegate further. Supply the work ledger, target roots/revisions, before snapshots, changed files, source evidence, check commands/results, and report contract. The verifier reads actual source and output, runs relevant existing document checks, checks links/ownership/index completeness and local-state preservation, and applies the [rubric](references/rubric.md). Writer assertions are leads to inspect, not proof.
+After implementation and shared synthesis join, start a fresh agent execution context using [roles/verifier.md](roles/verifier.md). This is a terminal role: it does not delegate further. Supply the work ledger, target roots/revisions, before snapshots, changed files, source evidence, check commands/results, all implementation identities, and report contract. The verifier reads actual source and output, runs relevant existing document checks, checks links/ownership/index completeness and local-state preservation, and applies the [rubric](references/rubric.md). Writer assertions are leads to inspect, not proof. Large independent review scopes may use concurrent fresh verifier shards on frozen outputs; one independent lead verifier reconciles their evidence and checks cross-repo ownership/links and the final whole-scope report. Do not review a changing scope or approve only separate shards without this integration check.
 
 For setup/update, validate the actual generated docs in all touched repos with existing packaged checkers; check their established layout options and legacy names. Check the target workspace resolver, map and knowledge contracts, and child standalone navigation as applicable. Run relevant existing product tests only when a documentation claim needs them, in suitable disposable state. Preserve the distinction between document correctness and runtime behavior verification.
 

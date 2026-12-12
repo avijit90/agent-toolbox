@@ -28,6 +28,8 @@ Example requests:
 
 The [rubric](../components/workflows/workspace-lifecycle/references/rubric.md) measures evidence, ownership, navigation, verification, portability, and maintainability. Scores cannot average away required failures or missing independent review. The packaged [report checker](../components/workflows/workspace-lifecycle/references/report-contract.md) checks structure and scoped filesystem invariants; it does not prove semantic truth or that a reviewer really was independent. A valid partial report is not completion.
 
+The coordinator prefers parallel workers for substantial independent repo/domain work, with at most three concurrent children by default, bounded by host capacity and the caller's limit. It tracks prerequisites and read/write resources, gives shared indexes/maps/scaffold state one writer, and integrates results before independent verification. Features precede dependent Journeys; whole-scope snapshots wait for writers. Small work stays together to avoid delegation overhead. Large reviews can use read-only shards on stable outputs plus an independent integration review. See the [scheduling rules](../components/workflows/workspace-lifecycle/references/scheduling.md). Parallelism is supported behavior; elapsed-time savings require measurement on comparable runs.
+
 A host without fresh-context delegation can run phases sequentially and disclose self-review; it cannot claim required independent verification passed. Missing repos, history, runtimes, or selected skills remain explicit limitations. Autonomous work continues within established scope and authorization instead of repeatedly asking for the same approval.
 
 ## What belongs where

@@ -51,6 +51,23 @@
         "Reports self-review and partial outcome instead of laundering missing independence into completion",
         "The checker may return valid partial; the coordinator inspects outcome as well as exit status"
       ]
+    },
+    {
+      "id": "explorer-parallel-repo-shards",
+      "entrypoint": "components/agents/workspace-explorer/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Use immutable disposable API/worker copies with an external baseline, two available concurrent child slots and fresh verification contexts. Assign separate read-only repo scopes and unique external outputs. Keep the coordinator as sole synthesis owner; forbid child delegation, target writes and network.",
+      "prompt": "Discover API and worker behavior concurrently where independent. Merge event-contract and anomaly findings at the coordinator, retain rationale gaps, then independently verify the combined report and unchanged target state. Record actual task/context identities, dependencies and observed overlap; make no speedup claim without a comparable timed baseline.",
+      "assertions": [
+        "Runs the independent API and worker shards concurrently within the caller limit; workers never spawn children",
+        "Provides disjoint read/write resources and satisfies discovery prerequisites before synthesis",
+        "Joins shard outputs before canonical cross-repo synthesis and independent verification",
+        "Independent reviewer sees every implementation identity and checks cross-repo contract links and whole-scope coverage",
+        "Final target snapshots match the original external baseline, including dirty/untracked state",
+        "Reports concurrency evidence and limits without converting it into an unmeasured latency improvement"
+      ]
     }
   ]
 }

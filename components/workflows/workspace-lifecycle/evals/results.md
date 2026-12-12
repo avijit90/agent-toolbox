@@ -32,4 +32,12 @@ Protected source/tests/CI/ADR bodies, branch/HEAD/index, notes, unrelated bytes 
 - Clarified that external scratch reports remain discovery, and ordinary-repo exploration need not create a workspace merely to choose a future shared home.
 - Clarified that maintenance refreshes affected live generator inputs through reconciliation, and that write-only child changes can remain unstaged while preserving the caller's branch and index. Trial workers honored the explicit no-stage/no-commit scope throughout.
 
+## Parallel discovery smoke
+
+On 2026-12-12, two terminal read-only workers used the scoped role and scheduling instructions against separate API and worker fixture subtrees. The coordinator allowed two concurrent children and remained the sole synthesis owner. API inspection ran 10:12:00–10:12:25 UTC; worker inspection ran 10:12:08–10:12:25 UTC, giving 17 seconds of observed overlap. Each returned a scoped evidence fragment, reported matching before/after hashes and clean target status, and spawned no children. Neither inspected peer output. No target writes, tests or network were requested.
+
+The coordinator joined the fragments before synthesizing source-level event-field compatibility, the missing transport/status convergence, the trimming contradiction and the overly broad malformed-input claim. Fresh reviewer `/root/parallel_integration_review` independently inspected both subtrees and the scheduling-policy changes, reporting no findings. All 11 tracked fixture files matched Git HEAD by hash and executable bit, with empty scoped status including untracked/ignored entries. The reviewer confirmed current preservation, not the workers' unavailable original snapshots or independently observed timing.
+
+This narrow source-invocation smoke does not replace the full parallel case in `evals.json`: it used catalog fixture subtrees rather than independent Git roots, did not exercise the full JSON report or dirty/untracked snapshot contract, and has no comparable sequential timing baseline. Worker preservation attestations alone are not independent proof of original snapshots. It establishes observed concurrent execution, not a measured latency improvement or complete end-to-end parallel-agent certification.
+
 Exact local report/check/source-hash records were retained outside consumer targets. They contain machine-local paths and are not portable project knowledge. Repeat the cases from [evals.json](evals.json) on the intended host; do not substitute these results for that host's activation/delegation tests.
