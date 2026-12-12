@@ -1,0 +1,20 @@
+# {{project_name}} workspace
+
+{{project_summary}}
+
+This is the starting checkout for cross-repo work on {{project_name}}. It holds project-wide decisions, conventions, architecture, and Journeys, and connects the repos below. Each repo stays an independent Git checkout, cloned next to this one by default. Agents start from [AGENTS.md](AGENTS.md).
+
+## Repos
+
+{{repo_list}}
+
+## Set up
+
+{{clone_step}}
+2. From this repo's root, check the other checkouts with `python3 scripts/setup-workspace.py` (Python 3, standard library only). It reports each repo as resolved or missing and exits non-zero when something needs attention.
+3. Clone missing repos next to this one with `python3 scripts/setup-workspace.py clone --missing`, or one at a time with `clone ID`.
+4. If you keep a checkout somewhere else, or work in a `git worktree`, record it with `python3 scripts/setup-workspace.py override ID PATH`. Overrides live in `workspace.local.json`, which Git ignores, so the committed `workspace.repos.json` stays portable.
+
+## Layout
+
+{{layout_list}}

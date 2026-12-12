@@ -38,7 +38,9 @@ components/
 │   ├── audit-feature-maps/
 │   ├── create-journey-maps/
 │   ├── update-journey-maps/
-│   └── audit-journey-maps/
+│   ├── audit-journey-maps/
+│   ├── init-workspace-repo/
+│   └── maintain-workspace-repo/
 ├── agents/
 │   └── style-grader/
 ├── workflows/
@@ -63,7 +65,8 @@ components/
     ├── authoring-kit/
     ├── repo-docs/
     ├── features/
-    └── journeys/
+    ├── journeys/
+    └── workspace-repo/
 ```
 
 ### Skills
@@ -83,6 +86,8 @@ components/
 | [`create-journey-maps`](./components/skills/create-journey-maps) | Map an actor's trigger-to-outcome scenario through existing Features, including human/external handoffs and review of inferred steps. |
 | [`update-journey-maps`](./components/skills/update-journey-maps) | Update affected scenarios and re-check continuity after Feature, contract, or process changes. |
 | [`audit-journey-maps`](./components/skills/audit-journey-maps) | Report-only review of Journey dependencies, handoffs, process evidence, and coherent end-to-end proof. |
+| [`init-workspace-repo`](./components/skills/init-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with a checkout resolver and project docs. |
+| [`maintain-workspace-repo`](./components/skills/maintain-workspace-repo) | Update an existing workspace repo without overwriting edits, overrides, or checkouts; reports conflicts and checks reruns are stable. |
 
 ### Agents
 
@@ -136,6 +141,7 @@ A `plugin.yaml` references component directories and contains no copies of their
 | [`repo-docs`](./components/plugins/repo-docs) | Init repo docs + re-evaluate docs + repo knowledge base |
 | [`features`](./components/plugins/features) | Create + update + audit Feature maps |
 | [`journeys`](./components/plugins/journeys) | Create + update + audit Journey maps |
+| [`workspace-repo`](./components/plugins/workspace-repo) | Init + maintain a workspace repo |
 
 ### Feature and Journey maps
 
@@ -146,6 +152,10 @@ Functional maps explain behavior, supported entry points, how to exercise it, an
 Creation writes new maps and an index. Updates apply changes while preserving identities and links. Audits leave maps and product code unchanged and return findings unless a report file is requested. All use existing verification tools; runtime evidence is scoped to the actual revision, profile, paths, and boundaries exercised. A source-supported map can still have unverified runtime paths. New harnesses, product fixes, and diagram generation are separate work.
 
 The design and vocabulary are recorded in [`docs/feature-and-journey-skills-design.md`](./docs/feature-and-journey-skills-design.md) and [`GLOSSARY.md`](./GLOSSARY.md). Forward-test requests and their limits live in the [`features` evals](./components/plugins/features/evals/README.md) and [`journeys` evals](./components/plugins/journeys/evals/README.md).
+
+### Workspace repos
+
+The `workspace-repo` plugin pairs `init-workspace-repo` (create) with `maintain-workspace-repo` (update). A workspace repo maps independent Git checkouts through a committed `workspace.repos.json` and an ignored `workspace.local.json`, and holds what spans the repos: project terms, decisions, conventions, C1/C2 views, and Journeys. Each skill bundles the layout and ownership contract, a pasteable standalone prompt, the scaffold, its templates, and the checkout resolver (Python 3 standard library), so either works alone; catalog checks keep the copies identical. The package is the maintained source of the resolver; generated workspaces get a runnable copy at `scripts/setup-workspace.py`, which maintenance refreshes when untouched and reports as a conflict when customized. Feature and Journey maps come from the mapping skills where available; the workspace provides their homes and links.
 
 ## Verification
 
@@ -162,8 +172,8 @@ The offline suites are classified deliberately:
 - **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
 - **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
 - **Artifact contracts** — reviewed outputs of real init-repo-docs, reevaluate-docs, and setup-repo-knowledge runs (docs, audit reports, glossary/ADRs/feature maps) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, report contract, and knowledge checker catch what they claim to. maintain-agent-instructions has no real-run reference outputs yet; its suite tests the instruction inventory and proves its eval grader rejects specific defects.
-- **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the skill-creator trigger evaluation and description-optimization loop against its own fake backend.
-- **Mutation** — 21 deliberately injected bugs across those suites, each of which must be rejected.
+- **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the skill-creator trigger evaluation and description-optimization loop against its own fake backend; the workspace scaffold and checkout resolver against temporary Git fixtures.
+- **Mutation** — 29 deliberately injected bugs across those suites, each of which must be rejected.
 
 `python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
 

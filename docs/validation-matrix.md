@@ -35,7 +35,7 @@ variables.
 
 | Suite id | Class | Covers | Known gap |
 |---|---|---|---|
-| `catalog-static` | static | Component markers, plugin references, command dependencies, native-token scan, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts | Does not execute mapping requests or judge prose quality |
+| `catalog-static` | static | Component markers, plugin references, command dependencies, native-token scan, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts, identical workspace-repo bundles (19 files) | Does not execute mapping requests or judge prose quality |
 | `telegram-spec-invariants` | static | Names, reserved terms, exact-match stop, disambiguation, capability declarations | Runtime launch/resume/kill is **unsupported** |
 | `lgtm-unit` | unit | Normalized allow/deny/defer cases | Native hook event translation is **unsupported** |
 | `lgtm-property` | unit | 400 seeded cases, malformed payloads, glob edges, precedence, logging | Not a formal proof of the matcher |
@@ -46,8 +46,10 @@ variables.
 | `reevaluate-docs-contract` | contract | Reference audit and drift outputs pass every scripted eval assertion; review-only runs that edit fail; report-contract, slop-scan, and drift-scan tests (drift on a rebuilt git history) | Judged criteria need a grader; live runs are manual |
 | `setup-repo-knowledge-contract` | contract | Reference glossary, ADRs, and feature maps pass every scripted eval assertion; defect matrix for glossary order/duplicates/thin entries, ADR numbering/titles/status/index, feature-map sections and paths, AGENTS.md pointers | Truth of definitions and rationale is judged; live runs are manual |
 | `maintain-agent-instructions-contract` | contract | Instruction inventory: discovery across runtimes' file names, `@` imports (code ignored, four-hop limit), relative links, cycles, repeated and shared lines, expanded size and the 32 KiB chain limit; eval set covers every fixture and mode; grader passes hand-written good outputs and rejects specific defects and audit-only edits | No reference outputs of real runs yet; live trials are manual and so far unmeasured |
+| `init-workspace-repo-contract` | integration | Checkout resolver against temporary Git fixtures (SSH/HTTPS equivalence, path case and ports, `insteadOf` aliases, shallow clones, forks, worktrees, overrides with spaces and symlinked local files, missing/stale/mismatched checkouts, repos without remotes, clone on request); scaffold create from sibling repos with no gitlinks, two invented projects with no leakage, unknown versus absent facts, rejected machine paths and unknown keys, missing linked docs, writes kept inside the workspace, update without overwriting edits, fresh-clone resolution | Discovery, fact gathering, and the Journey walk are agent work; live runs are manual |
+| `maintain-workspace-repo-contract` | integration | The maintain skill's own bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, resolver-copy refresh/conflict/adopt/no downgrade, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
-| `mutation` | mutation | 21 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
+| `mutation` | mutation | 29 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
 ## Artifact contracts
 
@@ -81,6 +83,11 @@ per map type identical and verify that manual case inventories cover create,
 update, and audit. Their evals READMEs distinguish actual model smoke trials
 from these static checks. No offline suite proves map accuracy, runtime
 behavior, Journey continuity, or native skill discovery.
+
+The `workspace-repo` plugin composes `init-workspace-repo` and
+`maintain-workspace-repo`. Both bundle the same contract, scaffold, templates,
+and resolver; `catalog-static` fails if any copy drifts, and each skill's
+suite runs that skill's own copies, so either works installed alone.
 
 ## What is deliberately unsupported here
 
@@ -128,7 +135,14 @@ coverage gap and fails the mutation suite. Current mutants cover:
   AGENTS.md pointers;
 - a drift scan that stops treating renamed files as stale;
 - an instruction inventory that reads imports inside code blocks or ignores
-  import cycles, and an eval grader that lets an audit-only run edit files.
+  import cycles, and an eval grader that lets an audit-only run edit files;
+- a workspace resolver that skips the remote identity check, reports a stale
+  override as merely missing, accepts a subdirectory of another checkout, or
+  case-folds repo paths on a self-hosted forge;
+- a workspace scaffold that refreshes a customized generated file instead of
+  reporting a conflict, or treats a hand-written file as generated;
+- a maintenance plan that stops being a dry run, or downgrades a newer
+  resolver copy.
 
 ## CI
 
