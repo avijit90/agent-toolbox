@@ -1,0 +1,354 @@
+"""Calibrated reports and planted defects. No live agent or model is invoked."""
+import copy
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parent.parent / 'scripts/verify_report.py'
+spec = importlib.util.spec_from_file_location('verify_report', SCRIPT)
+checker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checker)
+
+
+class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='workspace-report-')
+        self.addCleanup(self.temp.cleanup)
+        self.tmp = Path(self.temp.name)
+        self.repo = self.make_repo('api')
+        self.roots = {'api': self.repo}
+        self.report = {
+            'schema': 1, 'mode': 'setup', 'outcome': 'complete',
+            'scope': [{'repo': 'api', 'revision': self.git(self.repo, 'rev-parse', 'HEAD'), 'path': str(self.repo)}],
+            'artifacts': [{'repo': 'api', 'owner': 'api', 'path': path, 'kind': kind, 'action': 'created',
+                           'evidence': ['source.py:1 and fixture inspection']} for path, kind in
+                          (('README.md', 'entry'), ('docs/INDEX.md', 'index'), ('docs/conventions.md', 'convention'))],
+            'checks': [{'id': 'navigation', 'repo': 'api', 'status': 'passed', 'required': True,
+                        'evidence': ['README to INDEX to conventions walkthrough']}],
+            'findings': [],
+            'rubric': {name: {'score': 3, 'evidence': ['scoped assessment of ' + name]} for name in checker.DIMENSIONS},
+            'review': {'independence': 'independent', 'reviewer': 'execution-review-2',
+                       'implementation_author': 'execution-write-1', 'evidence': ['independent review packet']},
+        }
+
+    def git(self, root, *args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        p = subprocess.run(['git', '-C', str(root), *args], env=env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return p.stdout.strip()
+
+    def make_repo(self, name):
+        root = self.tmp / name
+        (root / 'docs').mkdir(parents=True)
+        for path, text in {'README.md': '# Service\n\n[Docs](docs/INDEX.md)\n',
+                           'docs/INDEX.md': '# Docs\n\n[Rules](conventions.md)\n',
+                           'docs/conventions.md': '# Rules for ' + name + '\n\nValidate IDs at entry.\n',
+                           'source.py': 'def valid(value):\n    return bool(value.strip())\n'}.items():
+            (root / path).write_text(text)
+        self.git(root, 'init', '-q', '-b', 'main')
+        self.git(root, 'add', '-A')
+        self.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'initial')
+        return root
+
+    def validate(self, report=None, roots=None, baseline=None):
+        return checker.validate(self.report if report is None else report, self.roots if roots is None else roots, baseline)
+
+    def codes(self, report=None, roots=None, baseline=None):
+        return {e['code'] for e in self.validate(report, roots, baseline)['errors']}
+
+    def baseline(self):
+        self.report['mode'] = 'discover'
+        for artifact in self.report['artifacts']:
+            artifact['action'] = 'observed'
+        path = self.tmp / 'before.json'
+        path.write_text(json.dumps(checker.snapshot(self.roots)))
+        return path
+
+    def test_complete_report_passes_without_mutating_sources(self):
+        before = checker.snapshot(self.roots)
+        result = self.validate()
+        self.assertTrue(result['valid'], result)
+        self.assertEqual(result['coverage'], 'filesystem')
+        self.assertEqual(checker.snapshot(self.roots), before)
+
+    def test_honest_partial_with_missing_capability_is_valid_not_complete(self):
+        self.report['outcome'] = 'partial'
+        self.report['checks'][0].update(status='unverified', evidence=['runtime unavailable'])
+        self.report['rubric']['verification']['score'] = 2
+        self.report['review'].update(independence='unavailable', reviewer='missing host capability')
+        result = self.validate(roots={})
+        self.assertTrue(result['valid'], result)
+        self.assertEqual(result['outcome'], 'partial')
+        self.assertEqual(result['coverage'], 'report-only')
+        self.assertTrue(result['warnings'])
+
+    def test_workspace_configuration_is_metadata_not_markdown_navigation(self):
+        directory = self.repo / '.workspace'
+        directory.mkdir()
+        (directory / 'repos.json').write_text('{"schema":1,"repos":[]}\n')
+        (directory / 'scaffold.json').write_text('{"schema":1,"facts":{}}\n')
+        (self.repo / '.gitignore').write_text('.workspace/local.json\n.workspace/runs/\n# [glob](not-a-markdown-link)\n')
+        for path in ('.workspace/repos.json', '.workspace/scaffold.json', '.gitignore'):
+            self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': path,
+                'kind': 'metadata', 'action': 'created', 'evidence': ['workspace metadata inspection']})
+        self.assertTrue(self.validate()['valid'], self.validate())
+
+    def test_per_dimension_gate_prevents_average_score_laundering(self):
+        for dimension in self.report['rubric'].values():
+            dimension['score'] = 4
+        self.report['rubric']['verification']['score'] = 1
+        self.assertIn('rubric-gate', self.codes())
+
+    def test_invalid_numeric_scores_and_missing_evidence_fail(self):
+        for value in (True, 3.0, float('nan'), float('inf'), '4', None, 5, -1):
+            with self.subTest(value=value):
+                report = copy.deepcopy(self.report)
+                report['rubric']['ownership']['score'] = value
+                self.assertIn('score', self.codes(report))
+        self.report['rubric']['evidence']['evidence'] = []
+        self.assertIn('evidence', self.codes())
+
+    def test_failed_and_unverified_required_checks_block_complete(self):
+        for status in ('failed', 'unverified'):
+            self.report['checks'][0]['status'] = status
+            self.assertIn('required-check', self.codes())
+        self.report['checks'][0].update(status='passed', required=False)
+        self.assertIn('required-check', self.codes())
+
+    def test_unresolved_major_blocks_complete(self):
+        self.report['findings'] = [{'severity': 'major', 'category': 'ownership', 'evidence': ['duplicated fact'],
+                                    'action': 'keep one owner and link', 'resolved': False}]
+        self.assertIn('unresolved-finding', self.codes())
+        self.report['findings'][0]['resolved'] = True
+        self.assertTrue(self.validate()['valid'])
+
+    def test_review_identity_and_capability_are_not_role_labels(self):
+        self.report['review']['reviewer'] = self.report['review']['implementation_author']
+        self.assertIn('independence', self.codes())
+        self.report['review'].update(reviewer='verifier', implementation_author='implementer')
+        self.assertIn('independence', self.codes())
+        for status in ('self-review', 'unavailable'):
+            self.report['review'].update(independence=status, reviewer='execution-review-2')
+            self.assertIn('independence', self.codes())
+
+    def test_explicit_authorized_self_review_downgrade_remains_visible(self):
+        self.report['review'].update(independence='self-review', independence_required=False,
+                                    reviewer='execution-write-1', evidence=['user explicitly authorized scoped self-review'])
+        self.assertTrue(self.validate()['valid'])
+
+    def test_complete_requires_actual_scoped_roots_and_current_revision(self):
+        self.assertIn('filesystem-scope', self.codes(roots={}))
+        self.report['scope'][0]['path'] = str(self.tmp)
+        self.assertIn('ownership', self.codes())
+        self.report['scope'][0].update(path=str(self.repo), revision='wrong-revision')
+        self.assertIn('revision', self.codes())
+
+    def test_owner_and_stable_fact_identity_are_unique(self):
+        self.report['artifacts'][0]['owner'] = 'workspace'
+        self.assertIn('ownership', self.codes())
+        self.report['artifacts'][0]['owner'] = 'api'
+        self.report['artifacts'][1]['canonical_id'] = 'same-fact'
+        self.report['artifacts'][2]['canonical_id'] = 'same-fact'
+        self.assertIn('duplicate-ownership', self.codes())
+
+    def test_path_traversal_absolute_paths_and_symlink_escape_fail(self):
+        for path in ('../README.md', '/etc/passwd', '~/notes', 'C:\\notes.md', 'docs\\INDEX.md'):
+            with self.subTest(path=path):
+                report = copy.deepcopy(self.report)
+                report['artifacts'][0]['path'] = path
+                self.assertIn('path', self.codes(report))
+        outside = self.tmp / 'outside.md'
+        outside.write_text('outside')
+        (self.repo / 'docs/escape.md').symlink_to(outside)
+        self.report['artifacts'][2]['path'] = 'docs/escape.md'
+        self.assertIn('filesystem', self.codes())
+
+    def test_INDEX_policy_respects_historical_user_owned_README(self):
+        (self.repo / 'docs/README.md').write_text('# Old navigation\n')
+        self.report['artifacts'][1]['path'] = 'docs/README.md'
+        self.assertIn('index-name', self.codes())
+        self.report['artifacts'][1]['action'] = 'preserved'
+        self.assertTrue(self.validate()['valid'])
+        self.report['artifacts'].append({'repo': 'api', 'owner': 'api', 'path': 'docs/INDEX.md', 'kind': 'index',
+                                         'action': 'created', 'evidence': ['new navigation']})
+        self.assertIn('duplicate-index', self.codes())
+
+    def test_local_links_check_targets_and_do_not_require_sibling_checkout(self):
+        index = self.repo / 'docs/INDEX.md'
+        index.write_text('[Missing](absent.md)\n')
+        self.assertIn('broken-link', self.codes())
+        index.write_text('[Workspace](../../workspace/AGENTS.md)\n')
+        self.assertIn('cross-repo-link', self.codes())
+        index.write_text('# Index\n\n```md\n[Example](not-a-real-file.md)\n```\n')
+        self.assertTrue(self.validate()['valid'])
+
+    def test_canonical_references_validate_scope_and_file_existence(self):
+        self.report['artifacts'][0]['references'] = [{'repo': 'api', 'path': 'missing.md'}]
+        self.assertIn('broken-reference', self.codes())
+        self.report['artifacts'][0]['references'] = [{'repo': 'unavailable', 'path': 'docs/INDEX.md'}]
+        self.assertIn('ownership', self.codes())
+
+    def test_duplicate_substantive_documents_across_repos_fail(self):
+        worker = self.make_repo('worker')
+        self.roots['worker'] = worker
+        self.report['scope'].append({'repo': 'worker', 'path': str(worker), 'revision': self.git(worker, 'rev-parse', 'HEAD')})
+        self.report['checks'].append({'id': 'navigation', 'repo': 'worker', 'status': 'passed', 'required': True, 'evidence': ['worker review']})
+        (worker / 'docs/conventions.md').write_bytes((self.repo / 'docs/conventions.md').read_bytes())
+        self.report['artifacts'].append({'repo': 'worker', 'owner': 'worker', 'path': 'docs/conventions.md', 'kind': 'convention',
+                                         'action': 'created', 'evidence': ['copy']})
+        self.assertIn('duplicate-ownership', self.codes())
+
+    def test_accepted_ADR_requires_known_rationale_and_agreement_evidence(self):
+        (self.repo / 'docs/decision.md').write_text('# Decision\n\nStatus: proposed\n')
+        adr = {'repo': 'api', 'owner': 'api', 'path': 'docs/decision.md', 'kind': 'adr', 'action': 'created',
+               'evidence': ['record exists'], 'decision': {'agreement': 'accepted', 'rationale': 'inferred', 'evidence': []}}
+        self.report['artifacts'].append(adr)
+        self.assertIn('unsupported-decision', self.codes())
+        adr['decision'] = {'agreement': 'accepted', 'rationale': 'known', 'evidence': ['claimed resolution']}
+        self.assertIn('unsupported-decision', self.codes())
+        adr['decision'] = {'agreement': 'proposed', 'rationale': 'unknown'}
+        self.assertTrue(self.validate()['valid'])
+
+    def test_metadata_portability_and_ignore_tracking_rules(self):
+        folder = self.repo / '.workspace'
+        folder.mkdir()
+        (self.repo / '.gitignore').write_text('.workspace/local.json\n')
+        (folder / 'repos.json').write_text(json.dumps({'repos': [{'path': '/home/user/personal'}]}))
+        self.assertIn('portability', self.codes())
+        (folder / 'repos.json').write_text(json.dumps({'repos': [{'path': '../api'}]}))
+        (folder / 'local.json').write_text(json.dumps({'repos': {'api': {'path': '/home/user/personal'}}}))
+        self.assertTrue(self.validate()['valid'])
+        self.git(self.repo, 'add', '-f', '.workspace/local.json')
+        self.assertIn('portability', self.codes())
+
+    def test_historical_accepted_status_and_unknown_rationale_remain_separate(self):
+        (self.repo / 'docs/history.md').write_text('# Historical choice\n\nStatus: accepted\n\nNo rationale was retained.\n')
+        artifact = {'repo': 'api', 'owner': 'api', 'path': 'docs/history.md', 'kind': 'adr',
+                    'action': 'observed', 'evidence': ['existing historical record'],
+                    'decision': {'agreement': 'accepted', 'rationale': 'unknown', 'evidence': ['docs/history.md:3 records accepted status; reason absent']}}
+        self.report['artifacts'].append(artifact)
+        self.report['outcome'] = 'partial'
+        self.assertTrue(self.validate()['valid'], self.validate())
+        artifact['action'] = 'created'
+        self.assertIn('unsupported-decision', self.codes())
+
+    def test_deprecated_ADR_is_preserved_and_cannot_be_reported_as_accepted(self):
+        (self.repo / 'docs/history.md').write_text('# Old choice\n\nStatus: deprecated\n')
+        artifact = {'repo': 'api', 'owner': 'api', 'path': 'docs/history.md', 'kind': 'adr',
+                    'action': 'preserved', 'evidence': ['existing status'],
+                    'decision': {'agreement': 'deprecated', 'rationale': 'unknown'}}
+        self.report['artifacts'].append(artifact)
+        self.assertTrue(self.validate()['valid'], self.validate())
+        artifact['decision'] = {'agreement': 'accepted', 'rationale': 'known', 'evidence': ['unsupported claim']}
+        self.assertIn('unsupported-decision', self.codes())
+
+    def test_snapshot_traversal_errors_cannot_hide_changed_ignored_files(self):
+        baseline = self.baseline()
+        def unreadable_walk(root, **options):
+            callback = options.get('onerror')
+            if callback:
+                callback(PermissionError(13, 'permission denied', str(root / 'ignored-private')))
+            return iter(())
+        with patch.object(checker.os, 'walk', side_effect=unreadable_walk):
+            with self.assertRaises(checker.InputError):
+                checker.snapshot(self.roots)
+            self.assertIn('snapshot', self.codes(baseline=baseline))
+
+    def test_ignoring_whole_workspace_folder_hides_shared_metadata(self):
+        (self.repo / '.workspace').mkdir()
+        (self.repo / '.workspace/repos.json').write_text('{"repos":[]}')
+        (self.repo / '.gitignore').write_text('.workspace/\n')
+        self.assertIn('portability', self.codes())
+
+    def test_snapshot_preserves_dirty_and_untracked_state_without_contents(self):
+        (self.repo / 'source.py').write_text('# existing dirty source\n')
+        secret = 'PRIVATE_TEXT_DO_NOT_SERIALIZE'
+        (self.repo / 'personal-note.txt').write_text(secret)
+        baseline = self.baseline()
+        self.assertNotIn(secret, baseline.read_text())
+        index = (self.repo / '.git/index').read_bytes()
+        result = self.validate(baseline=baseline)
+        self.assertTrue(result['valid'], result)
+        self.assertEqual((self.repo / '.git/index').read_bytes(), index)
+        self.assertEqual(result['coverage'], 'filesystem+snapshot')
+        (self.repo / 'source.py').write_text('# changed but still dirty\n')
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+
+    def test_discovery_complete_needs_outside_baseline_and_cannot_claim_writes(self):
+        baseline = self.baseline()
+        self.assertIn('snapshot', self.codes())
+        self.report['artifacts'][0]['action'] = 'updated'
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+        self.report['artifacts'][0]['action'] = 'observed'
+        inside = self.repo / 'before.json'
+        inside.write_bytes(baseline.read_bytes())
+        self.assertIn('snapshot', self.codes(baseline=inside))
+
+    def test_discovery_detects_new_files_and_permission_changes(self):
+        baseline = self.baseline()
+        (self.repo / 'new-script.py').write_text('pass\n')
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+        (self.repo / 'new-script.py').unlink()
+        (self.repo / 'empty-generated-directory').mkdir()
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+        (self.repo / 'empty-generated-directory').rmdir()
+        (self.repo / 'README.md').chmod(0o600)
+        self.assertIn('discovery-write', self.codes(baseline=baseline))
+
+    def test_malformed_references_do_not_crash(self):
+        for value in ([None], [{'repo': [], 'path': 'x'}], 'bad'):
+            with self.subTest(value=value):
+                self.report['artifacts'][0]['references'] = value
+                self.assertFalse(self.validate()['valid'])
+
+    def test_malformed_enum_types_fail_without_raising(self):
+        for field in ('kind', 'action'):
+            for value in ([], {}, True):
+                with self.subTest(field=field, value=value):
+                    report = copy.deepcopy(self.report)
+                    report['mode'] = 'discover'
+                    report['artifacts'][1][field] = value
+                    self.assertFalse(self.validate(report)['valid'])
+        self.report['findings'] = [{'severity': [], 'category': 'broken', 'action': 'review', 'resolved': False, 'evidence': ['source']}]
+        self.assertFalse(self.validate()['valid'])
+
+    def test_cli_rejects_non_JSON_nonfinite_and_nonobject_input(self):
+        report = self.tmp / 'report.json'
+        for text in ('not JSON', '{"score":NaN}', '{"schema":1,"schema":2}', '[]'):
+            with self.subTest(text=text):
+                report.write_text(text)
+                result = subprocess.run([sys.executable, str(SCRIPT), 'check', str(report), '--json'], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertFalse(json.loads(result.stdout)['valid'])
+                self.assertNotIn('Traceback', result.stderr)
+
+    def test_snapshot_bad_root_returns_structured_failure_without_traceback(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), 'snapshot', '--repo-root', f'api={self.tmp / "missing"}'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertFalse(json.loads(result.stdout)['valid'])
+        self.assertNotIn('Traceback', result.stderr)
+
+    def test_snapshot_and_check_CLI_work_from_elsewhere(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), 'snapshot', '--repo-root', f'api={self.repo}'], cwd=self.tmp, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        baseline = self.tmp / 'cli-before.json'
+        baseline.write_text(result.stdout)
+        self.report['mode'] = 'discover'
+        for artifact in self.report['artifacts']:
+            artifact['action'] = 'observed'
+        report = self.tmp / 'cli-report.json'
+        report.write_text(json.dumps(self.report))
+        result = subprocess.run([sys.executable, str(SCRIPT), 'check', str(report), '--repo-root', f'api={self.repo}', '--baseline', str(baseline), '--json'], cwd=self.tmp, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(json.loads(result.stdout)['valid'])
+
+
+if __name__ == '__main__':
+    unittest.main()

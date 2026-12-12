@@ -22,14 +22,14 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ADR_NAME = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
-ADR_STATUS = re.compile(r"^Status:\s*(proposed|accepted|deprecated|superseded by \S.*)\s*$", re.I | re.M)
+ADR_STATUS = re.compile(r"^Status:\s*(proposed|accepted|rejected|deprecated|superseded by \S.*)\s*$", re.I | re.M)
 ADR_SECTIONS = ("## Context", "## Decision", "## Consequences")
 DEFAULT_IMPLEMENTATION_DIR = "docs/features"
 FEATURE_SECTIONS = ("## Entry points", "## Flow", "## Key files", "## Tests")
 GLOSSARY_ENTRY = re.compile(r"^- \*\*([^*]+)\*\*:\s*(.*)$")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 REPO_PATH = re.compile(r"`([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+/?)`")
-NON_ADR_FILES = {"README.md", "template.md", "adr-template.md", "0000-template.md"}
+NON_ADR_FILES = {"INDEX.md", "README.md", "index.md", "template.md", "adr-template.md", "0000-template.md"}
 
 
 @dataclass
@@ -89,6 +89,11 @@ def check_glossary(repo: Path, out: list[Finding]) -> bool:
     return True
 
 
+def navigation_index(directory: Path) -> Path:
+    candidates = [directory / name for name in ("INDEX.md", "README.md", "index.md")]
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
 def check_adrs(repo: Path, out: list[Finding]) -> bool:
     adr_dir = repo / "docs" / "adr"
     if not adr_dir.is_dir():
@@ -109,24 +114,28 @@ def check_adrs(repo: Path, out: list[Finding]) -> bool:
         if not title or int(title.group(1)) != number:
             out.append(Finding("adr-title", "error", rel, f"title must be '# {number}. <Title>'"))
         if not ADR_STATUS.search(text):
-            out.append(Finding("adr-status", "error", rel, "needs 'Status: proposed|accepted|deprecated|superseded by NNNN'"))
+            out.append(Finding("adr-status", "error", rel, "needs 'Status: proposed|accepted|rejected|deprecated|superseded by NNNN'"))
         missing = [s for s in ADR_SECTIONS if s not in text]
         if missing:
             # Older ADRs may predate the template; never rewrite history to satisfy a check.
             out.append(Finding("adr-sections", "warn", rel, f"missing sections: {missing}"))
         check_links_and_paths(repo, path, out)
     numbers = [n for n, _ in records]
-    if numbers and numbers != list(range(1, len(numbers) + 1)):
-        out.append(Finding("adr-numbering", "error", "docs/adr", f"ADR numbers must run 1..N without gaps or repeats; found {numbers}"))
-    index = adr_dir / "README.md"
+    if len(numbers) != len(set(numbers)):
+        out.append(Finding("adr-numbering", "error", "docs/adr", f"ADR identities must be unique; found repeated numbers in {numbers}"))
+    elif numbers and numbers != list(range(min(numbers), max(numbers) + 1)):
+        out.append(Finding("adr-numbering-gap", "warn", "docs/adr", f"historical ADR numbering has gaps: {numbers}; preserve identities and number new records after the highest existing number"))
+    index = navigation_index(adr_dir)
+    if sum((adr_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+        out.append(Finding("index-duplicate", "error", _rel(repo, adr_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if records:
         if not index.is_file():
-            out.append(Finding("adr-index-missing", "error", "docs/adr/README.md", "docs/adr/README.md must index every ADR"))
+            out.append(Finding("adr-index-missing", "error", "docs/adr/INDEX.md", "INDEX.md must index every ADR (an established README.md index is also supported)"))
         else:
             listed = set(LINK.findall(index.read_text(encoding="utf-8")))
             for _, path in records:
                 if path.name not in listed:
-                    out.append(Finding("adr-not-indexed", "error", "docs/adr/README.md", f"{path.name} is not linked from the index"))
+                    out.append(Finding("adr-not-indexed", "error", _rel(repo, index), f"{path.name} is not linked from the index"))
             check_links_and_paths(repo, index, out)
     return True
 
@@ -135,7 +144,7 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
     feature_dir = repo / implementation_dir
     if not feature_dir.is_dir():
         return False
-    maps = [p for p in sorted(feature_dir.glob("*.md")) if p.name != "README.md"]
+    maps = [p for p in sorted(feature_dir.glob("*.md")) if p.name not in {"README.md", "INDEX.md", "index.md"}]
     for path in maps:
         rel = _rel(repo, path)
         text = path.read_text(encoding="utf-8")
@@ -147,7 +156,9 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
         if len(text.splitlines()) > 120:
             out.append(Finding("feature-long", "warn", rel, "over 120 lines; consider splitting the feature"))
         check_links_and_paths(repo, path, out)
-    index = feature_dir / "README.md"
+    index = navigation_index(feature_dir)
+    if sum((feature_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+        out.append(Finding("index-duplicate", "error", _rel(repo, feature_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if maps:
         if not index.is_file():
             out.append(Finding("feature-index-missing", "error", _rel(repo, index), "index must list every implementation map"))

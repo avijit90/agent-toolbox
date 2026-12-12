@@ -96,6 +96,8 @@ def load_suites() -> list[Suite]:
     reevaluate = ROOT / "components" / "skills" / "maintain-repo-docs"
     knowledge = ROOT / "components" / "skills" / "create-repo-knowledge-base"
     instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
+    lifecycle = ROOT / "components" / "workflows" / "workspace-lifecycle"
+    discovery = ROOT / "components" / "skills" / "discover-repo-architecture"
     workspace_init = ROOT / "components" / "skills" / "create-workspace-repo"
     workspace_maintain = ROOT / "components" / "skills" / "update-workspace-repo"
     return [
@@ -179,6 +181,20 @@ def load_suites() -> list[Suite]:
             instructions,
         ),
         Suite(
+            "workspace-lifecycle-contract",
+            "contract",
+            "Coordinator report gates, evidence rubrics, read-only snapshots, ownership and navigation defects; live trials reported separately",
+            (PYTHON, "-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            lifecycle,
+        ),
+        Suite(
+            "architecture-discovery-fixtures",
+            "integration",
+            "Architecture discovery eval fixtures: enforced convention, event boundary, preserved dirty and untracked sources; no agent benchmark",
+            (PYTHON, "-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            discovery,
+        ),
+        Suite(
             "init-workspace-repo-contract",
             "integration",
             "Checkout resolver and workspace scaffold against temporary Git fixtures: create, overrides, worktrees, identity, update without overwriting edits, fresh clone",
@@ -188,7 +204,7 @@ def load_suites() -> list[Suite]:
         Suite(
             "maintain-workspace-repo-contract",
             "integration",
-            "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, resolver-copy refresh and conflicts, stable reruns, fresh clone",
+            "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, legacy resolver removal without recreation, stable reruns, fresh clone",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             workspace_maintain,
         ),

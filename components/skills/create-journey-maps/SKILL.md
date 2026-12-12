@@ -7,11 +7,13 @@ description: Discover and create actor-to-outcome Journey maps using existing Fe
 
 Read [references/map-contract.md](references/map-contract.md) before drafting. A Journey begins with an actor's need and ends with an observable outcome; it is not an arbitrary chain of API calls. Read existing Feature map documents as inputs.
 
+New collection navigation uses `INDEX.md`. Keep descriptive entry names inside the collection; no redundant `feature-` or `journey-` prefix is required. Preserve an established index filename until its explicit migration, updating links in the same change.
+
 ## 1. Establish the actor, scope, and destination
 
 Read caller instructions, glossary, existing Journey and Feature indexes, domain notes, contracts, and supplied tests. Use the caller's Journey definition, granularity, and output conventions. Without a convention, propose an actor-to-outcome path using at least two distinct Features as this toolkit's default, not a universal definition. Existing Journeys belong to the update workflow.
 
-Use the requested documentation destination; otherwise reuse the existing shared or local Journey collection. If none exists, use `docs/journey-maps/` with a `README.md` index in the selected documentation repo. Repository count does not determine whether something is a Journey.
+Use the requested documentation destination; otherwise reuse the existing shared or local Journey collection. If none exists, use `docs/journey-maps/` with an `INDEX.md` index in the selected documentation repo. Repository count does not determine whether something is a Journey.
 
 **Done when:** the actor, trigger, intended outcome, participating repos/services, and documentation destination are known, or the specific missing decisions are named.
 

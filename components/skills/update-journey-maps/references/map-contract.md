@@ -16,7 +16,7 @@ Include necessary offline and external steps. Identify their actor, input, outpu
 
 ## Destination, identity, and entry contents
 
-Follow the caller's documentation layout. Without one, use `docs/journey-maps/README.md` and one Markdown entry per scenario in the selected documentation repo. Use stable IDs such as `journey/transfer-administration`; preserve them across renames. Record system scope and participating repositories/services. Keep an index with ID, title, actor/outcome, map location, and unresolved candidates or prerequisites.
+Follow the caller's documentation layout. Without one, use `docs/journey-maps/INDEX.md` and one Markdown entry per scenario in the selected documentation repo. Use stable IDs such as `journey/transfer-administration`; preserve them across renames. Record system scope and participating repositories/services. Keep an index with ID, title, actor/outcome, map location, and unresolved candidates or prerequisites.
 
 Use the caller's format when it preserves the following information; otherwise use a title, ID/scope metadata, and these sections:
 

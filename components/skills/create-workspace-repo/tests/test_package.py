@@ -11,7 +11,7 @@ import unittest
 from workspace_fixtures import PLACEHOLDER_RE, RESOLVER, SCAFFOLD, SKILL
 
 STDLIB = set(getattr(sys, "stdlib_module_names", ())) or {
-    "argparse", "difflib", "hashlib", "json", "os", "re", "subprocess", "sys", "tempfile", "pathlib", "urllib", "__future__",
+    "argparse", "shlex", "difflib", "hashlib", "json", "os", "re", "subprocess", "sys", "tempfile", "pathlib", "urllib", "__future__",
 }
 
 

@@ -214,10 +214,10 @@ MUTANTS = [
     ),
     Mutant(
         "knowledge-adr-numbering-unchecked",
-        "check_knowledge accepts ADR numbers with gaps",
+        "check_knowledge accepts duplicate ADR identities",
         "components/skills/create-repo-knowledge-base/scripts/check_knowledge.py",
         "create-repo-knowledge-base",
-        find="if numbers and numbers != list(range(1, len(numbers) + 1)):",
+        find="if len(numbers) != len(set(numbers)):",
         replace="if False:",
     ),
     Mutant(
@@ -284,12 +284,12 @@ MUTANTS = [
         replace="    if True:\n",
     ),
     Mutant(
-        "workspace-maintain-downgrades-resolver",
-        "an older package replaces a newer, untouched resolver copy",
+        "workspace-maintain-copies-resolver",
+        "the maintenance scaffold starts copying the resolver into the workspace again",
         "components/skills/update-workspace-repo/scripts/scaffold_workspace.py",
         "update-workspace-repo",
-        find='        if item.kind == "resolver" and resolver_version(current) > resolver_version(item.content):\n',
-        replace="        if False:\n",
+        find='    planned.append(plan_gitignore(facts, ws))\n',
+        replace='    planned.append(plan_gitignore(facts, ws))\n    planned.append(Planned(LEGACY_RESOLVER, "template", (SCRIPTS / "setup-workspace.py").read_bytes()))\n',
     ),
     Mutant(
         "workspace-maintain-plan-writes",

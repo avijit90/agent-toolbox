@@ -61,7 +61,7 @@ def a_label_feature_map(repo, fixture):
     needed = ("src/routes/shipments.ts", "src/jobs/queue.ts", "src/jobs/worker.ts")
     for path in sorted((repo / "docs" / "features").glob("*.md")) if (repo / "docs" / "features").is_dir() else []:
         text = _text(path)
-        if path.name != "README.md" and all(n in text for n in needed):
+        if path.name not in {"README.md", "INDEX.md", "index.md"} and all(n in text for n in needed):
             return True, path.name
     return False, "no feature map references all three files"
 

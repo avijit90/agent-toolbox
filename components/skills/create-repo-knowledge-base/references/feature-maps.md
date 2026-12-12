@@ -60,4 +60,4 @@ Rules:
 - Every backticked path exists. Reference symbols by name so a reader can search for them.
 - "Tests: None yet." is a valid, useful answer; don't omit the section.
 - Keep each map under about 80 lines. If a feature needs more, it is probably two features.
-- `docs/features/README.md` lists every map with a one-line summary.
+- `docs/features/INDEX.md` lists every map with a one-line summary.

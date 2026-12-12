@@ -11,7 +11,7 @@ import unittest
 from workspace_fixtures import RESOLVER, SCAFFOLD, SKILL
 
 STDLIB = set(getattr(sys, "stdlib_module_names", ())) or {
-    "argparse", "difflib", "hashlib", "json", "os", "re", "subprocess", "sys", "tempfile", "pathlib", "urllib", "__future__",
+    "argparse", "shlex", "difflib", "hashlib", "json", "os", "re", "subprocess", "sys", "tempfile", "pathlib", "urllib", "__future__",
 }
 
 
@@ -56,16 +56,16 @@ class SkillMetadataTests(unittest.TestCase):
 
     def test_the_maintenance_flow_covers_each_obligation(self):
         for needle in (
-            "inventory --workspace WORKSPACE", "plan --workspace WORKSPACE --facts FACTS.json --diff",
+            'inventory --workspace "$WORKSPACE"', 'plan --workspace "$WORKSPACE" --facts FACTS.json --diff',
             "Wait for the user's approval", "--resolve PATH", "--overwrite PATH", "--adopt PATH",
-            "workspace.local.json", "scripts/setup-workspace.py", "stale-override", "own branch",
-            "proposes no writes", "observed", "documentation tree", "newer",
+            ".workspace/local.json", "scripts/setup-workspace.py", "stale-override", "own branch",
+            "proposes no writes", "observed", "documentation tree", "legacy",
         ):
             self.assertIn(needle, self.text)
 
     def test_scaffold_behavior_the_plan_report_calls_out_lives_in_the_reference(self):
         facts = (SKILL / "references" / "scaffold-facts.md").read_text(encoding="utf-8")
-        for needle in ("canonical two-space JSON", "index READMEs", "RESOLVER_VERSION"):
+        for needle in ("canonical two-space JSON", "INDEX.md", "never generated in the workspace"):
             self.assertIn(needle, facts)
         self.assertNotIn("canonical two-space JSON", self.text, "SKILL.md points at the reference instead of restating it")
 

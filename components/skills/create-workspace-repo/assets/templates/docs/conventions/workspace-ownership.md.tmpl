@@ -27,7 +27,7 @@ Start each entry as one Markdown file. Give it a folder when it gains diagrams o
 - Inside one repo, use relative links.
 - To another repo's published docs, use its default-branch URL.
 - For evidence tied to a revision, use a PR or commit permalink.
-- To read another repo's local branch files, resolve its checkout with `python3 scripts/setup-workspace.py path ID`.
+- To read another repo's local branch files, follow the [checkout instructions]({{agents_link}}): use a local override when present, otherwise the committed default, and validate the Git root and repo identity. The packaged resolver is optional.
 - Update links and maps in the same change that moves or renames what they point to.{{link_check}}
 
 ## Cross-repo work

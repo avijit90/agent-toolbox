@@ -1,3 +1,5 @@
-# Machine-local checkout overrides written by scripts/setup-workspace.py
-workspace.local.json
+# Machine-local checkout overrides; keep personal paths out of shared defaults
+.workspace/local.json
+# Local coordinator evidence; shared metadata remains tracked
+.workspace/runs/
 {{nested_checkouts}}

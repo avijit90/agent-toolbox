@@ -59,12 +59,14 @@ WORKSPACE_SHARED = [
     "scripts/setup-workspace.py",
     "scripts/scaffold_workspace.py",
     "tests/workspace_fixtures.py",
+    "tests/test_metadata_migration.py",
+    "tests/test_index_migration.py",
 ] + [
     f"assets/templates/{name}" for name in (
         "AGENTS.md.tmpl", "CLAUDE.md.tmpl", "GLOSSARY.md.tmpl", "README.md.tmpl", "gitignore.tmpl",
-        "docs/adr/README.md.tmpl", "docs/architecture/README.md.tmpl", "docs/architecture/c1-context.md.tmpl",
-        "docs/architecture/c2-containers.md.tmpl", "docs/conventions/README.md.tmpl",
-        "docs/conventions/workspace-ownership.md.tmpl", "docs/journeys/README.md.tmpl", "docs/journeys/journey.md.tmpl",
+        "docs/adr/INDEX.md.tmpl", "docs/architecture/INDEX.md.tmpl", "docs/architecture/c1-context.md.tmpl",
+        "docs/architecture/c2-containers.md.tmpl", "docs/conventions/INDEX.md.tmpl",
+        "docs/conventions/workspace-ownership.md.tmpl", "docs/journeys/INDEX.md.tmpl", "docs/journeys/journey.md.tmpl",
     )
 ]
 for rel in WORKSPACE_SHARED:
@@ -86,17 +88,21 @@ def check(label: str, ok: bool, detail: str = "") -> None:
 
 def parse_simple_yaml(path: Path) -> dict:
     """Parse root scalar fields and root scalar lists used by source manifests."""
+    source = path.read_text(encoding="utf-8")
+    metadata = re.match(r"^---\n(.*?)\n---(?:\n|$)", source, re.S)
+    if metadata:
+        source = metadata.group(1)
     try:
         import yaml  # type: ignore
 
-        value = yaml.safe_load(path.read_text(encoding="utf-8"))
+        value = yaml.safe_load(source)
         return value if isinstance(value, dict) else {}
     except ImportError:
         pass
 
     result: dict = {}
     current_list: list[str] | None = None
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    for raw in source.splitlines():
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
         if raw.startswith("  - ") and current_list is not None:
@@ -201,6 +207,28 @@ def main() -> None:
     for workflow_dir in discovered.get("workflows", []):
         check(f"workflow {workflow_dir.name} has matching frontmatter name", frontmatter(workflow_dir / "workflow.md").get("name") == workflow_dir.name)
 
+    declared_dependencies = {}
+    for kind in ("agents", "workflows"):
+        for directory in discovered.get(kind, []):
+            reference = f"components/{kind}/{directory.name}"
+            meta = parse_simple_yaml(directory / MARKERS[kind])
+            dependencies = meta.get("depends_on", [])
+            if isinstance(dependencies, str):
+                dependencies = [dependencies]
+            valid = isinstance(dependencies, list) and all(isinstance(dep, str) for dep in dependencies)
+            check(f"{reference} dependencies have a supported shape", valid)
+            declared_dependencies[reference] = dependencies if valid else []
+            for dependency in declared_dependencies[reference]:
+                parts = Path(dependency).parts
+                shape = len(parts) == 3 and parts[0] == "components" and parts[1] in MARKERS and parts[1] != "plugins"
+                check(f"{reference} dependency resolves: {dependency}", shape and (ROOT / dependency / MARKERS[parts[1]]).is_file())
+    for directory in discovered.get("commands", []):
+        meta = frontmatter(directory / "command.md")
+        declared_dependencies[f"components/commands/{directory.name}"] = [meta["depends_on"]] if meta.get("depends_on") else []
+    for plugin, references in plugin_components.items():
+        missing_dependencies = sorted({dep for ref in references for dep in declared_dependencies.get(ref, []) if dep not in references})
+        check(f"{plugin} includes its declared component dependencies", not missing_dependencies, ", ".join(missing_dependencies))
+
     check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
@@ -227,12 +255,20 @@ def main() -> None:
     check("workspace-repo standalone prompt names the contract's resolver statuses and exit codes",
           len(statuses) == 5 and not absent, ", ".join(absent) or f"{len(statuses)} statuses parsed")
     workspace_kit_skills = {
+        "components/skills/discover-repo-architecture",
         "components/skills/create-workspace-repo",
         "components/skills/update-workspace-repo",
         "components/skills/create-repo-docs",
         "components/skills/maintain-repo-docs",
         "components/skills/create-repo-knowledge-base",
     }
+    discovery_evals = COMPONENTS / "skills" / "discover-repo-architecture" / "evals"
+    discovery_cases = json.loads((discovery_evals / "evals.json").read_text(encoding="utf-8")).get("evals", [])
+    check("architecture discovery publishes single-repo and cross-repo evals",
+          {case.get("id") for case in discovery_cases} == {"single-repo", "cross-repo"})
+    check("architecture discovery eval inputs exist and assertions are supplied",
+          all(case.get("prompt") and case.get("expected_output") and case.get("assertions") and case.get("files")
+              and all((discovery_evals / path).exists() for path in case["files"]) for case in discovery_cases))
     mapping_evals = COMPONENTS / "plugins" / "workspace-kit" / "evals"
     for map_type in ("feature", "journey"):
         expected = {f"components/skills/{operation}-{map_type}-maps" for operation in ("create", "update", "audit")}
@@ -245,9 +281,22 @@ def main() -> None:
             check(f"{map_type} forward-tests cover the lifecycle", covered == expected)
             check(f"{map_type} forward-tests have requests and review criteria", all(case.get("prompt") and case.get("review") for case in cases))
 
+    coordinator_components = {
+        f"components/{kind}/{name}"
+        for kind in ("agents", "commands")
+        for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")
+    } | {"components/workflows/workspace-lifecycle"}
+    lifecycle_evals = ROOT / "components/workflows/workspace-lifecycle/evals/evals.json"
+    lifecycle_cases = json.loads(lifecycle_evals.read_text(encoding="utf-8")).get("evals", []) if lifecycle_evals.is_file() else []
+    expected_entrypoints = {f"components/agents/{name}/agent.md" for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")}
+    check("coordinator evals cover all three public role entrypoints", {case.get("entrypoint") for case in lifecycle_cases} == expected_entrypoints)
+    check("coordinator evals declare existing fixtures and behavior assertions", bool(lifecycle_cases) and all(
+        case.get("prompt") and case.get("setup") and case.get("assertions") and case.get("files")
+        and all((ROOT / path).exists() for path in case["files"]) for case in lifecycle_cases))
+    workspace_kit_components = workspace_kit_skills | coordinator_components
     workspace_kit = plugin_components.get("workspace-kit", [])
-    check("workspace-kit bundles workspace, docs, and mapping skills once each",
-          len(workspace_kit) == len(workspace_kit_skills) and set(workspace_kit) == workspace_kit_skills)
+    check("workspace-kit bundles standalone coordinators, workflow, and skills once each",
+          len(workspace_kit) == len(workspace_kit_components) and set(workspace_kit) == workspace_kit_components)
 
     for rel in sorted(ADAPTED_COMPONENTS):
         adapted = ROOT / rel

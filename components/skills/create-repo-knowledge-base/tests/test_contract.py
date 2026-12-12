@@ -61,6 +61,20 @@ class ReferenceOutputTests(RepoCase):
                 failed = [e for e in result["expectations"] if e["passed"] is False]
                 self.assertEqual(failed, [], json.dumps(failed, indent=2))
 
+    def test_established_legacy_navigation_indexes_still_validate(self):
+        repo = self.repo("shipments-full-knowledge-base")
+        for directory in (repo / "docs/adr", repo / "docs/features"):
+            (directory / "INDEX.md").rename(directory / "README.md")
+        self.assertNotIn("adr-index-missing", self.ids(repo))
+        self.assertNotIn("feature-index-missing", self.ids(repo))
+        self.assertNotIn("feature-sections", self.ids(repo))
+
+    def test_competing_navigation_indexes_are_reported(self):
+        repo = self.repo("shipments-full-knowledge-base")
+        index = repo / "docs/adr/INDEX.md"
+        (index.parent / "README.md").write_bytes(index.read_bytes())
+        self.assertIn("index-duplicate", self.ids(repo))
+
     def test_raw_fixtures_fail(self):
         for name, fixture in CASES.items():
             with self.subTest(eval=name):
@@ -118,6 +132,14 @@ class AdrDefectTests(RepoCase):
     def test_numbering_gap(self):
         repo, adr = self.adr_dir()
         (adr / "0003-print-labels-in-a-background-worker.md").rename(adr / "0005-print-labels-in-a-background-worker.md")
+        self.assertIn("adr-numbering-gap", self.ids(repo, "warn"))
+        self.assertNotIn("adr-numbering", self.ids(repo))
+
+    def test_historical_zero_number_is_preserved_but_duplicate_identities_fail(self):
+        repo, adr = self.adr_dir()
+        (adr / "0000-historical-choice.md").write_text("# 0. Historical choice\n\nStatus: superseded by 0001\n")
+        self.assertNotIn("adr-numbering", self.ids(repo))
+        shutil.copy(adr / "0001-use-fastify.md", adr / "0001-duplicate-choice.md")
         self.assertIn("adr-numbering", self.ids(repo))
 
     def test_bad_filename(self):
@@ -144,12 +166,12 @@ class AdrDefectTests(RepoCase):
 
     def test_index_missing(self):
         repo, adr = self.adr_dir()
-        (adr / "README.md").unlink()
+        (adr / "INDEX.md").unlink()
         self.assertIn("adr-index-missing", self.ids(repo))
 
     def test_broken_link_in_index(self):
         repo, adr = self.adr_dir()
-        self.edit(adr / "README.md", None, "\n- See [ADR 9](0009-missing.md).\n")
+        self.edit(adr / "INDEX.md", None, "\n- See [ADR 9](0009-missing.md).\n")
         self.assertIn("broken-link", self.ids(repo))
 
 

@@ -6,7 +6,7 @@ JSON (see ``references/scaffold-facts.md``), then decides per file:
 
   create     the file is missing                      -> written
   update     generated earlier, untouched, now stale  -> rewritten
-  merge      .gitignore / workspace.repos.json gaps   -> missing lines or repos appended
+  merge      .gitignore / .workspace/repos.json gaps   -> missing lines or repos appended
   unchanged  already matches                          -> nothing
   preserve   exists but was never generated (user-owned) -> nothing
   customized generated earlier, edited since, generator output unchanged -> nothing
@@ -14,11 +14,9 @@ JSON (see ``references/scaffold-facts.md``), then decides per file:
   deleted    generated earlier, removed since         -> nothing (``--include-deleted`` restores)
   orphaned   generated earlier, no longer produced    -> nothing, reported (dropped
              from the record once removed; --adopt keeps it as user-owned)
-  newer      the workspace's resolver copy is a newer version than this package's
-             -> nothing, reported (never downgraded; --overwrite forces it)
   overwrite / resolve / adopt   explicit conflict resolutions (see flags)
 
-The committed record ``.workspace-scaffold.json`` stores the template version,
+The committed record ``.workspace/scaffold.json`` stores the template version,
 the resolved layout, the facts, and a content hash per generated file. It is
 how a later run tells an untouched generated file from a customized one. No
 timestamps are recorded, so a rerun with the same inputs is byte-identical.
@@ -56,17 +54,17 @@ import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
-TEMPLATE_VERSION = "1"
+TEMPLATE_VERSION = "4"
 SCHEMA = 1
-RECORD = ".workspace-scaffold.json"
-MANIFEST = "workspace.repos.json"
-LOCAL = "workspace.local.json"
-RESOLVER_TARGET = "scripts/setup-workspace.py"
+RECORD = ".workspace/scaffold.json"
+MANIFEST = ".workspace/repos.json"
+LOCAL = ".workspace/local.json"
+LEGACY_METADATA = {"workspace.repos.json": MANIFEST, "workspace.local.json": LOCAL, ".workspace-scaffold.json": RECORD}
+LEGACY_RESOLVER = "scripts/setup-workspace.py"
 TODO = "TODO(workspace-repo):"
 
 SCRIPTS = Path(__file__).resolve().parent
 TEMPLATES = SCRIPTS.parent / "assets" / "templates"
-RESOLVER_SOURCE = SCRIPTS / "setup-workspace.py"
 
 EXIT_OK = 0
 EXIT_CONFLICT = 1
@@ -76,7 +74,6 @@ EXIT_EXISTS = 3
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SLOT_RE = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
-RESOLVER_VERSION_RE = re.compile(rb"^RESOLVER_VERSION = (\d+)[ \t]*$", re.M)
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
 LAYOUT_DEFAULTS = {
@@ -170,11 +167,6 @@ def machine_local(value: str) -> bool:
     """An absolute, ``~``, or ``file://`` location: valid on one machine only."""
     value = value.strip()
     return value.lower().startswith("file:") or not portable_relative(value)
-
-
-def resolver_version(data: bytes | None) -> int:
-    match = RESOLVER_VERSION_RE.search(data or b"")
-    return int(match.group(1)) if match else 0
 
 
 def inside_relative(value: str) -> bool:
@@ -367,7 +359,7 @@ def normalize_facts(raw) -> dict:
             "clone_url": _local_url_check(
                 _opt(repo, "clone_url", str, where, errors), f"{where}.clone_url",
                 f"leave clone_url out (or use a remote URL or a workspace-relative path) and record this checkout "
-                f"with `python3 scripts/setup-workspace.py override {repo_id} PATH`, which stays machine-local", errors),
+                f"with the skill's packaged resolver (`override {repo_id} PATH`), which stays machine-local", errors),
             "owner": _opt(repo, "owner", str, where, errors, allow_null=True),
             "area": _opt(repo, "area", str, where, errors),
             "web_url": _local_url_check(_opt(repo, "web_url", str, where, errors), f"{where}.web_url",
@@ -410,10 +402,10 @@ def normalize_facts(raw) -> dict:
                             continue
                         normalized.append({"name": inline(env["name"]), "doc": doc})
                     environments = normalized
-            inventory = infra.get("inventory", "docs/inventory/README.md")
+            inventory = infra.get("inventory", "docs/inventory/INDEX.md")
             if not isinstance(inventory, str) or not portable_relative(inventory):
                 errors.append("infrastructure.inventory must be repo-relative")
-                inventory = "docs/inventory/README.md"
+                inventory = "docs/inventory/INDEX.md"
             facts["infrastructure"] = {"repo": infra["repo"], "environments": environments, "inventory": inventory}
 
     if "tracker" not in raw:
@@ -664,6 +656,20 @@ class Workspace:
         return sorted(p.name for p in directory.iterdir() if p.is_file() and p.suffix == ".md" and p.name not in exclude)
 
 
+def navigation_index(ws: Workspace, directory: str) -> str:
+    """New navigation uses INDEX; legacy/user-owned names stay until explicit migration."""
+    modern, legacy = f"{directory}/INDEX.md", f"{directory}/README.md"
+    record = load_record(ws) or {"files": {}}
+    if ws.exists(modern) or modern in record["files"]:
+        return modern
+    if ws.exists(legacy) or legacy in record["files"]:
+        return legacy
+    custom = f"{directory}/index.md"
+    if ws.exists(custom) or custom in record["files"]:
+        return custom
+    return modern
+
+
 def render_template(name: str, slots: dict[str, str]) -> bytes:
     text = (TEMPLATES / name).read_text(encoding="utf-8")
     missing = sorted({m.group(1) for m in SLOT_RE.finditer(text)} - set(slots))
@@ -769,16 +775,16 @@ def _tracker_rules(facts: dict) -> str:
     )
 
 
-def _where_to_look(facts: dict, layout: dict, from_file: str) -> str:
+def _where_to_look(facts: dict, layout: dict, from_file: str, ws: Workspace) -> str:
     def link(target: str, label: str) -> str:
         return f"[{label}]({relative_link(from_file, target)})"
 
     lines = [
         f"- Project-wide terms: {link(layout['glossary'], layout['glossary'])}. Terms used by one repo live in that repo's glossary.",
-        f"- Decisions that bind several repos: {link(layout['adr'] + '/README.md', layout['adr'] + '/')}. Read the relevant record before changing what it covers.",
+        f"- Decisions that bind several repos: {link(navigation_index(ws, layout['adr']), layout['adr'] + '/')}. Read the relevant record before changing what it covers.",
         f"- Where a doc belongs, link rules, and cross-repo issue rules: {link(layout['conventions'] + '/workspace-ownership.md', layout['conventions'] + '/workspace-ownership.md')}. Read before adding, moving, or linking a doc.",
-        f"- System context and containers (C1/C2): {link(layout['architecture'] + '/README.md', layout['architecture'] + '/')}. Component and code views live in the owning repo.",
-        f"- Cross-repo Journeys: {link(layout['journeys'] + '/README.md', layout['journeys'] + '/')}. Each Journey links the Feature docs of the repos that own them.",
+        f"- System context and containers (C1/C2): {link(navigation_index(ws, layout['architecture']), layout['architecture'] + '/')}. Component and code views live in the owning repo.",
+        f"- Cross-repo Journeys: {link(navigation_index(ws, layout['journeys']), layout['journeys'] + '/')}. Each Journey links the Feature docs of the repos that own them.",
     ]
     infra = facts["infrastructure"]
     if infra is UNKNOWN:
@@ -786,7 +792,7 @@ def _where_to_look(facts: dict, layout: dict, from_file: str) -> str:
     elif infra is not None:
         lines.append(
             f"- Deployment environments and the stack inventory: owned by `{infra['repo']}`, which owns the IaC; "
-            f"linked from {link(layout['architecture'] + '/README.md', layout['architecture'] + '/README.md')}."
+            f"linked from {link(navigation_index(ws, layout['architecture']), navigation_index(ws, layout['architecture']))}."
         )
     return "\n".join(lines)
 
@@ -961,7 +967,7 @@ def _journey_body(journey: dict, facts: dict) -> dict[str, str]:
 class Planned:
     def __init__(self, path: str, kind: str, content: bytes | None, template: str | None = None, error: str | None = None):
         self.path = path
-        self.kind = kind  # template | resolver | manifest | gitignore
+        self.kind = kind  # template | manifest | gitignore
         self.content = content
         self.template = template
         self.error = error
@@ -1031,11 +1037,11 @@ def plan_gitignore(facts: dict, ws: Workspace) -> Planned:
         return Planned(".gitignore", "gitignore", render_template("gitignore.tmpl", {"nested_checkouts": block}), "gitignore.tmpl")
     text = current.decode("utf-8", errors="replace")
     present = {line.strip().rstrip("/").lstrip("/") for line in text.splitlines()}
-    wanted = [LOCAL] + nested
+    wanted = [LOCAL, ".workspace/runs/"] + nested
     missing = [line for line in wanted if line.strip("/") not in present]
     if not missing:
         return Planned(".gitignore", "gitignore", current)
-    addition = "# Workspace checkout overrides and nested checkouts (scripts/setup-workspace.py)\n" + "\n".join(missing) + "\n"
+    addition = "# Workspace checkout overrides and nested checkouts\n" + "\n".join(missing) + "\n"
     separator = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
     return Planned(".gitignore", "gitignore", (text + separator + addition).encode("utf-8"))
 
@@ -1054,7 +1060,7 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     tracker_section = "" if facts["tracker"] is None else "\n## Cross-repo work\n\n" + tracker_rules
     add("AGENTS.md", "AGENTS.md.tmpl", {
         "repo_map": _repo_map(facts),
-        "where_to_look": _where_to_look(facts, layout, "AGENTS.md"),
+        "where_to_look": _where_to_look(facts, layout, "AGENTS.md", ws),
         "tracker_section": tracker_section,
     })
     if facts["claude_import"]:
@@ -1068,6 +1074,7 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     clone_step = "1. Clone this repo next to the repos you work on" + (f": `git clone {ws_url}`." if ws_url is not UNKNOWN else ".")
     layout_lines = [
         "- `AGENTS.md`: agent entry point and repo map",
+        "- `.workspace/`: workspace configuration, internal metadata, and future workspace tooling",
     ]
     if facts["claude_import"]:
         layout_lines.append("- `CLAUDE.md`: imports `AGENTS.md`")
@@ -1075,7 +1082,6 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
         f"- `{layout['glossary']}`: project-wide terms",
         f"- `{MANIFEST}`: committed repo map with default checkout paths",
         f"- `{LOCAL}`: ignored machine-local overrides, created when needed",
-        f"- `{RESOLVER_TARGET}`: checkout resolver",
         f"- `{layout['adr']}/`: decisions that bind several repos",
         f"- `{layout['conventions']}/`: working rules for every repo, including where each doc belongs",
         f"- `{layout['architecture']}/`: system context, containers, and deployment links",
@@ -1093,12 +1099,11 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
 
     planned.append(plan_manifest(facts, ws, advisories))
     planned.append(plan_gitignore(facts, ws))
-    planned.append(Planned(RESOLVER_TARGET, "resolver", RESOLVER_SOURCE.read_bytes()))
 
     adr_dir = layout["adr"]
-    adrs = ws.markdown_files(adr_dir, {"README.md"})
+    adrs = ws.markdown_files(adr_dir, {"README.md", "INDEX.md", "index.md"})
     adr_index = "\n".join(f"- [{first_heading(ws.path(adr_dir) / name) or name}]({quote(name)})" for name in adrs) or "No project-level decisions are recorded yet."
-    add(f"{adr_dir}/README.md", "docs/adr/README.md.tmpl", {
+    add(navigation_index(ws, adr_dir), "docs/adr/INDEX.md.tmpl", {
         "adr_index": adr_index, "repo_adrs": _repo_docs(facts, "adr", "Repo decisions"),
     })
 
@@ -1106,9 +1111,9 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     conventions = ["- [Workspace ownership](workspace-ownership.md): where each doc lives, how to link across repos, and how cross-repo work is tracked."]
     conventions += [
         f"- [{first_heading(ws.path(conv_dir) / name) or name}]({quote(name)})"
-        for name in ws.markdown_files(conv_dir, {"README.md", "workspace-ownership.md"})
+        for name in ws.markdown_files(conv_dir, {"README.md", "INDEX.md", "index.md", "workspace-ownership.md"})
     ]
-    add(f"{conv_dir}/README.md", "docs/conventions/README.md.tmpl", {"conventions_index": "\n".join(conventions)})
+    add(navigation_index(ws, conv_dir), "docs/conventions/INDEX.md.tmpl", {"conventions_index": "\n".join(conventions)})
 
     infra = facts["infrastructure"]
     rows = [
@@ -1131,6 +1136,7 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     docs_check = facts["docs_check"]
     add(f"{conv_dir}/workspace-ownership.md", "docs/conventions/workspace-ownership.md.tmpl", {
         "ownership_rows": "\n".join(rows),
+        "agents_link": relative_link(f"{conv_dir}/workspace-ownership.md", "AGENTS.md"),
         "architecture_dir": f"`{layout['architecture']}/`",
         "link_check": f" Check links with `{docs_check}`." if docs_check is not UNKNOWN else "",
         "tracker_rules": tracker_rules,
@@ -1140,13 +1146,13 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     systems = system_files(facts, layout)
     if facts["systems"] is UNKNOWN:
         system_views = (
-            f"- [System context (C1)]({relative_link(arch + '/README.md', systems[0][1])}) · "
-            f"[containers (C2)]({relative_link(arch + '/README.md', systems[0][2])})"
+            f"- [System context (C1)]({relative_link(navigation_index(ws, arch), systems[0][1])}) · "
+            f"[containers (C2)]({relative_link(navigation_index(ws, arch), systems[0][2])})"
         )
     else:
         system_views = "\n".join(
-            f"- **{system['name']}**: [system context (C1)]({relative_link(arch + '/README.md', c1)}) · "
-            f"[containers (C2)]({relative_link(arch + '/README.md', c2)})"
+            f"- **{system['name']}**: [system context (C1)]({relative_link(navigation_index(ws, arch), c1)}) · "
+            f"[containers (C2)]({relative_link(navigation_index(ws, arch), c2)})"
             for system, c1, c2 in systems
         )
     with_views = [repo for repo in facts["repos"] if "architecture" in repo["docs"]]
@@ -1158,11 +1164,11 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     produced = {PurePosixPath(path).name for _, c1, c2 in systems for path in (c1, c2)}
     other_docs = [
         f"- [{first_heading(ws.path(arch) / name) or name}]({quote(name)})"
-        for name in ws.markdown_files(arch, {"README.md"} | produced)
+        for name in ws.markdown_files(arch, {"README.md", "INDEX.md", "index.md"} | produced)
     ]
     if other_docs:
         system_views += "\n\nOther architecture docs in this folder:\n\n" + "\n".join(other_docs)
-    add(f"{arch}/README.md", "docs/architecture/README.md.tmpl", {
+    add(navigation_index(ws, arch), "docs/architecture/INDEX.md.tmpl", {
         "system_views": system_views,
         "repo_views": "\n\n".join(repo_views),
         "deployment_section": _deployment_section(facts),
@@ -1195,12 +1201,12 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
             advisories.append(f"journey {journey['id']!r} links {len(journey['features'])} Feature(s); a Journey connects two or more")
     index += [
         f"- [{first_heading(ws.path(journeys_dir) / name) or name}]({quote(name)})"
-        for name in ws.markdown_files(journeys_dir, {"README.md"} | generated)
+        for name in ws.markdown_files(journeys_dir, {"README.md", "INDEX.md", "index.md"} | generated)
     ]
     journey_index = "\n".join(index) or (
         "No Journeys are mapped yet. Map one from its trigger to its outcome, linking the Feature docs of each repo it crosses."
     )
-    add(f"{journeys_dir}/README.md", "docs/journeys/README.md.tmpl", {
+    add(navigation_index(ws, journeys_dir), "docs/journeys/INDEX.md.tmpl", {
         "journey_index": journey_index, "repo_features": _repo_docs(facts, "features", "Feature docs by repo"),
     })
     for journey in facts["journeys"]:
@@ -1210,6 +1216,128 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
 
 # --------------------------------------------------------------------------
 # Record and decisions
+
+
+def check_metadata_layout(ws: Workspace, allow_legacy: bool = False) -> None:
+    directory = ws.path(".workspace")
+    if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+        raise UsageError(".workspace must be a directory inside the workspace, not a symlink or file")
+    if escapes(ws, RECORD):
+        raise UsageError(f"{RECORD} points outside the workspace")
+    legacy = [path for path in LEGACY_METADATA if os.path.lexists(ws.path(path))]
+    if legacy and not allow_legacy:
+        raise UsageError("legacy workspace metadata found: " + ", ".join(legacy) +
+                         "; run the packaged scaffold's migrate --workspace WORKSPACE --json, review its plan, then add --apply")
+
+
+def migrate_metadata(ws_root: Path, apply: bool) -> tuple[int, dict]:
+    """Move legacy metadata explicitly; dry-run by default and never overwrite."""
+    ws = Workspace(ws_root)
+    check_metadata_layout(ws, allow_legacy=True)
+    moves, conflicts = [], []
+    record_content = None
+    for source, target in LEGACY_METADATA.items():
+        old = ws.path(source)
+        if not os.path.lexists(old):
+            continue
+        if old.is_symlink() or not old.is_file():
+            conflicts.append(f"{source}: expected a regular file; reconcile this path before migration")
+        if os.path.lexists(ws.path(target)):
+            conflicts.append(f"{target} already exists; reconcile duplicate metadata before migration")
+        if old.is_file() and not old.is_symlink():
+            try:
+                data = json.loads(old.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("expected an object")
+                if target == RECORD:
+                    files, adopted = data.get("files", {}), data.get("adopted", [])
+                    if not isinstance(files, dict) or not isinstance(adopted, list) or not all(isinstance(p, str) for p in adopted):
+                        raise ValueError("invalid scaffold record")
+                    renamed = {LEGACY_METADATA.get(path, path): entry for path, entry in files.items()}
+                    if len(renamed) != len(files):
+                        raise ValueError("duplicate file entries after path migration")
+                    data["files"] = renamed
+                    data["adopted"] = [LEGACY_METADATA.get(path, path) for path in adopted]
+                    record_content = dump_json(data).encode("utf-8")
+            except (OSError, ValueError, UnicodeDecodeError) as exc:
+                conflicts.append(f"{source}: cannot migrate JSON ({exc})")
+        moves.append({"source": source, "path": target, "action": "move"})
+    ignore = ws.read(".gitignore") or b""
+    ignore_text = ignore.decode("utf-8", errors="replace")
+    present = {line.strip().strip("/") for line in ignore_text.splitlines()}
+    missing_ignores = [pattern for pattern in (LOCAL, ".workspace/runs/") if pattern.strip("/") not in present]
+    if moves and missing_ignores:
+        ignore_text += ("\n" if ignore_text and not ignore_text.endswith("\n") else "") + "\n".join(missing_ignores) + "\n"
+    ignore_path = ws.path(".gitignore")
+    if moves and (ignore_path.is_symlink() or (ignore_path.exists() and not ignore_path.is_file())):
+        conflicts.append(".gitignore must be a regular file inside the workspace before migration")
+    report = {"mode": "migrate", "workspace": str(ws_root), "applied": False,
+              "actions": moves, "conflicts": conflicts,
+              "gitignore_update": bool(moves and ignore_text.encode("utf-8") != ignore)}
+    if conflicts:
+        return EXIT_CONFLICT, report
+    if apply and moves:
+        try:
+            ws.path(".workspace").mkdir(exist_ok=True)
+            # Ignore personal metadata before moving it into the new location.
+            if report["gitignore_update"]:
+                ws.path(".gitignore").write_text(ignore_text, encoding="utf-8")
+            for move in moves:
+                target = ws.path(move["path"])
+                if os.path.lexists(target):
+                    raise OSError(f"{move['path']} appeared during migration; kept both files")
+                ws.path(move["source"]).rename(target)
+                if move["path"] == RECORD:
+                    target.write_bytes(record_content)
+            report["applied"] = True
+        except OSError as exc:
+            report["error"] = f"migration stopped ({exc}); completed moves are kept; review and rerun"
+            return EXIT_USAGE, report
+    return EXIT_OK, report
+
+
+def migrate_indexes(ws_root: Path, apply: bool) -> tuple[int, dict]:
+    """Plan explicit README -> INDEX moves only for untouched recorded navigation."""
+    ws = Workspace(ws_root)
+    check_metadata_layout(ws)
+    record = load_record(ws) or {"files": {}, "adopted": []}
+    layout = {key: value["path"] for key, value in inventory(ws_root)["layout"].items()}
+    moves, conflicts = [], []
+    for slot in ("adr", "conventions", "architecture", "journeys"):
+        source, target = f"{layout[slot]}/README.md", f"{layout[slot]}/INDEX.md"
+        old = ws.path(source)
+        if not os.path.lexists(old):
+            continue
+        entry = record["files"].get(source)
+        if old.is_symlink() or not old.is_file() or escapes(ws, source):
+            conflicts.append(f"{source}: expected a regular file inside the workspace")
+        elif not entry or sha256(old.read_bytes()) != entry.get("sha256"):
+            conflicts.append(f"{source}: user-owned or customized; keep it or reconcile an explicit rename first")
+        if os.path.lexists(ws.path(target)) or target in record["files"]:
+            conflicts.append(f"{target} already exists or is recorded; reconcile competing indexes first")
+        moves.append({"source": source, "path": target, "action": "move"})
+    report = {"mode": "migrate-indexes", "workspace": str(ws_root), "applied": False,
+              "actions": moves, "conflicts": conflicts, "gitignore_update": False}
+    if conflicts:
+        return EXIT_CONFLICT, report
+    if apply and moves:
+        try:
+            for move in moves:
+                target = ws.path(move["path"])
+                if os.path.lexists(target):
+                    raise OSError(f"{move['path']} appeared during migration; kept both files")
+                ws.path(move["source"]).rename(target)
+                entry = record["files"].pop(move["source"])
+                if isinstance(entry.get("template"), str):
+                    entry["template"] = str(PurePosixPath(entry["template"]).with_name(PurePosixPath(entry["template"]).name.replace("README", "INDEX")))
+                record["files"][move["path"]] = entry
+                # Record each completed move so a filesystem failure can be resumed safely.
+                ws.path(RECORD).write_text(dump_json(record), encoding="utf-8")
+            report["applied"] = True
+        except OSError as exc:
+            report["error"] = f"index migration stopped ({exc}); completed moves are kept; review the scaffold record and rerun"
+            return EXIT_USAGE, report
+    return EXIT_OK, report
 
 
 def load_record(ws: Workspace) -> dict | None:
@@ -1287,10 +1415,6 @@ def decide(item: Planned, ws: Workspace, record: dict, options) -> dict:
     if entry is None:
         return {**action, "action": "preserve", "reason": "user-owned: not generated by the scaffold"}
     if current_hash == entry.get("sha256"):
-        if item.kind == "resolver" and resolver_version(current) > resolver_version(item.content):
-            return {**action, "action": "newer", "reason": (
-                f"resolver version {resolver_version(current)} is newer than this package's {resolver_version(item.content)}; "
-                "kept, not downgraded: run a newer package, or --overwrite to downgrade")}
         return {**action, "action": "update", "reason": "generated earlier and untouched; refreshed"}
     if proposed_hash == entry.get("sha256"):
         return {**action, "action": "customized", "reason": "edited since generated; generator output unchanged, so kept"}
@@ -1362,8 +1486,8 @@ def advise_user_owned(ws: Workspace, facts: dict, layout: dict, actions: list[di
     kept = {"preserve", "customized", "conflict"}
     if by_path.get("README.md") in kept:
         text = (ws.read("README.md") or b"").decode("utf-8", errors="replace")
-        if "setup-workspace.py" not in text:
-            advisories.append("README.md does not mention scripts/setup-workspace.py; add the setup steps (resolve, clone, override) by hand")
+        if not all(name in text for name in (MANIFEST, LOCAL, "AGENTS.md")):
+            advisories.append("README.md lacks portable checkout setup; explain shared defaults, ignored local overrides, and the AGENTS.md checkout instructions")
     glossary = layout["glossary"]
     if by_path.get(glossary) in kept:
         text = (ws.read(glossary) or b"").decode("utf-8", errors="replace").casefold()
@@ -1372,8 +1496,8 @@ def advise_user_owned(ws: Workspace, facts: dict, layout: dict, actions: list[di
                 advisories.append(f"{glossary} does not define {entry['term']!r} from the facts; add it by hand, since the file is kept as is")
     if by_path.get("AGENTS.md") in kept:
         text = (ws.read("AGENTS.md") or b"").decode("utf-8", errors="replace")
-        if "setup-workspace.py" not in text:
-            advisories.append("AGENTS.md does not mention scripts/setup-workspace.py; add the resolver command so agents resolve checkouts first")
+        if not all(needle in text for needle in (MANIFEST, LOCAL, "rev-parse --show-toplevel", "remote -v")):
+            advisories.append("AGENTS.md lacks self-contained checkout resolution; explain shared defaults, local override precedence, and Git root and remote validation without requiring a skill")
         for repo in facts["repos"]:
             if repo["id"] not in text:
                 advisories.append(f"AGENTS.md does not mention repo {repo['id']!r}; add it to the repo map with its instruction files")
@@ -1426,6 +1550,7 @@ def advise_links(ws: Workspace, facts: dict, advisories: list[str]) -> None:
 def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int, dict]:
     EMITTED_TODOS.clear()
     ws = Workspace(ws_root)
+    check_metadata_layout(ws)
     record = load_record(ws)
     if facts_path is not None:
         try:
@@ -1447,6 +1572,14 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
     layout, origin = resolve_layout(facts, record, ws)
     advisories: list[str] = []
     planned = plan_files(facts, layout, ws, advisories)
+    for slot in ("adr", "conventions", "architecture", "journeys"):
+        old, modern = f"{layout[slot]}/README.md", f"{layout[slot]}/INDEX.md"
+        if ws.exists(old):
+            advisories.append(f"{old} is a legacy navigation index; retained without creating a competing INDEX.md. Use migrate-indexes to review an ownership-safe rename")
+            if ws.exists(modern):
+                advisories.append(f"both {old} and {modern} exist; review their roles and keep one canonical navigation index")
+    if ws.exists(LEGACY_RESOLVER):
+        advisories.append(f"{LEGACY_RESOLVER} is a legacy workspace copy; kept as is. Use the self-contained checkout instructions or optional packaged resolver, review local customizations, and remove the copy when ready")
     advise_links(ws, facts, advisories)
     paths = [item.path for item in planned]
     duplicates = sorted({p for p in paths if paths.count(p) > 1})
@@ -1502,8 +1635,6 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
                 try:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(by_path[action["path"]].content)
-                    if action["kind"] == "resolver":
-                        target.chmod(0o755)
                 except OSError as exc:
                     reason = exc.strerror or str(exc)
                     failures.append(f"{action['path']}: {reason}")
@@ -1512,7 +1643,7 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
         new_record = dump_json(build_record(base_record, facts_raw, layout, planned, actions)).encode("utf-8")
         try:
             if ws.read(RECORD) != new_record:
-                ws.root.mkdir(parents=True, exist_ok=True)
+                ws.path(RECORD).parent.mkdir(parents=True, exist_ok=True)
                 ws.path(RECORD).write_bytes(new_record)
         except OSError as exc:
             failures.append(f"{RECORD}: {exc.strerror or exc}")
@@ -1544,6 +1675,7 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
 
 def inventory(ws_root: Path) -> dict:
     ws = Workspace(ws_root)
+    check_metadata_layout(ws)
     record = load_record(ws)
     recorded_layout = (record or {}).get("layout", {})
     layout = {}
@@ -1554,10 +1686,12 @@ def inventory(ws_root: Path) -> dict:
             found = next((c for c in LAYOUT_CANDIDATES[key] if ws.exists(c)), None)
             origin = "default (absent)" if found is None else ("default" if found == default else "detected")
             layout[key] = {"path": found or default, "from": origin}
-    paths = ["AGENTS.md", "CLAUDE.md", "README.md", layout["glossary"]["path"], ".gitignore", MANIFEST, RESOLVER_TARGET,
-             f"{layout['adr']['path']}/README.md", f"{layout['conventions']['path']}/README.md",
-             f"{layout['conventions']['path']}/workspace-ownership.md", f"{layout['architecture']['path']}/README.md",
-             f"{layout['journeys']['path']}/README.md"]
+    paths = ["AGENTS.md", "CLAUDE.md", "README.md", layout["glossary"]["path"], ".gitignore", MANIFEST,
+             navigation_index(ws, layout["adr"]["path"]), navigation_index(ws, layout["conventions"]["path"]),
+             f"{layout['conventions']['path']}/workspace-ownership.md", navigation_index(ws, layout["architecture"]["path"]),
+             navigation_index(ws, layout["journeys"]["path"])]
+    if ws.exists(LEGACY_RESOLVER):
+        paths.append(LEGACY_RESOLVER)
     files = (record or {}).get("files", {})
     for path in files:
         if path not in paths:
@@ -1593,6 +1727,7 @@ def inventory(ws_root: Path) -> dict:
             pass
     gitignore = (ws.read(".gitignore") or b"").decode("utf-8", errors="replace")
     ignores_local = any(line.strip().strip("/") == LOCAL for line in gitignore.splitlines())
+    ignores_runs = any(line.strip().strip("/") == ".workspace/runs" for line in gitignore.splitlines())
     if record is not None and isinstance(record.get("facts"), dict):
         skeleton, source = record["facts"], "record"
     else:
@@ -1616,6 +1751,7 @@ def inventory(ws_root: Path) -> dict:
         "files": entries,
         "manifest": manifest,
         "gitignore_ignores_local": ignores_local,
+        "gitignore_ignores_runs": ignores_runs,
         "local_overrides_present": ws.read(LOCAL) is not None,
         "facts_skeleton_source": source,
         "facts_skeleton": skeleton,
@@ -1634,6 +1770,17 @@ def print_report(report: dict, as_json: bool) -> None:
         print(f"error: {report['error']}", file=sys.stderr)
         for path in report.get("existing", []):
             print(f"  exists: {path}", file=sys.stderr)
+        return
+    if report.get("mode") in {"migrate", "migrate-indexes"}:
+        print(f"workspace: {report['workspace']} (metadata migration, {'applied' if report['applied'] else 'planned'})")
+        for move in report["actions"]:
+            print(f"  move {move['source']} -> {move['path']}")
+        if report["gitignore_update"]:
+            print(f"  .gitignore: add {LOCAL}")
+        for conflict in report["conflicts"]:
+            print(f"  conflict: {conflict}")
+        if report.get("error"):
+            print(report["error"], file=sys.stderr)
         return
     if "files" in report and "actions" not in report:
         print(f"workspace: {report['workspace']} ({'scaffolded' if report['scaffolded'] else 'not scaffolded'})")
@@ -1690,6 +1837,12 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--diff", action="store_true", help="include diffs for updates, merges, and conflicts")
     inv = sub.add_parser("inventory", help="classify an existing workspace's files; print a facts skeleton")
     common(inv)
+    migration = sub.add_parser("migrate", help="plan migration of legacy root metadata into .workspace")
+    common(migration)
+    migration.add_argument("--apply", action="store_true", help="apply the reviewed metadata migration")
+    indexes = sub.add_parser("migrate-indexes", help="plan ownership-safe internal README index renames")
+    common(indexes)
+    indexes.add_argument("--apply", action="store_true", help="apply reviewed navigation index moves")
     return parser
 
 
@@ -1697,6 +1850,13 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     ws_root = Path(os.path.normpath(os.path.abspath(os.path.expanduser(str(args.workspace)))))
     try:
+        if args.command in {"migrate", "migrate-indexes"}:
+            if not ws_root.is_dir():
+                raise UsageError(f"{ws_root} is not a directory")
+            migrate = migrate_metadata if args.command == "migrate" else migrate_indexes
+            code, report = migrate(ws_root, args.apply)
+            print_report(report, args.json)
+            return code
         if args.command == "inventory":
             if not ws_root.is_dir():
                 raise UsageError(f"{ws_root} is not a directory")

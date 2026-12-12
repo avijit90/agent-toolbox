@@ -75,7 +75,6 @@ def tree_bytes(root: Path) -> dict[str, bytes]:
 def generated_text(root: Path) -> dict[str, str]:
     return {
         rel: data.decode("utf-8") for rel, data in tree_bytes(root).items()
-        if rel not in {"scripts/setup-workspace.py"}
     }
 
 
@@ -129,7 +128,7 @@ class TempCase(unittest.TestCase):
 
     def assert_portable(self, workspace: Path) -> None:
         """The committed manifest and scaffold record carry no machine-specific path anywhere."""
-        for name in ("workspace.repos.json", ".workspace-scaffold.json"):
+        for name in (".workspace/repos.json", ".workspace/scaffold.json"):
             path = workspace / name
             if path.is_file():
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -180,7 +179,7 @@ def orchard_facts() -> dict:
             {"id": "orchard-infra", "purpose": "Terraform for every Orchard Freight environment", "instructions": ["CLAUDE.md"],
              "clone_url": "https://github.com/orchard-freight/orchard-infra.git", "owner": "Platform Guild", "area": "Platform"},
         ],
-        "infrastructure": {"repo": "orchard-infra", "environments": [
+        "infrastructure": {"repo": "orchard-infra", "inventory": "docs/inventory/README.md", "environments": [
             {"name": "Staging", "doc": "docs/architecture/deployment/staging.md"},
             {"name": "Production", "doc": "docs/architecture/deployment/production.md"},
         ]},

@@ -5,14 +5,13 @@
    gitlinks.
 4. A second project with a different repo count and tracker produces output
    built only from its own facts.
-5. The packaged resolver and the scaffolded copy agree in a fresh clone.
+5. The packaged resolver works against a fresh clone without repo-local code.
 """
 
 from __future__ import annotations
 
 import json
 import re
-import shutil
 from pathlib import Path
 
 from workspace_fixtures import (
@@ -46,18 +45,18 @@ class CreateFromSiblingsTests(CreateCase):
     def test_generates_the_contract_layout(self):
         files = set(tree_bytes(self.workspace))
         expected = {
-            "AGENTS.md", "CLAUDE.md", "README.md", "GLOSSARY.md", ".gitignore", "workspace.repos.json",
-            "scripts/setup-workspace.py", ".workspace-scaffold.json",
-            "docs/adr/README.md", "docs/conventions/README.md", "docs/conventions/workspace-ownership.md",
-            "docs/architecture/README.md", "docs/architecture/c1-context.md", "docs/architecture/c2-containers.md",
-            "docs/journeys/README.md", "docs/journeys/book-a-reefer.md",
+            "AGENTS.md", "CLAUDE.md", "README.md", "GLOSSARY.md", ".gitignore", ".workspace/repos.json",
+            ".workspace/scaffold.json",
+            "docs/adr/INDEX.md", "docs/conventions/INDEX.md", "docs/conventions/workspace-ownership.md",
+            "docs/architecture/INDEX.md", "docs/architecture/c1-context.md", "docs/architecture/c2-containers.md",
+            "docs/journeys/INDEX.md", "docs/journeys/book-a-reefer.md",
         }
         self.assertEqual(files, expected)
-        self.assertNotIn("workspace.local.json", files, "the default layout needs no override file")
+        self.assertNotIn(".workspace/local.json", files, "the default layout needs no override file")
 
     def test_repo_map_points_to_each_repos_actual_instruction_files(self):
         agents = (self.workspace / "AGENTS.md").read_text(encoding="utf-8")
-        manifest = json.loads((self.workspace / "workspace.repos.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.workspace / ".workspace/repos.json").read_text(encoding="utf-8"))
         for entry in manifest["repos"]:
             checkout = self.root / entry["id"]
             self.assertTrue(entry["instructions"], entry["id"])
@@ -68,33 +67,50 @@ class CreateFromSiblingsTests(CreateCase):
         self.assertIn("| `CLAUDE.md` ([published](https://github.com/orchard-freight/orchard-infra/blob/HEAD/CLAUDE.md)) |", row,
                       "instruction files are checkout-relative paths, with the published copy second")
         self.assertNotIn("AGENTS.md", row, "orchard-infra has no AGENTS.md; the map must not invent one")
-        self.assertIn("python3 scripts/setup-workspace.py", agents)
+        self.assertIn("ordinary cross-repo work needs no setup skill or Python script", agents)
+        self.assertIn("A stale override never silently falls back", agents)
+        self.assertIn("Personalize this machine", agents)
+        self.assertIn("can optionally automate", agents)
+        self.assertNotIn("SKILL_DIR", agents)
+        self.assertIn("git -C PATH rev-parse --show-toplevel", agents)
+        self.assertNotIn(str(RESOLVER.parent.parent), agents)
         self.assertIn("### Backend", agents)
+
+    def test_generated_local_override_example_is_valid_and_shared_docs_need_no_tool_path(self):
+        agents = (self.workspace / "AGENTS.md").read_text()
+        example = json.loads(re.search(r"```json\n(.*?)\n```", agents, re.S).group(1))
+        self.assertEqual(example["schema"], 1)
+        self.assertEqual(example["repos"]["REPO_ID"]["path"], "../alternate-checkout")
+        readme = (self.workspace / "README.md").read_text()
+        self.assertIn("Ordinary use needs no installed skill or Python script", readme)
+        self.assertIn("run `update-workspace-repo`", readme)
+        self.assertNotIn("SKILL_DIR", readme)
+        self.assertNotIn("python3", agents + readme)
 
     def test_entry_points_gitignore_and_manifest(self):
         self.assertEqual((self.workspace / "CLAUDE.md").read_text(encoding="utf-8"), "@AGENTS.md\n")
         gitignore = (self.workspace / ".gitignore").read_text(encoding="utf-8").splitlines()
-        self.assertIn("workspace.local.json", gitignore)
-        manifest = json.loads((self.workspace / "workspace.repos.json").read_text(encoding="utf-8"))
+        self.assertIn(".workspace/local.json", gitignore)
+        manifest = json.loads((self.workspace / ".workspace/repos.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["schema"], 1)
         self.assertEqual([r["path"] for r in manifest["repos"]], ["../orchard-api", "../orchard-web", "../orchard-infra"])
         self.assertEqual(manifest["repos"][0]["clone_url"], "https://github.com/orchard-freight/orchard-api")
-        self.assertEqual((self.workspace / "scripts/setup-workspace.py").read_bytes(), RESOLVER.read_bytes())
+        self.assertFalse((self.workspace / "scripts").exists())
 
     def test_independent_checkouts_resolve_and_no_gitlinks_are_registered(self):
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 0, payload)
         self.assertEqual({e["status"] for e in payload["repos"]}, {"resolved"})
         self.assertEqual(self.by_id(payload)["orchard-api"]["identity"], "remote origin", "SSH origin matches HTTPS clone_url")
-        (self.workspace / "workspace.local.json").write_text('{"schema": 1, "repos": {}}\n', encoding="utf-8")
+        (self.workspace / ".workspace/local.json").write_text('{"schema": 1, "repos": {}}\n', encoding="utf-8")
         self.commit(self.workspace)
         index = git(self.workspace, "ls-files", "-s").splitlines()
         self.assertTrue(index)
         self.assertFalse([line for line in index if line.startswith("160000")], "child repos must not be gitlinks")
         self.assertFalse((self.workspace / ".gitmodules").exists())
         self.assertEqual(git(self.workspace, "submodule", "status"), "")
-        self.assertNotIn("workspace.local.json", git(self.workspace, "ls-files"))
-        self.assertEqual(git(self.workspace, "check-ignore", "workspace.local.json"), "workspace.local.json")
+        self.assertNotIn(".workspace/local.json", git(self.workspace, "ls-files"))
+        self.assertEqual(git(self.workspace, "check-ignore", ".workspace/local.json"), ".workspace/local.json")
         for repo_id in ORCHARD_REPOS:
             self.assertEqual(git(self.root / repo_id, "status", "--porcelain"), "", f"{repo_id} must be untouched")
 
@@ -114,9 +130,9 @@ class CreateFromSiblingsTests(CreateCase):
 
     def test_record_hashes_every_generated_file(self):
         self.assert_portable(self.workspace)
-        record = json.loads((self.workspace / ".workspace-scaffold.json").read_text(encoding="utf-8"))
-        self.assertEqual(record["template_version"], "1")
-        self.assertEqual(set(record["files"]), set(tree_bytes(self.workspace)) - {".workspace-scaffold.json"})
+        record = json.loads((self.workspace / ".workspace/scaffold.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["template_version"], "4")
+        self.assertEqual(set(record["files"]), set(tree_bytes(self.workspace)) - {".workspace/scaffold.json"})
         self.assertEqual(record["facts"], orchard_facts())
         self.assertNotRegex(json.dumps(record), r"20\d\d-\d\d-\d\dT", "no timestamps: reruns stay stable")
 
@@ -139,8 +155,8 @@ class CreateFromSiblingsTests(CreateCase):
         self.assertEqual((other / "README.md").read_text(encoding="utf-8"), "# Hand-written\n")
         self.assertEqual((other / "LICENSE").read_text(encoding="utf-8"), "MIT\n")
         self.assertTrue((other / "AGENTS.md").is_file())
-        self.assertIn("README.md does not mention scripts/setup-workspace.py", "\n".join(report["advisories"]))
-        record = json.loads((other / ".workspace-scaffold.json").read_text(encoding="utf-8"))
+        self.assertIn("README.md lacks portable checkout setup", "\n".join(report["advisories"]))
+        record = json.loads((other / ".workspace/scaffold.json").read_text(encoding="utf-8"))
         self.assertNotIn("README.md", record["files"], "the kept README stays user-owned")
 
     def test_architecture_and_journey_content_comes_from_facts(self):
@@ -152,14 +168,14 @@ class CreateFromSiblingsTests(CreateCase):
         self.assertIn('subgraph s_orchard_freight["Orchard Freight"]', c2)
         self.assertIn('c_booking_api["Booking API (Go)"]', c2)
         self.assertIn("https://github.com/orchard-freight/orchard-api/blob/HEAD/docs/architecture/c3/", c2)
-        arch = (self.workspace / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (self.workspace / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         for env_name in ("staging", "production"):
             self.assertIn(f"https://github.com/orchard-freight/orchard-infra/blob/HEAD/docs/architecture/deployment/{env_name}.md", arch)
         self.assertIn("https://github.com/orchard-freight/orchard-infra/blob/HEAD/docs/inventory/README.md", arch)
         journey = (self.workspace / "docs/journeys/book-a-reefer.md").read_text(encoding="utf-8")
         self.assertIn("1. The portal validates the form", journey)
         self.assertIn("https://github.com/orchard-freight/orchard-web/blob/HEAD/docs/features/booking-form.md", journey)
-        journeys = (self.workspace / "docs/journeys/README.md").read_text(encoding="utf-8")
+        journeys = (self.workspace / "docs/journeys/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("- `orchard-web`: [`docs/features/`](https://github.com/orchard-freight/orchard-web/blob/HEAD/docs/features/)", journeys)
         self.assertIn("## Repo glossaries", (self.workspace / "GLOSSARY.md").read_text(encoding="utf-8"))
         ownership = (self.workspace / "docs/conventions/workspace-ownership.md").read_text(encoding="utf-8")
@@ -208,13 +224,13 @@ class SecondProjectTests(CreateCase):
         self.assertEqual(sum(1 for line in agents.splitlines() if line.startswith("| `tide-")), 2)
         self.assertIn("Jira issue links (blocks, relates to)", agents)
         self.assertIn("`tide-multi-repo`", agents)
-        arch = (self.tide / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (self.tide / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("eu-harbor: [`docs/deploy/eu-harbor.md`](https://gitlab.com/tidewater-health/tide-platform/-/blob/trunk/docs/deploy/eu-harbor.md)", arch)
         self.assertIn("docs/stacks/README.md", arch)
         c2 = (self.tide / "docs/architecture/c2-containers.md").read_text(encoding="utf-8")
         self.assertIn('c_records_service["Records Service (Kotlin)"]', c2)
         self.assertIn('c_records_service -->|"Sends discharge summaries"| x_hl7_gateway', c2)
-        manifest = json.loads((self.tide / "workspace.repos.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.tide / ".workspace/repos.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["workspace"], "tidewater-clinic-workspace")
         self.assertEqual(len(manifest["repos"]), 2)
         code, payload = self.resolve(self.tide)
@@ -335,10 +351,10 @@ class UnknownFactsTests(CreateCase):
         del facts["infrastructure"]["environments"][0]["doc"]
         code, report = self.scaffold("create", root / "orchard-workspace", facts=facts)
         self.assertEqual(code, 0, report)
-        arch = (root / "orchard-workspace" / "docs/architecture/README.md").read_text(encoding="utf-8")
+        arch = (root / "orchard-workspace" / "docs/architecture/INDEX.md").read_text(encoding="utf-8")
         self.assertIn("- Staging: TODO(workspace-repo): record the path of this environment's deployment doc", arch)
         self.assertNotIn("deployment/staging.md", arch)
-        self.assertIn("docs/architecture/README.md", {t["path"] for t in report["todos"]})
+        self.assertIn("docs/architecture/INDEX.md", {t["path"] for t in report["todos"]})
 
     def test_links_to_docs_missing_from_a_checkout_are_advisories(self):
         root = build_project(self.tmp / "orchard", ORCHARD_REPOS)
@@ -364,20 +380,19 @@ class UnknownFactsTests(CreateCase):
         code, report = self.scaffold("create", workspace, facts=facts)
         self.assertEqual(code, 0, report)
         names = sorted(p.name for p in (workspace / "docs/architecture").iterdir())
-        self.assertEqual(names, ["README.md", "c1-booking-context.md", "c1-telemetry-context.md",
+        self.assertEqual(names, ["INDEX.md", "c1-booking-context.md", "c1-telemetry-context.md",
                                  "c2-booking-containers.md", "c2-telemetry-containers.md"])
 
 
 class FreshCloneTests(CreateCase):
-    """Item 5: the packaged resolver and the scaffolded copy run in a clean clone of the generated workspace."""
+    """The package works with a clean workspace clone and no repo-local scripts."""
 
-    def test_packaged_and_scaffolded_resolvers_agree_in_a_fresh_clone(self):
+    def test_packaged_resolver_works_from_workspace_or_elsewhere(self):
         root = self.tmp / "orchard"
         workspace = self.create(root, ORCHARD_REPOS, orchard_facts(), "orchard-workspace")
-        moved = root / "orchard-web"
         relocated = self.tmp / "my checkouts" / "orchard web"
         relocated.parent.mkdir()
-        moved.rename(relocated)
+        (root / "orchard-web").rename(relocated)
         code, _ = self.resolve(workspace, "override", "orchard-web", str(relocated))
         self.assertEqual(code, 0)
         self.assert_portable(workspace)
@@ -385,27 +400,27 @@ class FreshCloneTests(CreateCase):
 
         fresh = root / "orchard-workspace-fresh"
         git(root, "clone", "-q", str(workspace), str(fresh))
-        self.assertFalse((fresh / "workspace.local.json").exists(), "the override is machine-local and never committed")
-        self.assertEqual((fresh / "scripts/setup-workspace.py").read_bytes(), RESOLVER.read_bytes())
+        self.assertFalse((fresh / ".workspace/local.json").exists())
+        self.assertFalse((fresh / "scripts").exists())
+        self.assertNotIn("setup-workspace.py", git(fresh, "ls-files"))
 
-        copy_run = run_script(fresh / "scripts/setup-workspace.py", "--json", cwd=fresh)
+        local_run = run_script(RESOLVER, "--json", cwd=fresh)
         packaged_run = run_script(RESOLVER, "--workspace", str(fresh), "--json", cwd=self.tmp)
-        self.assertEqual(copy_run.stdout, packaged_run.stdout)
-        self.assertEqual(copy_run.returncode, packaged_run.returncode)
-        payload = json.loads(copy_run.stdout)
+        self.assertEqual(local_run.stdout, packaged_run.stdout)
+        self.assertEqual(local_run.returncode, packaged_run.returncode)
+        payload = json.loads(packaged_run.stdout)
         self.assertEqual(self.by_id(payload)["orchard-api"]["status"], "resolved")
-        self.assertEqual(self.by_id(payload)["orchard-web"]["status"], "missing", "without the override the sibling is absent")
-        self.assertEqual(copy_run.returncode, 1)
+        self.assertEqual(self.by_id(payload)["orchard-web"]["status"], "missing")
+        self.assertEqual(packaged_run.returncode, 1)
 
-        fixed = run_script(fresh / "scripts/setup-workspace.py", "override", "orchard-web", str(relocated), cwd=fresh)
+        fixed = run_script(RESOLVER, "--workspace", str(fresh), "override", "orchard-web", str(relocated), cwd=self.tmp)
         self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
-        self.assertEqual(git(fresh, "status", "--porcelain"), "", "recording an override leaves the clone clean")
+        self.assertEqual(git(fresh, "status", "--porcelain"), "")
+        plan = run_script(SCAFFOLD, "plan", "--workspace", str(fresh), "--json")
+        self.assertEqual(plan.returncode, 0, plan.stdout + plan.stderr)
+        self.assertEqual({a["action"] for a in json.loads(plan.stdout)["actions"]}, {"unchanged"})
 
-        scaffold_plan = run_script(SCAFFOLD, "plan", "--workspace", str(fresh), "--json")
-        self.assertEqual(scaffold_plan.returncode, 0, scaffold_plan.stdout + scaffold_plan.stderr)
-        self.assertEqual({a["action"] for a in json.loads(scaffold_plan.stdout)["actions"]}, {"unchanged"})
-
-    def test_scaffolded_copy_runs_without_the_skill_package(self):
+    def test_isolated_clone_reports_missing_repos_without_adding_scripts(self):
         root = self.tmp / "tidewater"
         workspace = self.create(root, TIDEWATER_REPOS, tidewater_facts(), "tide-workspace")
         self.commit(workspace)
@@ -413,7 +428,79 @@ class FreshCloneTests(CreateCase):
         isolated.mkdir()
         fresh = isolated / "tide-workspace"
         git(isolated, "clone", "-q", str(workspace), str(fresh))
-        shutil.rmtree(fresh / ".git")
-        completed = run_script(fresh / "scripts/setup-workspace.py", "--json", cwd=fresh)
+        before = tree_bytes(fresh)
+        completed = run_script(RESOLVER, "--workspace", str(fresh), "--json", cwd=self.tmp)
         self.assertEqual(completed.returncode, 1, completed.stderr)
         self.assertEqual({e["status"] for e in json.loads(completed.stdout)["repos"]}, {"missing"})
+        self.assertEqual(tree_bytes(fresh), before)
+        self.assertFalse((fresh / "scripts").exists())
+
+    def test_portable_defaults_local_personalization_and_later_shared_update(self):
+        """A contributor uses Git and JSON alone; only shared upkeep calls the skill."""
+        source_root = self.tmp / "original machine"
+        workspace = self.create(source_root, ORCHARD_REPOS, orchard_facts(), "orchard-workspace")
+        self.commit(workspace)
+
+        machine = self.tmp / "another machine"
+        machine.mkdir()
+        fresh = machine / "workspace"
+        git(machine, "clone", "-q", str(workspace), str(fresh))
+        manifest = json.loads((fresh / ".workspace/repos.json").read_text())
+        for repo in manifest["repos"]:
+            checkout = (fresh / repo["path"]).resolve()
+            git(machine, "clone", "-q", str(source_root / repo["id"]), str(checkout))
+            git(checkout, "remote", "set-url", "origin", repo["clone_url"])
+
+        def validate_from_docs():
+            # Follow the generated instructions without importing or running skill tools.
+            shared = json.loads((fresh / ".workspace/repos.json").read_text())
+            local_file = fresh / ".workspace/local.json"
+            overrides = json.loads(local_file.read_text())["repos"] if local_file.exists() else {}
+            paths = {}
+            for repo in shared["repos"]:
+                selected = Path(overrides.get(repo["id"], {}).get("path", repo["path"])).expanduser()
+                selected = (fresh / selected).resolve()
+                self.assertEqual(Path(git(selected, "rev-parse", "--show-toplevel")).resolve(), selected)
+                self.assertEqual(git(selected, "remote", "get-url", "origin"), repo["clone_url"])
+                paths[repo["id"]] = selected
+            return paths
+
+        default_paths = validate_from_docs()
+        self.assertFalse((fresh / ".workspace/local.json").exists())
+        shared_before = tree_bytes(fresh)
+        personal = self.tmp / "personal checkouts" / "web worktree"
+        git(default_paths["orchard-web"], "worktree", "add", "-q", "-b", "personal-work", str(personal))
+        local_file = fresh / ".workspace/local.json"
+        local_file.write_text(json.dumps({"schema": 1, "repos": {"orchard-web": {"path": str(personal)}}}) + "\n")
+        self.assertEqual(validate_from_docs()["orchard-web"], personal)
+        self.assertEqual(git(fresh, "check-ignore", ".workspace/local.json"), ".workspace/local.json")
+        self.assertEqual(git(fresh, "status", "--porcelain"), "")
+        self.assertEqual({p: data for p, data in tree_bytes(fresh).items() if p != ".workspace/local.json"}, shared_before)
+        local_before = local_file.read_bytes()
+
+        facts = orchard_facts()
+        new_repo = {"id": "orchard-mobile", "purpose": "Driver app", "instructions": ["AGENTS.md"],
+                    "clone_url": "https://github.com/orchard-freight/orchard-mobile", "owner": "Driver team", "area": "Frontend"}
+        facts["repos"].append(new_repo)
+        make_repo(machine / "orchard-mobile", {"AGENTS.md": "# Driver app\n"}, {"origin": new_repo["clone_url"]})
+        code, report = self.scaffold("apply", fresh, facts=facts)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(local_file.read_bytes(), local_before)
+        self.assertEqual(validate_from_docs()["orchard-web"], personal)
+        self.assertEqual(validate_from_docs()["orchard-mobile"], machine / "orchard-mobile")
+        updated = json.loads((fresh / ".workspace/repos.json").read_text())
+        self.assertEqual(updated["repos"][:3], manifest["repos"])
+        self.assertEqual(updated["repos"][-1]["path"], "../orchard-mobile")
+        self.assertFalse((fresh / "scripts").exists())
+        self.assert_portable(fresh)
+        self.commit(fresh)
+        self.assertNotIn(".workspace/local.json", git(fresh, "ls-files"))
+
+        # The next contributor receives only defaults, never this machine's worktree.
+        next_clone = machine / "next-workspace"
+        git(machine, "clone", "-q", str(fresh), str(next_clone))
+        self.assertFalse((next_clone / ".workspace/local.json").exists())
+        next_manifest = json.loads((next_clone / ".workspace/repos.json").read_text())
+        for repo in next_manifest["repos"]:
+            self.assertTrue((next_clone / repo["path"]).resolve().is_dir())
+        self.assertNotIn(str(personal), (next_clone / "AGENTS.md").read_text())
