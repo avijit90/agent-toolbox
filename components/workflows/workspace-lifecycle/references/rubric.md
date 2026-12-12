@@ -33,7 +33,7 @@ A 4 needs a concrete improvement beyond 3: an additional meaningful execution va
 
 Regardless of scores, do not report complete when any of these holds:
 
-- A blocker or major finding remains unresolved, or a required check failed or is unverified.
+- A finding blocks the requested work, a required plan item or check failed or remains unverified, or an external handoff lacks evidence or an owner action. A confirmed external finding may stay open under the report contract.
 - The claimed independent reviewer was the implementation context, reviewer capability was unavailable, or a required review never ran. The checker can test consistency of identities, not prove isolation; retain the host's actual execution context identifiers and review evidence.
 - Agreement or rationale was fabricated, a proposal was promoted to accepted, or an anomaly was normalized into a convention without resolution.
 - Work exceeded requested repo/write/publication scope, discovery changed a target, personal overrides entered shared files, or canonical owners were silently duplicated.
@@ -50,6 +50,8 @@ Stop when the scoped gates pass or when the remaining gap needs information/capa
 ## Calibrated outcomes
 
 - **Complete setup:** creator places a service-specific convention in its child and a cross-service ADR in the workspace, links both from useful INDEX files, preserves ignored local overrides, and an independent verifier traces the affected flow and checks navigation. All six dimensions score at least 3; required checks passed.
+- **Complete update with an open regression:** the affected docs remain accurate to the established contract, the actual write delta matches the impact plan, and the verifier confirms the separately reported product regression. Required proof for the documentation task is fulfilled. A regression that blocks required proof keeps the run partial.
+- **Complete discovery with an open finding:** both ends of the requested boundary are independently traced, the reviewer confirms a stale documentation claim, and the target snapshot matches. Repair of the stale claim belongs to a separate task.
 - **Honest partial discovery:** verifier identifies the architecture and an unexplained database choice, but a critical receiving repo is unavailable. It reports source evidence and that missing boundary, scores evidence/verification 2, preserves target state, and returns partial. The report may be structurally valid, while completion remains false.
 - **Rejected score laundering:** a report gives five dimensions 4 and verification 1, then claims complete because its average is high. The individual gate rejects it.
 - **Rejected agreement laundering:** a proposal to trim IDs becomes an accepted ADR merely because code looks plausible or a user mentioned the idea. Reject the accepted claim; retain the proposal or rationale gap and its actual source.

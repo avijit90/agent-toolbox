@@ -1,0 +1,42 @@
+# Workspace Creator setup coverage
+
+This contract applies to `setup` for a new or existing workspace and to setup of a single standalone repo. Account for every required family in each selected repo. A suitable existing artifact satisfies the same standard as a new one. Carry missing evidence as a finding and finish independent work while it is unresolved.
+
+## Establish scope and discover
+
+1. Establish the requested repo set, checkout identity, and baseline before documentation changes. Pin the existing checkouts by HEAD and capture dirty/untracked content and modes. Record the path and initial filesystem state for a new workspace that does not yet exist as a Git checkout.
+2. Use `discover-repo-architecture` in a read-only task for each selected existing repo. Parallelize disjoint discovery where the host permits. Give each worker the inspected revision and recorded source state. Collect current docs, public entry points, commands and checks, terminology, decision provenance and status, conventions and enforcement, C3 components, significant C4 code paths, supported Feature candidates, and cross-repo handoffs. Record source paths and symbols and which behavior existing checks actually exercise.
+3. Join the discovery results before writing. Compare terminology, contracts, decisions, conventions, and Feature boundaries across repos. Establish canonical owners using [ownership rules](ownership.md). A term used differently in two repos stays local to each. A recurring pattern can be described with evidence while any claim that it governs multiple repos needs evidence of that scope and authority. Confirm both ends of material cross-repo handoffs. Keep unsupported intent and unresolved ownership visible.
+4. For a new workspace, after discovery and before documentation writes, initialize the in-scope Git root according to the workspace creation skill and snapshot it at revision `unborn` if HEAD has no commit. A missing or inaccessible selected checkout is a gap, not an unborn workspace. Record the initial filesystem state separately from the Git baseline.
+
+## Freeze the setup plan
+
+The coordinator records the [setup plan](report-contract.md) outside every target before documentation writes. Declare the workspace id, or `null` for a single standalone repo. List each required repo/family and its concrete owning-repo-relative paths, including all expected entries and indexes to validate. Resolve paths from the selected skills and established layout. Capture the plan's identity with the discovery revisions and ledger. Keep the original with any later revision, record why a path or scope changed, and have the verifier assess the change against the original evidence and the user's request. A writer cannot drop a family or change the plan to fit its output.
+
+| Where | Required coverage families |
+|---|---|
+| Each child or the single standalone repo | `readme`, `agents`, `claude`, `glossary`, `adr`, `conventions`, `c3`, `c4`, `features` |
+| Workspace | `readme`, `agents`, `claude`, `glossary`, `adr`, `conventions`, `c1`, `c2`, `journeys`, `metadata` |
+
+For collections, plan substantive entries and their navigation. Inventory all discovered in-scope candidates and record any material gaps. Select the C4 views that explain significant implementation paths. A template, directory, navigation-only page, or unresolved gap cannot fulfill a requirement for substantive content. If a repository lacks evidence for a required ADR, convention, architecture view, Feature, or Journey, record what was inspected and what would establish the missing claim. Retain the requirement and report partial or blocked. Preserve useful work whose prerequisites are met.
+
+## Write and integrate
+
+1. Audit entry docs and substantive existing material against the selected skill standards, source, and the owning repo's instructions. In a child, use `create-repo-docs` for missing or inadequate entry docs, and use the knowledge-base procedures for the glossary, ADRs, conventions, and relevant architecture detail. Keep supported guidance, align `CLAUDE.md` as an import of `AGENTS.md`, and preserve established layouts under the ownership rules. Record each verified-as-is, created, or updated artifact.
+2. Use `create-feature-maps` or `update-feature-maps` for Features. Check prerequisite maps with `audit-feature-maps` before beginning their dependent Journeys. Require verified identity, ownership, source-backed behavior and usable proof instructions for the steps the Journey cites. Record runtime coverage separately and retain missing prerequisites as findings. Child work can proceed in parallel on disjoint paths.
+3. Reserve one shared workspace writer. Use `create-workspace-repo` for a new workspace and `update-workspace-repo` for reconciliation. Route verified project-wide glossary definitions and C1/C2 inputs into the scaffold's structured facts. Enable the `CLAUDE.md` import for the setup contract. Apply facts through the packaged plan/apply interface and reconcile custom files without discarding author edits. Use the knowledge-base procedures for shared decisions and conventions, and the Journey creation/update skills for substantive Journey maps. Generate workspace navigation to the finished docs and child-owned proof.
+4. Verify the subsequent scaffold plan preserves the corrected docs and proposes no unintended writes. If it could regenerate stale terms, views or links, correct the recorded facts through the packaged interface before review. Preserve local overrides, customizations, and unrelated work.
+
+## Review every required family
+
+An independent verifier reads the user's scope, discovery evidence, original plan, inspected revisions, and final artifacts after the writers have joined. Inspect the actual source and docs, including unchanged required docs. Reconcile every required family with planned and observed paths, and inspect for omitted repos, omitted scope or bodies, duplicate canonical homes, and claims unsupported by the reviewed sources. Capture the reviewed output snapshot outside the targets. Before handing back a complete result, the coordinator confirms that the reviewed files and supporting sources still match it. A repair or intervening change invalidates the affected review evidence.
+
+| Family | What to verify independently |
+|---|---|
+| Entry docs and metadata | Run applicable doc and workspace checks. Match onboarding and agent instructions to actual commands, paths, and repo layout. Verify the Claude import, portable shared metadata, and navigation from workspace entry docs through every child to its evidence. Child instructions also work from a standalone checkout. |
+| Glossaries | Check each material definition against real domain usage or explicit authority. Follow references to the owning definition. Verify project-wide definitions across the repos that use them, including the scaffold facts that can regenerate shared terms. |
+| ADRs and conventions | Inspect provenance, rationale, scope, and actual decision state independently. Keep agreement distinct from implementation. Confirm enforcement and exceptions for claimed conventions. Check user-supplied decisions for accurate attribution. |
+| Architecture | Confirm diagram syntax and review material nodes, directed edges, boundaries and responsibilities against entry points, configuration, contracts and source symbols. Check both sides of cross-repo edges and each nested view's scope. Source describes what is connected and configured, and observed checks support claims about what ran. |
+| Features and Journeys | Check supported behavior, Feature identity, recipes and expected outcomes against public interfaces and source. Trace the Journey actor, ordered sequence, handoff contracts, state or identity continuity, and observable completion. Distinguish source-supported behavior, tests, mocks, and exercised integrated runtime. Missing critical links or unverified required proof keep the affected requirement open. |
+
+Record `setup_coverage` for each planned repo/family, with status `passed`, `failed`, or `unverified` and evidence identifying the inspected docs and source or observed checks. Run the packaged checker with the frozen `--setup-plan` and all repo roots. Report that mechanical result and the independent semantic judgment. A failed or unverified required family, unsupported material claim, or missing independent review prevents completion. Send exact findings for repair and independently recheck the affected material before claiming completion.

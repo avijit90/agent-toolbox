@@ -46,6 +46,8 @@ Every command you will write must trace to a file you read (a `package.json` scr
 
 Ask the user, conversationally, for the gaps from Step 2: typically purpose (if the README doesn't say), gotchas nobody wrote down, team conventions (branching, commits, review), and anything ambiguous. Skip what the user already told you. If the user has said they won't answer or to proceed, don't ask: leave out what you couldn't verify and list it in the summary instead of writing guesses or "unknown" into the files.
 
+During Creator setup, return unresolved evidence to the coordinator and complete the supported edits. The coordinator raises only gaps that block a required claim or a consequential decision.
+
 ## Step 4: Draft AGENTS.md
 
 Follow `references/agents-md.md`. In short:
@@ -77,8 +79,8 @@ If an existing CLAUDE.md has content, everything still true in it must already b
    ```
    For genuinely optional local/generated paths, pass repeatable `--optional-path PATH` arguments; these exempt only exact backticked existence checks, not Markdown links. Never exempt a required file or create an unused local file to satisfy the checker. Fix every error. Treat warnings as prompts to cut or move text.
 2. Score the drafts against `references/rubric.md` and fix anything below a B.
-3. Show the user each file (or, for a substantive existing file, a diff), plus: what was migrated, what was corrected and why, what was left out for lack of evidence.
-4. Write only after the user accepts. If the user already said to write without asking, that counts as acceptance. Never overwrite a substantive file the user hasn't seen the replacement for.
+3. For a preview request, show the proposed files or diffs and stop before writing.
+4. A request to set up or repair these docs authorizes the scoped writes, including when Creator selects this skill for full setup. Preserve accurate user content and make the smallest supported corrections. In the handback, list the created or changed files, give reviewable diffs for substantive edits, and describe what was migrated, corrected, or omitted for lack of evidence.
 
 **Done when** the three files are written, `check_docs.py` reports no errors on the real repo, and the user has the summary.
 

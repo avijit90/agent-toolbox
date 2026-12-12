@@ -19,6 +19,12 @@ For a small edit, read the owning entry, its neighbors, and the evidence relevan
 
 For a review, compare entries with current usage and flag stale definitions, competing names, and questions. Apply fixes within the requested scope. If more than one domain has a plausible claim to a term, ask which meaning the request concerns and keep the question visible while it is unresolved.
 
+## Shared glossary handoff
+
+For multi-repo setup, return candidate terms with each owning repo's current meaning, usage evidence tied to its inspected revision, and any recorded agreement or conflicting usage. Check both sides of a handoff against a shared contract or observed use. Repeated spelling alone establishes a candidate for comparison. Keep different meanings in their owning glossaries and link the contexts from the map when navigation is useful.
+
+Once the coordinator verifies a common meaning and its project-wide scope, pass the designated workspace writer the verified `term` and `definition` for the scaffold's `glossary` facts. Retain the citations in the setup evidence and link to the workspace definition from child docs. Reconcile existing workspace glossary content through the scaffold plan and apply procedure or preserve the established user-owned file. Verify the next plan keeps the supported definitions, and report unresolved candidates or conflicts as findings.
+
 ## Entry format
 
 Use a preferred term and a definition of one or two sentences. Bold related glossary terms where their relationship matters. Add an `_Avoid_:` line when a synonym could lead readers to the wrong meaning. Use a flat list of entries under `## Language` or group them under headings when the domain has natural clusters.

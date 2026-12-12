@@ -39,6 +39,8 @@ Write a facts JSON file outside the workspace, following [references/scaffold-fa
 
 **Done when:** each repo's `instructions` list matches its checkout, and every unknown from step 1 is either filled or deliberately left out.
 
+For Creator full setup, share one facts input with the designated workspace writer. Populate `glossary` with the shared definitions verified through the knowledge-base handoff, `systems` with the C1 and C2 boundaries and relationships that discovery supports, and `claude_import` for the required `CLAUDE.md` entry point. Use the scaffold for the workspace entry files and generated glossary and system diagrams. Keep the supporting citations in the run evidence.
+
 ## 4. Scaffold
 
 ```bash
@@ -50,6 +52,8 @@ python3 "$SKILL_DIR/scripts/scaffold_workspace.py" create --workspace "$WORKSPAC
 Exit 2 means invalid facts: fix them and rerun. Exit 3 means the target already has workspace content: use `update-workspace-repo`. A starter `README.md` or `LICENSE` is not workspace content: `create` keeps it and scaffolds the rest.
 
 The report lists every TODO with its file and line. Resolve each by adding the fact and running `python3 "$SKILL_DIR/scripts/scaffold_workspace.py" apply --workspace "$WORKSPACE" --facts FACTS.json`; regenerating keeps the files refreshable. Write prose the facts do not model (ADR bodies, convention docs, detailed Journey narratives) as new files, or by editing a generated file once: an edited generated file becomes customized, and later refreshes report a conflict instead of overwriting it. Where the `create-feature-maps` and `create-journey-maps` skills are available, use them for Feature and Journey maps; the workspace provides their homes and links.
+
+In Creator full setup, require substantive docs for the selected coverage, including shared ADRs, conventions, and Journeys. Use the allocated authoring skills for those entries and refresh scaffold navigation after they exist. Let the scaffold index Journey files authored by a mapping skill. For an existing generated Journey moving to that ownership, preserve the file through the documented adoption procedure and reconcile its recorded generation facts. Check a subsequent plan to verify that the reviewed content and user-owned material are preserved. Report any required coverage the evidence could not support.
 
 **Done when:** `python3 "$SKILL_DIR/scripts/scaffold_workspace.py" plan --workspace "$WORKSPACE"` exits 0 with no TODOs, or each remaining TODO is on the list of open questions for the user.
 

@@ -45,7 +45,18 @@ Treat agreement as a separate claim from implementation and rationale. Cite an A
 
 **Done when:** observed choices have a cited explanation or rationale gap, and every agreement claim has explicit status and authority evidence or is marked unknown.
 
-## 5. Report and hand off
+## 5. Inventory inputs for Creator setup
+
+Use this additional inventory when Creator asks for evidence to plan full setup. Return repo-scoped observations tied to the recorded revision and identify observations from pre-existing worktree changes. Keep the target read-only.
+
+- **Entry docs and vocabulary.** Inventory the active instruction files, root README, command sources, glossary home, and any stale or missing guidance. For project terms, record current meaning, source examples such as API or schema usage, and conflicts across entry points. Flag shared glossary candidates with evidence from the participating repos or a common contract.
+- **Architecture.** Identify each implemented container or standalone program, its component responsibilities and material dependencies, and the code elements and side effects on selected public paths. Cite source, wiring, and contracts for the nodes and edges. Return candidate C3 boundaries and C4 paths, existing diagram locations, and any uninspectable boundary.
+- **Conventions and decisions.** Return local versus potentially shared scope, originating guidance or enforcement, examples and exceptions. Keep the separate implementation, rationale, and status evidence from the decision inventory.
+- **Features and handoffs.** List the supported public behaviors found through entry points, with callers, outcomes, and existing proof and tests. For a possible cross-repo Journey, identify sender, receiver, contract, actor, and observable end state. Mark actual gaps so Creator can plan the missing evidence and write against the Feature prerequisites.
+
+Propose existing document homes to reuse and capture unresolved inputs by repo. The coordinator compares findings and settles shared ownership before writing starts.
+
+## 6. Report and hand off
 
 Return a concise report in chat by default:
 
@@ -59,6 +70,6 @@ Return a concise report in chat by default:
 
 Use file/line references for local evidence and revision links for hosted evidence. A concise diagram can help when it explains an evidenced boundary. Avoid exhaustive inventories that obscure the user's question.
 
-When the user asks to save findings, route to the smallest relevant job: `create-repo-docs` for entry points and established conventions; `create-repo-knowledge-base` for domain terms, evidenced decisions, and implementation traces; Feature maps for supported behavior and its proof; Journey maps for actor-to-outcome handoffs across existing Features. Use their update or maintenance skills for existing docs. A combined request to discover and document authorizes these phases in the same task without requiring the user to invoke each skill or repeat an existing writing approval. Preserve anomaly findings, proposals, and unresolved intent as gaps; do not turn them into accepted ADRs or established guidance. The discovery phase itself leaves the target unchanged and does not require running the rest of Workspace Kit.
+When the user asks to save findings, route to the smallest relevant job: `create-repo-docs` for entry points; `create-repo-knowledge-base` for domain terms, evidenced decisions, implementation traces, and selected architecture and convention docs; Feature maps for supported behavior and its proof; Journey maps for actor-to-outcome handoffs across existing Features. Use their update or maintenance skills for existing docs. A combined request to discover and document authorizes these phases in the same task without requiring the user to invoke each skill or repeat an existing writing approval. Preserve anomaly findings, proposals, and unresolved intent as gaps; do not turn them into accepted ADRs or established guidance. The discovery phase itself leaves the target unchanged and does not require running the rest of Workspace Kit.
 
 **Done when:** claims have evidence, uncertainty is visible, the target is unchanged, and any proposed writing is clearly a separate requested action.

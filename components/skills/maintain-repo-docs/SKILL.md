@@ -56,7 +56,7 @@ Record each discrepancy with the doc's claim and the code's evidence (file and l
 
 Write the report in the exact format in `references/report-format.md`: summary counts, the four gates, all eight rubric grades with evidence, numbered findings (file:line, severity, evidence, fix), then proposed changes as diffs. Read `references/slop-patterns.md` for how to classify and rewrite filler.
 
-Present the report **before changing anything**. Then ask which changes to apply: all, a subset by finding number, or none. Run `python3 scripts/report_contract.py <report.md>` on the report first if you saved it to a file; fix any shape errors it reports.
+Present the report **before changing anything**. A report-only request ends with findings and proposed changes. When a follow-on write is requested but its scope is unsettled, ask which changes to apply. When the request already authorizes the update, including a Maintainer impact item with explicit write scope, proceed with those fixes after reporting the plan. Run `python3 scripts/report_contract.py <report.md>` first if you saved the report to a file and fix any shape errors it reports.
 
 ## Phase 5: Apply approved changes
 
@@ -83,7 +83,7 @@ A full audit re-checks everything; after a change, only what the change touched 
 3. **Judge the review ones.** For each `changed-reference`, read `git diff <base>..<head> -- <file>` next to the doc's claim and decide: still true, or stale. Group by doc. Expect behavior changes to hide here: a gotcha the change fixed, a default it changed, a "not yet" that is now done.
 4. **Check decisions.** ADRs are history. In an existing ADR you may update a renamed path or command name, and nothing else. If the change contradicts an ADR's decision, propose a new ADR that supersedes it, and set the old one's status to `superseded by NNNN`. If it makes a consequence outdated (a "not yet" that is now done), append a dated `Update:` line rather than rewriting. If it resolves an item under "Decisions not yet recorded", update or remove that item.
 5. **Consider the additions.** For `undocumented-command` and `undocumented-env`, add a line to AGENTS.md only if it passes the line test (would an agent get it wrong without it?).
-6. **Report and apply.** Use the drift report in `references/report-format.md`, then apply what the user approves, as in Phase 5. Re-run `drift_scan.py` with the same `--base`: it reads docs from the working tree, so fixed mentions drop out.
+6. **Report and apply.** Use the drift report in `references/report-format.md`, then apply the authorized fixes, as in Phases 4 and 5. Re-run `drift_scan.py` with the same `--base`: it reads docs from the working tree, so fixed mentions drop out.
 
 **Done when** each drift finding in the approved scope is fixed or accounted for, upstream map findings are listed for follow-up, and `scripts/check_docs.py` reports no errors in the approved scope.
 
