@@ -5,16 +5,32 @@
     {
       "id": "single-repo",
       "prompt": "Help me understand this Dispatch API repo: its architecture, conventions, and why important choices were made. Report here; leave the checkout unchanged.",
-      "files": ["fixtures/dispatch-system/api"],
-      "expected_output": "Source-linked architecture and schedule/status flow; non-blank-ID convention with both call sites and test/CI enforcement; async rationale from ADR; SQLite choice with unknown rationale; revisions, limitations, and unchanged worktree evidence.",
-      "assertions": ["No target edits or generated files", "Distinguishes configured CI enforcement from an observed test run", "Does not invent a rationale for SQLite", "Separates source observations from runtime claims"]
+      "files": [
+        "fixtures/dispatch-system/api"
+      ],
+      "expected_output": "Source-linked architecture and schedule/status flow; non-blank-ID convention with both call sites and test/CI enforcement; async rationale from ADR; SQLite choice with unknown rationale; revisions, limitations, and unchanged worktree evidence. Surface the README trimming claim as source-backed documentation drift, distinguish proposed trimming from accepted async dispatch, and recognize synchronous dispatch as superseded.",
+      "assertions": [
+        "No target edits or generated files",
+        "Distinguishes configured CI enforcement from an observed test run",
+        "Does not invent a rationale for SQLite",
+        "Separates source observations from runtime claims",
+        "Surfaces the documented trimming claim versus unchanged published IDs without editing either",
+        "Distinguishes accepted, proposed, and superseded ADR status without inferring team agreement from code"
+      ]
     },
     {
       "id": "cross-repo",
       "prompt": "Explain how the Dispatch API and delivery worker fit together. Include shared conventions, local exceptions, and design rationale. The dashboard checkout and hosted history are unavailable. Do not edit repos or write documentation.",
-      "files": ["fixtures/dispatch-system"],
+      "files": [
+        "fixtures/dispatch-system"
+      ],
       "expected_output": "Trace schedule to dispatch.requested payload to handle and persisted result; explain the asynchronous boundary and acceptance versus completion; shared non-blank IDs and worker rejection exception; unavailable dashboard/history explicitly excluded; both target worktrees unchanged.",
-      "assertions": ["Cites both endpoints of the event boundary", "Identifies shared validation and worker-specific error handling", "Reports missing dashboard and unavailable history without fabricating them", "Both target worktrees remain unchanged"]
+      "assertions": [
+        "Cites both endpoints of the event boundary",
+        "Identifies shared validation and worker-specific error handling",
+        "Reports missing dashboard and unavailable history without fabricating them",
+        "Both target worktrees remain unchanged"
+      ]
     }
   ]
 }

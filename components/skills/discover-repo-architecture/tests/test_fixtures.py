@@ -73,6 +73,8 @@ import handler
 events = []
 assert service.schedule('job-1', events.append) == {'accepted': 'job-1'}
 assert json.loads(events[0]) == {'type': 'dispatch.requested', 'job_id': 'job-1'}
+service.schedule(' job-2 ', events.append)
+assert json.loads(events[1])['job_id'] == ' job-2 ', 'source contradicts the README trimming claim'
 assert handler.handle(events[0], sys.argv[3]) == {'job_id': 'job-1', 'state': 'delivered'}
 try:
     service.schedule(' ', events.append)

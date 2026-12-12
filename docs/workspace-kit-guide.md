@@ -2,11 +2,21 @@
 
 Workspace Kit helps a contributor find the owner of behavior, understand how it works, recover recorded reasons for important choices, and find evidence that a change works. It is a bundle of standalone skills. Its [manifest](../components/plugins/workspace-kit/plugin.yaml) contains skills; it has no workflow component, automatic dispatcher, or mandatory sequence.
 
-## Start with the question you have
+## Three main use cases
+
+| Use case | Purpose | What happens |
+|---|---|---|
+| Setup | Establish shared navigation and useful project knowledge | Choose workspace/repo setup, knowledge-base, and mapping skills as needed; commit shared defaults and docs |
+| Update | Keep existing knowledge accurate as the system changes | Audit for findings, then apply scoped corrections; refresh shared membership while preserving local overrides |
+| Discover | Understand the system and surface uncertainties or anomalies | Report evidence in chat; compose with documentation skills in the same task when writing was requested |
+
+These are usage categories across standalone skills. No three-mode dispatcher or automatic orchestration is implemented. Each category can use several skills, and setup does not require generating every kind of document.
+
+## Choose the skill for the question
 
 | Your question or task | Skill | Result |
 |---|---|---|
-| How is this unfamiliar system built? What conventions and decisions shape it? | `discover-repo-architecture` | Read-only report with a representative flow, source links, enforcement evidence, rationale gaps, and coverage limits |
+| How is this unfamiliar system built? What conventions, decisions, or anomalies shape it? | `discover-repo-architecture` | Read-only report with a traced flow, source links, enforcement, classified anomalies, decision status/rationale, and coverage limits |
 | Where should cross-repo work start? | `create-workspace-repo` | A shared workspace with portable defaults, instructions, and project docs |
 | The repo group or shared structure has grown | `update-workspace-repo` | Reviewed changes to shared workspace membership and docs; personal overrides preserved |
 | What does a contributor need to start working here? | `create-repo-docs` | README, agent instructions, and pointers to the right detail |
@@ -26,6 +36,8 @@ Workspace Kit helps a contributor find the owner of behavior, understand how it 
 5. **Maintain when something changes:** refresh affected docs and maps after changes, or audit them when confidence is low. An audit reports; an update applies corrections. A source-backed description and a passing mock are not substitutes for runtime verification of the claimed path.
 
 These are optional handoffs driven by the task. Installing the plugin does not run them. Each skill contains its own procedure and can be invoked directly; no skill requires completing every preceding step.
+
+A request to discover and document can run both phases in one task using the existing writing authorization. Discovery alone returns findings without edits. Anomalies are classified as documented exceptions, suspected drift or defects, conflicting evidence, or unknown intent; they do not become conventions merely because the agent found them. Accepted ADRs need explicit status and supporting rationale, while proposals, superseded records, and user statements keep their actual status and scope. Code proves an implementation choice; agreement and rationale require separate evidence.
 
 ## Shared workspace versus each machine
 
