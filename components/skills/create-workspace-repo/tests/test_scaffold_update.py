@@ -385,3 +385,85 @@ class GeneratedFileOwnershipTests(TempCase):
         (self.workspace / ".workspace/scaffold.json").write_text("{not json", encoding="utf-8")
         code, report = self.scaffold("plan", self.workspace)
         self.assertEqual(code, 2)
+
+
+class SymlinkedEntryPointTests(TempCase):
+    """A common layout keeps CLAUDE.md as a symlink to AGENTS.md. The scaffold
+    must never write through that link: doing so replaced AGENTS.md with the
+    one-line CLAUDE.md import."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.tmp / "orchard"
+        build_project(self.root, ORCHARD_REPOS)
+        self.workspace = make_repo(self.root / "orchard-workspace", {})
+
+    def link_claude(self, target: str = "AGENTS.md") -> Path:
+        link = self.workspace / "CLAUDE.md"
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        link.symlink_to(target)
+        return link
+
+    def action(self, report: dict, path: str) -> dict:
+        return next(a for a in report["actions"] if a["path"] == path)
+
+    def test_dangling_symlink_is_kept_and_agents_md_is_generated(self):
+        link = self.link_claude()
+        code, report = self.scaffold("apply", self.workspace, facts=orchard_facts())
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.action(report, "AGENTS.md")["action"], "create")
+        claude = self.action(report, "CLAUDE.md")
+        self.assertEqual(claude["action"], "preserve", claude)
+        self.assertIn("symlink", claude["reason"])
+        self.assertTrue(link.is_symlink(), "the symlink itself is kept")
+        agents = (self.workspace / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotEqual(agents.strip(), "@AGENTS.md", "AGENTS.md must not be overwritten through CLAUDE.md")
+        self.assertIn("orchard-api", agents)
+        self.assertNotIn("CLAUDE.md does not import AGENTS.md (@AGENTS.md)", report["advisories"])
+
+    def test_symlink_to_agents_md_needs_no_adopt_on_later_runs(self):
+        self.link_claude()
+        code, report = self.scaffold("apply", self.workspace, facts=orchard_facts())
+        self.assertEqual(code, 0, report)
+        before = tree_bytes(self.workspace)
+        code, report = self.scaffold("apply", self.workspace)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.action(report, "CLAUDE.md")["action"], "preserve")
+        self.assertEqual(self.action(report, "AGENTS.md")["action"], "unchanged")
+        self.assertEqual(tree_bytes(self.workspace), before, "a rerun changes no bytes")
+
+    def test_symlink_replacing_a_generated_file_is_never_written_through(self):
+        code, report = self.scaffold("create", self.workspace, facts=orchard_facts())
+        self.assertEqual(code, 0, report)
+        agents_before = (self.workspace / "AGENTS.md").read_bytes()
+        self.link_claude()
+        facts = orchard_facts()
+        facts["project"]["summary"] = "A changed summary, so every generated file is refreshed."
+        code, report = self.scaffold("apply", self.workspace, facts=facts)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.action(report, "CLAUDE.md")["action"], "preserve")
+        self.assertTrue((self.workspace / "CLAUDE.md").is_symlink())
+        agents_after = (self.workspace / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotEqual(agents_after.strip(), "@AGENTS.md")
+        self.assertNotEqual(agents_after.encode("utf-8"), agents_before, "AGENTS.md itself is still refreshed")
+
+    def test_overwrite_replaces_the_symlink_not_its_target(self):
+        code, report = self.scaffold("create", self.workspace, facts=orchard_facts())
+        self.assertEqual(code, 0, report)
+        agents_before = (self.workspace / "AGENTS.md").read_bytes()
+        link = self.link_claude()
+        code, report = self.scaffold("apply", self.workspace, "--overwrite", "CLAUDE.md")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.action(report, "CLAUDE.md")["action"], "overwrite")
+        self.assertFalse(link.is_symlink(), "the symlink is replaced by a regular file")
+        self.assertEqual(link.read_text(encoding="utf-8").strip(), "@AGENTS.md")
+        self.assertEqual((self.workspace / "AGENTS.md").read_bytes(), agents_before)
+
+    def test_symlink_to_a_file_without_the_import_is_still_flagged(self):
+        (self.workspace / "notes.md").write_text("# Notes\n", encoding="utf-8")
+        self.link_claude("notes.md")
+        code, report = self.scaffold("apply", self.workspace, facts=orchard_facts())
+        self.assertEqual(code, 0, report)
+        self.assertEqual((self.workspace / "notes.md").read_text(encoding="utf-8"), "# Notes\n")
+        self.assertIn("CLAUDE.md does not import AGENTS.md (@AGENTS.md)", report["advisories"])
