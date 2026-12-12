@@ -1,0 +1,8 @@
+{
+  "name": "authoring-kit",
+  "description": "Create, evaluate, and improve skills, and plan and build harness-neutral plugins and components.",
+  "author": {
+    "name": "avijit90"
+  },
+  "license": "MIT"
+}

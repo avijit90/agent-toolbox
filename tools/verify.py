@@ -143,9 +143,63 @@ def component_path(reference: str) -> Path:
     return ROOT / reference
 
 
+CLAUDE_ADAPTER = ROOT / "adapters" / "claude" / "plugins"
+
+
+def check_exists(label: str, path: Path) -> bool:
+    ok = path.is_file()
+    check(label, ok, "" if ok else str(path.relative_to(ROOT)))
+    return ok
+
+
+def check_claude_adapter() -> None:
+    """Match adapter manifests and link every skill from each source plugin."""
+    root_dir = ROOT / ".claude-plugin"
+    extra = sorted(p.name for p in root_dir.iterdir()) if root_dir.is_dir() else []
+    check("root .claude-plugin holds only marketplace.json", extra in ([], ["marketplace.json"]), ", ".join(extra))
+    marketplace = root_dir / "marketplace.json"
+    if not marketplace.is_file():
+        return
+    entries = json.loads(marketplace.read_text(encoding="utf-8")).get("plugins", [])
+    for entry in entries:
+        name = entry.get("name", "")
+        label = f"claude adapter {name}"
+        check(f"{label} source is its adapter directory",
+              entry.get("source") == f"./adapters/claude/plugins/{name}", str(entry.get("source")))
+        source_def = COMPONENTS / "plugins" / name / "plugin.yaml"
+        if not check_exists(f"{label} has a source plugin.yaml", source_def):
+            continue
+        adapter = CLAUDE_ADAPTER / name
+        manifest = adapter / ".claude-plugin" / "plugin.json"
+        if not check_exists(f"{label} has .claude-plugin/plugin.json", manifest):
+            continue
+        source = parse_simple_yaml(source_def)
+        native = json.loads(manifest.read_text(encoding="utf-8"))
+        refs = source.get("components") or []
+        skill_refs = [ref for ref in refs if ref.startswith("components/skills/")]
+        description = native.get("description")
+        check(f"{label} manifest and marketplace agree",
+              native.get("name") == name and isinstance(description, str)
+              and bool(description.strip()) and entry.get("description") == description)
+        if len(skill_refs) == len(refs):
+            check(f"{label} full plugin description matches plugin.yaml", description == source.get("description"))
+        check(f"{label} source declares skills", bool(skill_refs))
+        wanted = {Path(ref).name: (ROOT / ref).resolve() for ref in skill_refs}
+        skills_dir = adapter / "skills"
+        links = {p.name: p for p in skills_dir.iterdir()} if skills_dir.is_dir() else {}
+        check(f"{label} skills match plugin.yaml", set(links) == set(wanted),
+              f"extra={sorted(set(links) - set(wanted))} missing={sorted(set(wanted) - set(links))}")
+        bad = [n for n, p in links.items() if not p.is_symlink() or p.resolve() != wanted.get(n)]
+        check(f"{label} skills are symlinks to their components", not bad, ", ".join(sorted(bad)))
+    listed = {e.get("name") for e in entries}
+    present = {p.name for p in CLAUDE_ADAPTER.iterdir()} if CLAUDE_ADAPTER.is_dir() else set()
+    check("every claude adapter plugin is listed in the marketplace", present == listed,
+          f"unlisted={sorted(present - listed)} missing={sorted(listed - present)}")
+
+
 def main() -> None:
     check("source catalog exists", COMPONENTS.is_dir())
-    check("legacy marketplace removed", not (ROOT / ".claude-plugin").exists())
+    check_claude_adapter()
     check("legacy plugin tree removed", not (ROOT / "plugins").exists())
     check("component model is documented", (ROOT / "docs" / "component-model.md").is_file())
 

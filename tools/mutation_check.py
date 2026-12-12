@@ -236,6 +236,13 @@ MUTANTS = [
         delete=True,
     ),
     Mutant(
+        "catalog-claude-adapter-missing-skill",
+        "the Workspace Kit Claude adapter omits a catalog skill",
+        "adapters/claude/plugins/workspace-kit/skills/discover-repo-architecture",
+        "catalog",
+        delete=True,
+    ),
+    Mutant(
         "workspace-resolver-skips-identity",
         "the resolver accepts a checkout whose remotes do not match the manifest",
         "components/skills/create-workspace-repo/scripts/setup-workspace.py",
@@ -378,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
         for suite_id in dict.fromkeys(m.suite for m in mutants):
             cwd_rel, command = SUITES[suite_id]
             tree = work_root / f"baseline-{suite_id}"
-            shutil.copytree(ROOT, tree, ignore=IGNORE)
+            shutil.copytree(ROOT, tree, ignore=IGNORE, symlinks=True)
             code, output = run_command(tree / cwd_rel, command, args.timeout)
             ok = code == 0
             rows.append({"kind": "baseline", "suite": suite_id, "status": "PASS" if ok else "FAIL", "detail": "" if ok else output[-300:]})
@@ -386,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
         for index, mutant in enumerate(mutants, start=1):
             cwd_rel, command = SUITES[mutant.suite]
             tree = work_root / f"mutant-{index:02d}-{mutant.id}"
-            shutil.copytree(ROOT, tree, ignore=IGNORE)
+            shutil.copytree(ROOT, tree, ignore=IGNORE, symlinks=True)
             try:
                 apply_mutant(tree, mutant)
             except (OSError, ValueError) as exc:

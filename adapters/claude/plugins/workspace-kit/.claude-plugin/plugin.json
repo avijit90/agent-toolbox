@@ -1,0 +1,8 @@
+{
+  "name": "workspace-kit",
+  "description": "Workspace Kit skills for discovering, setting up, and maintaining multi-repo workspaces, repository documentation, knowledge bases, and Feature and Journey maps.",
+  "author": {
+    "name": "avijit90"
+  },
+  "license": "MIT"
+}
