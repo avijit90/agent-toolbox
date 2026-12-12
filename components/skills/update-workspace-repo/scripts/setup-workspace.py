@@ -41,6 +41,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -48,12 +49,9 @@ import tempfile
 from pathlib import Path
 
 SCHEMA = 1
-# Content version of this script. Bump it whenever the resolver's behavior
-# changes, so a scaffold run from an older package never replaces a newer copy.
-RESOLVER_VERSION = 1
 MANIFEST = "workspace.repos.json"
 LOCAL = "workspace.local.json"
-COMMAND = "python3 scripts/setup-workspace.py"
+COMMAND = ""  # Set by main to this package and the selected workspace, for runnable fixes.
 
 EXIT_OK = 0
 EXIT_MISSING = 1
@@ -688,10 +686,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global COMMAND
     parser = build_parser()
     args = parser.parse_args(argv)
     workspace = (args.workspace or default_workspace()).expanduser()
     workspace = Path(os.path.normpath(os.path.abspath(str(workspace))))
+    COMMAND = " ".join(shlex.quote(part) for part in (
+        sys.executable, str(Path(__file__).resolve()), "--workspace", str(workspace),
+    ))
     handlers = {
         None: cmd_status, "status": cmd_status, "path": cmd_path, "override": cmd_override,
         "unset-override": cmd_unset_override, "clone": cmd_clone,

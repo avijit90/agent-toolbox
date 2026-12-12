@@ -6,13 +6,36 @@ This repo is the starting checkout for work that spans the {{project_name}} repo
 
 ## Resolve checkouts first
 
-Run `python3 scripts/setup-workspace.py` from this repo's root before reading or changing another repo. It prints each repo's checkout path and exits 0 when all resolve, 1 when a repo is missing, and 3 when a checkout needs correction (a stale override or a remote that doesn't match). Work only in the reported paths; add `--json` for machine-readable output.
+This workspace works with Git and the files below; ordinary cross-repo work needs no setup skill or Python script. The workspace root is the directory containing `workspace.repos.json`.
 
-- One repo's path: `python3 scripts/setup-workspace.py path ID`.
-- A checkout kept elsewhere, or a `git worktree`: `python3 scripts/setup-workspace.py override ID PATH`. This validates the checkout and records it in `workspace.local.json`, which Git ignores.
-- A missing repo the task needs: `python3 scripts/setup-workspace.py clone ID`.
+For each repo needed by the task:
 
-`workspace.repos.json` is the committed repo map. Keep its paths relative to this repo; machine-specific paths belong only in `workspace.local.json`.
+1. Read its entry in the committed `workspace.repos.json`. This is the shared repo map; each `path` is relative to the workspace root (sibling checkouts by default).
+2. If `workspace.local.json` exists, read `repos[ID].path` for an explicit override. Use that path instead of the default. Relative overrides are relative to the workspace root; expand `~` to the current user's home. Absolute paths are allowed only in this ignored local file. With no override, use the manifest's `path`.
+3. Validate the selected checkout with `git -C PATH rev-parse --show-toplevel`: its canonical root must equal the selected path, including for a Git worktree. Check `git -C PATH remote -v` against the manifest's `clone_url`, when present. Equivalent SSH/HTTPS URLs identify the same repo; a fork is valid when its upstream matches. Without a clone URL, validate the Git root and any recorded `root_commit` using `git -C PATH rev-list --max-parents=0 HEAD`; report when shallow history prevents checking it.
+4. Report missing paths, invalid local JSON, stale overrides, and mismatched or uncertain repo identity before working there. A stale override never silently falls back to the default. Clone a missing repo only when needed and within the task's scope.
+5. Work in the validated checkout and read the `instructions` filenames from its manifest entry before making changes.
+
+## Personalize this machine
+
+The defaults need no local file. For a checkout kept elsewhere or a worktree, create or edit `workspace.local.json` at the workspace root. Replace `REPO_ID` with an id from the manifest and set its checkout path:
+
+```json
+{
+  "schema": 1,
+  "repos": {
+    "REPO_ID": {
+      "path": "../alternate-checkout"
+    }
+  }
+}
+```
+
+Validate the intended checkout before saving an override. Preserve other entries when editing; remove only a repo's override to return to its default. These choices apply only to agents using this workspace checkout on this machine.
+
+`workspace.local.json` is gitignored. Check `git check-ignore workspace.local.json` from the workspace root and keep the file untracked. Keep personal paths, worktree choices, and tool installation paths out of the committed map and docs. Ordinary work and periodic workspace updates preserve this local file.
+
+The resolver bundled with `create-workspace-repo` or `update-workspace-repo` can optionally automate these same checks and override edits. Run it from its installed package with `--workspace` pointing here; keep any installation path local. Do not copy a script or create a wrapper in this repo. Use the update skill when asked to refresh the shared repo map or documentation as the project grows.
 
 ## Repo map
 

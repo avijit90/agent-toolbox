@@ -83,7 +83,7 @@ components/
 | [`create-journey-maps`](./components/skills/create-journey-maps) | Map an actor's trigger-to-outcome scenario through existing Features, including human/external handoffs and review of inferred steps. |
 | [`update-journey-maps`](./components/skills/update-journey-maps) | Update affected scenarios and re-check continuity after Feature, contract, or process changes. |
 | [`audit-journey-maps`](./components/skills/audit-journey-maps) | Report-only review of Journey dependencies, handoffs, process evidence, and coherent end-to-end proof. |
-| [`create-workspace-repo`](./components/skills/create-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with a checkout resolver and project docs. |
+| [`create-workspace-repo`](./components/skills/create-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with project docs and a checkout resolver run from the skill package. |
 | [`update-workspace-repo`](./components/skills/update-workspace-repo) | Update an existing workspace repo without overwriting edits, overrides, or checkouts; reports conflicts and checks reruns are stable. |
 
 ### Agents
@@ -151,7 +151,7 @@ The design and vocabulary are recorded in [`docs/feature-and-journey-skills-desi
 
 ### Workspace repos
 
-`workspace-kit` bundles `create-workspace-repo` and `update-workspace-repo` with the repository documentation and mapping skills. A workspace repo maps independent Git checkouts through a committed `workspace.repos.json` and an ignored `workspace.local.json`, and holds what spans the repos: project terms, decisions, conventions, C1/C2 views, and Journeys. Each skill bundles the layout and ownership contract, a pasteable standalone prompt, the scaffold, its templates, and the checkout resolver (Python 3 standard library), so either works alone; catalog checks keep the copies identical. The package is the maintained source of the resolver; generated workspaces get a runnable copy at `scripts/setup-workspace.py`, which maintenance refreshes when untouched and reports as a conflict when customized. Feature and Journey maps come from the mapping skills where available; the workspace provides their homes and links.
+`workspace-kit` bundles `create-workspace-repo` and `update-workspace-repo` with the repository documentation and mapping skills. A workspace repo maps independent Git checkouts through a committed `workspace.repos.json` and an ignored `workspace.local.json`, and holds what spans the repos: project terms, decisions, conventions, C1/C2 views, and Journeys. Each skill bundles the layout and ownership contract, a pasteable standalone prompt, the scaffold, its templates, and the checkout resolver (Python 3 standard library), so either works alone; catalog checks keep the copies identical. The resolver runs directly from the installed skill with `--workspace`; generated workspaces contain no resolver script or wrapper. Their entry points are self-contained: ordinary use reads portable defaults and ignored local overrides and validates checkouts with Git, without an installed skill or Python. Maintainers create and commit the shared workspace once and periodically run the update skill as the project grows; local checkout choices never become shared defaults. Maintenance reports legacy repo-local copies for review and removal, preserving their content until then. Feature and Journey maps come from the mapping skills where available; the workspace provides their homes and links.
 
 ## Verification
 

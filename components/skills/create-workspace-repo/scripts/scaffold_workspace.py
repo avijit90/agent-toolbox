@@ -14,8 +14,6 @@ JSON (see ``references/scaffold-facts.md``), then decides per file:
   deleted    generated earlier, removed since         -> nothing (``--include-deleted`` restores)
   orphaned   generated earlier, no longer produced    -> nothing, reported (dropped
              from the record once removed; --adopt keeps it as user-owned)
-  newer      the workspace's resolver copy is a newer version than this package's
-             -> nothing, reported (never downgraded; --overwrite forces it)
   overwrite / resolve / adopt   explicit conflict resolutions (see flags)
 
 The committed record ``.workspace-scaffold.json`` stores the template version,
@@ -56,17 +54,16 @@ import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
-TEMPLATE_VERSION = "1"
+TEMPLATE_VERSION = "2"
 SCHEMA = 1
 RECORD = ".workspace-scaffold.json"
 MANIFEST = "workspace.repos.json"
 LOCAL = "workspace.local.json"
-RESOLVER_TARGET = "scripts/setup-workspace.py"
+LEGACY_RESOLVER = "scripts/setup-workspace.py"
 TODO = "TODO(workspace-repo):"
 
 SCRIPTS = Path(__file__).resolve().parent
 TEMPLATES = SCRIPTS.parent / "assets" / "templates"
-RESOLVER_SOURCE = SCRIPTS / "setup-workspace.py"
 
 EXIT_OK = 0
 EXIT_CONFLICT = 1
@@ -76,7 +73,6 @@ EXIT_EXISTS = 3
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SLOT_RE = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
-RESOLVER_VERSION_RE = re.compile(rb"^RESOLVER_VERSION = (\d+)[ \t]*$", re.M)
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
 LAYOUT_DEFAULTS = {
@@ -170,11 +166,6 @@ def machine_local(value: str) -> bool:
     """An absolute, ``~``, or ``file://`` location: valid on one machine only."""
     value = value.strip()
     return value.lower().startswith("file:") or not portable_relative(value)
-
-
-def resolver_version(data: bytes | None) -> int:
-    match = RESOLVER_VERSION_RE.search(data or b"")
-    return int(match.group(1)) if match else 0
 
 
 def inside_relative(value: str) -> bool:
@@ -367,7 +358,7 @@ def normalize_facts(raw) -> dict:
             "clone_url": _local_url_check(
                 _opt(repo, "clone_url", str, where, errors), f"{where}.clone_url",
                 f"leave clone_url out (or use a remote URL or a workspace-relative path) and record this checkout "
-                f"with `python3 scripts/setup-workspace.py override {repo_id} PATH`, which stays machine-local", errors),
+                f"with the skill's packaged resolver (`override {repo_id} PATH`), which stays machine-local", errors),
             "owner": _opt(repo, "owner", str, where, errors, allow_null=True),
             "area": _opt(repo, "area", str, where, errors),
             "web_url": _local_url_check(_opt(repo, "web_url", str, where, errors), f"{where}.web_url",
@@ -961,7 +952,7 @@ def _journey_body(journey: dict, facts: dict) -> dict[str, str]:
 class Planned:
     def __init__(self, path: str, kind: str, content: bytes | None, template: str | None = None, error: str | None = None):
         self.path = path
-        self.kind = kind  # template | resolver | manifest | gitignore
+        self.kind = kind  # template | manifest | gitignore
         self.content = content
         self.template = template
         self.error = error
@@ -1035,7 +1026,7 @@ def plan_gitignore(facts: dict, ws: Workspace) -> Planned:
     missing = [line for line in wanted if line.strip("/") not in present]
     if not missing:
         return Planned(".gitignore", "gitignore", current)
-    addition = "# Workspace checkout overrides and nested checkouts (scripts/setup-workspace.py)\n" + "\n".join(missing) + "\n"
+    addition = "# Workspace checkout overrides and nested checkouts\n" + "\n".join(missing) + "\n"
     separator = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
     return Planned(".gitignore", "gitignore", (text + separator + addition).encode("utf-8"))
 
@@ -1075,7 +1066,6 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
         f"- `{layout['glossary']}`: project-wide terms",
         f"- `{MANIFEST}`: committed repo map with default checkout paths",
         f"- `{LOCAL}`: ignored machine-local overrides, created when needed",
-        f"- `{RESOLVER_TARGET}`: checkout resolver",
         f"- `{layout['adr']}/`: decisions that bind several repos",
         f"- `{layout['conventions']}/`: working rules for every repo, including where each doc belongs",
         f"- `{layout['architecture']}/`: system context, containers, and deployment links",
@@ -1093,7 +1083,6 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
 
     planned.append(plan_manifest(facts, ws, advisories))
     planned.append(plan_gitignore(facts, ws))
-    planned.append(Planned(RESOLVER_TARGET, "resolver", RESOLVER_SOURCE.read_bytes()))
 
     adr_dir = layout["adr"]
     adrs = ws.markdown_files(adr_dir, {"README.md"})
@@ -1131,6 +1120,7 @@ def plan_files(facts: dict, layout: dict, ws: Workspace, advisories: list[str]) 
     docs_check = facts["docs_check"]
     add(f"{conv_dir}/workspace-ownership.md", "docs/conventions/workspace-ownership.md.tmpl", {
         "ownership_rows": "\n".join(rows),
+        "agents_link": relative_link(f"{conv_dir}/workspace-ownership.md", "AGENTS.md"),
         "architecture_dir": f"`{layout['architecture']}/`",
         "link_check": f" Check links with `{docs_check}`." if docs_check is not UNKNOWN else "",
         "tracker_rules": tracker_rules,
@@ -1287,10 +1277,6 @@ def decide(item: Planned, ws: Workspace, record: dict, options) -> dict:
     if entry is None:
         return {**action, "action": "preserve", "reason": "user-owned: not generated by the scaffold"}
     if current_hash == entry.get("sha256"):
-        if item.kind == "resolver" and resolver_version(current) > resolver_version(item.content):
-            return {**action, "action": "newer", "reason": (
-                f"resolver version {resolver_version(current)} is newer than this package's {resolver_version(item.content)}; "
-                "kept, not downgraded: run a newer package, or --overwrite to downgrade")}
         return {**action, "action": "update", "reason": "generated earlier and untouched; refreshed"}
     if proposed_hash == entry.get("sha256"):
         return {**action, "action": "customized", "reason": "edited since generated; generator output unchanged, so kept"}
@@ -1362,8 +1348,8 @@ def advise_user_owned(ws: Workspace, facts: dict, layout: dict, actions: list[di
     kept = {"preserve", "customized", "conflict"}
     if by_path.get("README.md") in kept:
         text = (ws.read("README.md") or b"").decode("utf-8", errors="replace")
-        if "setup-workspace.py" not in text:
-            advisories.append("README.md does not mention scripts/setup-workspace.py; add the setup steps (resolve, clone, override) by hand")
+        if not all(name in text for name in (MANIFEST, LOCAL, "AGENTS.md")):
+            advisories.append("README.md lacks portable checkout setup; explain shared defaults, ignored local overrides, and the AGENTS.md checkout instructions")
     glossary = layout["glossary"]
     if by_path.get(glossary) in kept:
         text = (ws.read(glossary) or b"").decode("utf-8", errors="replace").casefold()
@@ -1372,8 +1358,8 @@ def advise_user_owned(ws: Workspace, facts: dict, layout: dict, actions: list[di
                 advisories.append(f"{glossary} does not define {entry['term']!r} from the facts; add it by hand, since the file is kept as is")
     if by_path.get("AGENTS.md") in kept:
         text = (ws.read("AGENTS.md") or b"").decode("utf-8", errors="replace")
-        if "setup-workspace.py" not in text:
-            advisories.append("AGENTS.md does not mention scripts/setup-workspace.py; add the resolver command so agents resolve checkouts first")
+        if not all(needle in text for needle in (MANIFEST, LOCAL, "rev-parse --show-toplevel", "remote -v")):
+            advisories.append("AGENTS.md lacks self-contained checkout resolution; explain shared defaults, local override precedence, and Git root and remote validation without requiring a skill")
         for repo in facts["repos"]:
             if repo["id"] not in text:
                 advisories.append(f"AGENTS.md does not mention repo {repo['id']!r}; add it to the repo map with its instruction files")
@@ -1447,6 +1433,8 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
     layout, origin = resolve_layout(facts, record, ws)
     advisories: list[str] = []
     planned = plan_files(facts, layout, ws, advisories)
+    if ws.exists(LEGACY_RESOLVER):
+        advisories.append(f"{LEGACY_RESOLVER} is a legacy workspace copy; kept as is. Use the self-contained checkout instructions or optional packaged resolver, review local customizations, and remove the copy when ready")
     advise_links(ws, facts, advisories)
     paths = [item.path for item in planned]
     duplicates = sorted({p for p in paths if paths.count(p) > 1})
@@ -1502,8 +1490,6 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
                 try:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(by_path[action["path"]].content)
-                    if action["kind"] == "resolver":
-                        target.chmod(0o755)
                 except OSError as exc:
                     reason = exc.strerror or str(exc)
                     failures.append(f"{action['path']}: {reason}")
@@ -1554,10 +1540,12 @@ def inventory(ws_root: Path) -> dict:
             found = next((c for c in LAYOUT_CANDIDATES[key] if ws.exists(c)), None)
             origin = "default (absent)" if found is None else ("default" if found == default else "detected")
             layout[key] = {"path": found or default, "from": origin}
-    paths = ["AGENTS.md", "CLAUDE.md", "README.md", layout["glossary"]["path"], ".gitignore", MANIFEST, RESOLVER_TARGET,
+    paths = ["AGENTS.md", "CLAUDE.md", "README.md", layout["glossary"]["path"], ".gitignore", MANIFEST,
              f"{layout['adr']['path']}/README.md", f"{layout['conventions']['path']}/README.md",
              f"{layout['conventions']['path']}/workspace-ownership.md", f"{layout['architecture']['path']}/README.md",
              f"{layout['journeys']['path']}/README.md"]
+    if ws.exists(LEGACY_RESOLVER):
+        paths.append(LEGACY_RESOLVER)
     files = (record or {}).get("files", {})
     for path in files:
         if path not in paths:

@@ -75,7 +75,6 @@ def tree_bytes(root: Path) -> dict[str, bytes]:
 def generated_text(root: Path) -> dict[str, str]:
     return {
         rel: data.decode("utf-8") for rel, data in tree_bytes(root).items()
-        if rel not in {"scripts/setup-workspace.py"}
     }
 
 

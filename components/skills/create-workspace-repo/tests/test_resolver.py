@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
+import shlex
 import stat
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -142,6 +145,25 @@ class DefaultResolutionTests(ResolverCase):
         completed = run_script(copy, "--json", cwd=self.tmp)
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
         self.assertEqual(json.loads(completed.stdout)["workspace"], str(self.workspace))
+
+    def test_fix_command_runs_packaged_resolver_for_explicit_workspace_from_elsewhere(self):
+        package = self.tmp / "installed skills" / "workspace skill"
+        package.mkdir(parents=True)
+        packaged_script = package / "setup-workspace.py"
+        packaged_script.write_bytes(RESOLVER.read_bytes())
+        relocated = self.tmp / "relocated tools"
+        self.tools.rename(relocated)
+        completed = run_script(packaged_script, "--workspace", str(self.workspace), "--json", cwd=self.tmp)
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        fix = self.by_id(json.loads(completed.stdout))["kelp-tools"]["fix"]
+        command = shlex.split(re.search(r"`([^`]+)`", fix).group(1))
+        self.assertEqual(command[1:4], [str(packaged_script), "--workspace", str(self.workspace)])
+        self.assertEqual(command[-1], "PATH")
+        command[-1] = str(relocated)
+        fixed = subprocess.run(command, cwd=self.tmp, capture_output=True, text=True)
+        self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
+        self.assertEqual(self.local()["repos"]["kelp-tools"]["path"], str(relocated))
+        self.assertFalse((self.workspace / "scripts").exists())
 
     def test_missing_checkout_exits_1_with_clone_hint(self):
         self.manifest["repos"].append({"id": "kelp-docs", "purpose": "Docs site", "clone_url": "git@github.com:kelp-labs/kelp-docs.git",

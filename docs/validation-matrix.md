@@ -47,7 +47,7 @@ variables.
 | `setup-repo-knowledge-contract` | contract | Reference glossary, ADRs, and feature maps pass every scripted eval assertion; defect matrix for glossary order/duplicates/thin entries, ADR numbering/titles/status/index, feature-map sections and paths, AGENTS.md pointers | Truth of definitions and rationale is judged; live runs are manual |
 | `maintain-agent-instructions-contract` | contract | Instruction inventory: discovery across runtimes' file names, `@` imports (code ignored, four-hop limit), relative links, cycles, repeated and shared lines, expanded size and the 32 KiB chain limit; eval set covers every fixture and mode; grader passes hand-written good outputs and rejects specific defects and audit-only edits | No reference outputs of real runs yet; live trials are manual and so far unmeasured |
 | `init-workspace-repo-contract` | integration | Checkout resolver against temporary Git fixtures (SSH/HTTPS equivalence, path case and ports, `insteadOf` aliases, shallow clones, forks, worktrees, overrides with spaces and symlinked local files, missing/stale/mismatched checkouts, repos without remotes, clone on request); scaffold create from sibling repos with no gitlinks, two invented projects with no leakage, unknown versus absent facts, rejected machine paths and unknown keys, missing linked docs, writes kept inside the workspace, update without overwriting edits, fresh-clone resolution | Discovery, fact gathering, and the Journey walk are agent work; live runs are manual |
-| `maintain-workspace-repo-contract` | integration | The update skill's bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, resolver-copy refresh/conflict/adopt/no downgrade, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
+| `maintain-workspace-repo-contract` | integration | The update skill's bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, packaged resolver without workspace code, legacy copies preserved/adopted/removable without recreation, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
 | `mutation` | mutation | 29 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
@@ -141,8 +141,8 @@ coverage gap and fails the mutation suite. Current mutants cover:
   case-folds repo paths on a self-hosted forge;
 - a workspace scaffold that refreshes a customized generated file instead of
   reporting a conflict, or treats a hand-written file as generated;
-- a maintenance plan that stops being a dry run, or downgrades a newer
-  resolver copy.
+- a maintenance plan that stops being a dry run, or starts copying the
+  packaged resolver into the workspace again.
 
 ## CI
 

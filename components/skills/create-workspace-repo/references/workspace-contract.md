@@ -25,8 +25,6 @@ PROJECT-ROOT/                             # Default local layout: checkouts are 
 │   ├── workspace.repos.json              # Committed checkout defaults
 │   ├── workspace.local.json              # Ignored machine-local overrides, when needed
 │   ├── .workspace-scaffold.json          # Record of generated files (see below)
-│   ├── scripts/
-│   │   └── setup-workspace.py            # Checkout resolver
 │   └── docs/
 │       ├── adr/                          # Project-level decisions
 │       ├── conventions/                  # Project-wide working rules
@@ -168,6 +166,20 @@ Other keys are allowed and ignored by the resolver.
 
 Paths are absolute or relative to the workspace root; `~` expands. `override ID PATH` resolves a relative PATH from the current directory and records the absolute path, which is fine because the file is machine-local. Hand-written relative entries keep resolving from the workspace root. The resolver writes through a symlinked local file and keeps its file mode. The default layout needs no local file. The committed `.gitignore` lists `workspace.local.json`.
 
+### Workspace lifecycle
+
+A maintainer runs `create-workspace-repo` once and commits the portable defaults, agent instructions, project docs, `.gitignore`, and scaffold record. Shared paths are workspace-relative; machine-specific checkout and tool paths never enter shared facts or generated docs.
+
+Contributors use the committed workspace directly. A default layout needs no local file. When a contributor keeps a checkout or worktree elsewhere, they record only that exception in `workspace.local.json`, which stays untracked and gitignored. An agent reads that local file only for the workspace checkout on its current machine. It never copies those paths into the manifest, shared docs, or scaffold facts.
+
+Maintainers periodically run `update-workspace-repo` as repos and shared documentation grow, then review and commit shared changes. Updates preserve `workspace.local.json` and participating checkouts. A machine's missing or relocated checkout is a local resolution issue, not evidence that the shared default path or repo membership should change.
+
+### Optional packaged resolver
+
+Generated `AGENTS.md` fully explains how to read the map, apply local overrides before defaults, validate Git roots and repo identity, and report missing or stale paths. It also documents the local-file format and how to personalize a machine without changing committed defaults. Ordinary use requires Git, not an installed skill or Python.
+
+The resolver in `create-workspace-repo` or `update-workspace-repo` optionally automates the same rules and local-file edits. During setup or maintenance, locate the installed skill, set `SKILL_DIR` locally to its directory and `WORKSPACE` to the target workspace's absolute root, then run `python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE" --json`. Keep scripts and wrappers in the skill package and installation paths out of committed files. Direct edits to the ignored local file are also supported when they preserve its schema and other entries and validate the selected checkout first.
+
 ### Resolution and identity
 
 1. An override in `workspace.local.json`, when recorded for the repo.
@@ -197,7 +209,7 @@ The run's exit code is the worst status: 3 over 1 over 0. Exit 2 means a usage e
 | `setup-workspace.py unset-override ID` | remove one override |
 | `setup-workspace.py clone ID...` / `clone --missing` | clone missing repos into their fallback paths; never replaces a stale or mismatched checkout |
 
-All take `--workspace DIR` (default: the workspace containing the script, else the current directory) and `--json`. The resolver never switches branches, never edits the committed manifest, and clones only on request. Clone a missing repo only when the task needs it and it is within the requested scope.
+The commands above name the packaged script, not a workspace-relative path. Invoke them through `python3 "$SKILL_DIR/scripts/setup-workspace.py" --workspace "$WORKSPACE"`. All take `--workspace DIR` and `--json`; pass the workspace explicitly when running from the skill package or another directory. Without it, the current directory is used (a legacy copy still recognizes its containing workspace). The resolver never switches branches, never edits the committed manifest, and clones only on request. Clone a missing repo only when the task needs it and it is within the requested scope.
 
 ## Generated files and ownership
 
@@ -212,6 +224,5 @@ The scaffold records what it generated in the committed `.workspace-scaffold.jso
 | file exists, never generated | n/a | `preserve`: user-owned |
 | generated, since deleted | n/a | `deleted`: not recreated unless asked |
 | generated, no longer produced by the facts | n/a | `orphaned`: kept and reported; dropped from the record once removed |
-| resolver copy untouched, but a newer `RESOLVER_VERSION` than the package's | n/a | `newer`: kept and reported, never downgraded |
 
-`.gitignore` and `workspace.repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The scaffolded `scripts/setup-workspace.py` follows the same rules, so an untouched copy is refreshed from the package and a customized copy is never silently replaced; its `RESOLVER_VERSION` keeps an older package from replacing a newer copy. `workspace.local.json` and the participating checkouts are never written by the scaffold.
+`.gitignore` and `workspace.repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The resolver is not generated. A legacy `scripts/setup-workspace.py` recorded by an older scaffold becomes `orphaned` and stays byte-identical; an unrecorded copy stays user-owned. Both are reported for review and removal after entry points and customizations are reconciled. Removed copies are dropped from the record and never recreated, even with `--include-deleted`. `workspace.local.json` and the participating checkouts are never written by the scaffold.

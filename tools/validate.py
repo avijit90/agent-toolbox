@@ -188,7 +188,7 @@ def load_suites() -> list[Suite]:
         Suite(
             "maintain-workspace-repo-contract",
             "integration",
-            "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, resolver-copy refresh and conflicts, stable reruns, fresh clone",
+            "Maintenance flow with the update skill's bundled scripts: scaffolded and hand-written workspaces, plan before apply, preserved content/overrides/checkouts, legacy resolver removal without recreation, stable reruns, fresh clone",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             workspace_maintain,
         ),

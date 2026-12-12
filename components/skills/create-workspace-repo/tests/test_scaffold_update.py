@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 from workspace_fixtures import (
-    ORCHARD_REPOS, RESOLVER, TempCase, build_project, git, make_repo, orchard_facts, tree_bytes,
+    ORCHARD_REPOS, TempCase, build_project, git, make_repo, orchard_facts, tree_bytes,
 )
 
 HAND_AGENTS = """# Kestrel Robotics
@@ -91,7 +91,7 @@ class ExistingWorkspaceTests(TempCase):
             self.assertEqual(actions[path], "preserve", path)
         self.assertEqual(actions[".gitignore"], "merge")
         self.assertEqual(actions["workspace.repos.json"], "merge")
-        for path in ("CLAUDE.md", "scripts/setup-workspace.py", "docs/decisions/README.md", "docs/design/README.md",
+        for path in ("CLAUDE.md", "docs/decisions/README.md", "docs/design/README.md",
                      "docs/design/c1-context.md", "docs/design/c2-containers.md", "docs/conventions/workspace-ownership.md",
                      "docs/journeys/README.md"):
             self.assertEqual(actions[path], "create", path)
@@ -100,7 +100,7 @@ class ExistingWorkspaceTests(TempCase):
                                   "architecture": "docs/design", "journeys": "docs/journeys"})
         self.assertEqual(report["layout"]["adr"]["from"], "detected")
         advisories = "\n".join(report["advisories"])
-        self.assertIn("does not mention scripts/setup-workspace.py", advisories)
+        self.assertIn("lacks self-contained checkout resolution", advisories)
         self.assertIn("'kestrel-ground'", advisories)
         self.assertIn("differs from the facts in purpose", advisories)
         self.assertIn("docs/glossary.md does not define 'Waypoint' from the facts", advisories)
@@ -130,7 +130,7 @@ class ExistingWorkspaceTests(TempCase):
         self.assertIn("- [2. Pin the ARM toolchain](0002-pin-toolchain.md)", index)
         self.assertIn("- [Design overview](overview.md)", after["docs/design/README.md"].decode(), "existing design docs are linked in place")
         self.assertEqual(after["CLAUDE.md"], b"@AGENTS.md\n")
-        self.assertEqual(after["scripts/setup-workspace.py"], RESOLVER.read_bytes())
+        self.assertNotIn("scripts/setup-workspace.py", after)
 
         code, payload = self.resolve(self.workspace)
         self.assertEqual(code, 0, payload)
@@ -270,26 +270,25 @@ class GeneratedFileOwnershipTests(TempCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.actions(report)["AGENTS.md"], "preserve")
 
-    def test_untouched_resolver_copy_is_refreshed_and_a_customized_copy_conflicts(self):
+    def test_legacy_resolver_is_orphaned_preserved_and_never_recreated(self):
         copy = self.workspace / "scripts/setup-workspace.py"
+        copy.parent.mkdir()
         old = b"#!/usr/bin/env python3\nprint('older resolver')\n"
         copy.write_bytes(old)
         record = self.record()
-        record["files"]["scripts/setup-workspace.py"]["sha256"] = hashlib.sha256(old).hexdigest()
-        (self.workspace / ".workspace-scaffold.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        record["template_version"] = "1"
+        record["files"]["scripts/setup-workspace.py"] = {"kind": "resolver", "sha256": hashlib.sha256(old).hexdigest()}
+        (self.workspace / ".workspace-scaffold.json").write_text(json.dumps(record, indent=2) + "\n")
         code, report = self.scaffold("apply", self.workspace)
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "update")
-        self.assertEqual(copy.read_bytes(), RESOLVER.read_bytes())
-
-        record = self.record()
-        record["files"]["scripts/setup-workspace.py"]["sha256"] = hashlib.sha256(old).hexdigest()
-        (self.workspace / ".workspace-scaffold.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        customized = RESOLVER.read_bytes() + b"# local patch: extra logging\n"
-        copy.write_bytes(customized)
-        code, report = self.scaffold("apply", self.workspace)
-        self.assertEqual(code, 1)
-        self.assertEqual(report["conflicts"], ["scripts/setup-workspace.py"])
-        self.assertEqual(copy.read_bytes(), customized)
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "orphaned")
+        self.assertEqual(copy.read_bytes(), old)
+        copy.unlink()
+        code, report = self.scaffold("apply", self.workspace, "--include-deleted")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "deleted")
+        self.assertFalse(copy.exists())
+        self.assertNotIn("scripts/setup-workspace.py", self.record()["files"])
 
     def test_deleted_generated_file_stays_deleted_unless_requested(self):
         (self.workspace / "GLOSSARY.md").unlink()

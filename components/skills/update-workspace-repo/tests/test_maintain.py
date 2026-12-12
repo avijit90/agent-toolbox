@@ -50,8 +50,8 @@ class MaintainCase(TempCase):
         git(repo, "commit", "-q", "--allow-empty", "-m", message)
 
     def workspace_resolver(self, workspace: Path, *args: str) -> tuple[int, dict]:
-        """Run the workspace's own scaffolded copy, from outside the workspace."""
-        completed = run_script(workspace / "scripts" / "setup-workspace.py", "--json", *args, cwd=self.tmp)
+        """Run this skill's packaged resolver from outside the workspace."""
+        completed = run_script(RESOLVER, "--workspace", str(workspace), "--json", *args, cwd=self.tmp)
         payload = json.loads(completed.stdout)
         self.assertEqual(payload["exit_code"], completed.returncode)
         return completed.returncode, payload
@@ -130,7 +130,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         statuses = self.statuses(report)
         self.assertEqual(statuses["AGENTS.md"], "customized")
         self.assertEqual(statuses["README.md"], "generated")
-        self.assertEqual(statuses["scripts/setup-workspace.py"], "generated")
+        self.assertNotIn("scripts/setup-workspace.py", statuses)
         self.assertTrue(report["gitignore_ignores_local"])
         self.assertTrue(report["local_overrides_present"])
         self.assertEqual(report["facts_skeleton_source"], "record")
@@ -150,7 +150,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertEqual(actions["workspace.repos.json"]["action"], "merge")
         self.assertEqual(actions["docs/adr/README.md"]["action"], "update", "the index picks up the hand-written ADR")
         self.assertIn("+- [1. Share one booking id across repos](0001-share-one-booking-id.md)", actions["docs/adr/README.md"]["diff"])
-        self.assertEqual(actions["scripts/setup-workspace.py"]["action"], "unchanged")
+        self.assertNotIn("scripts/setup-workspace.py", actions)
         self.assertEqual(report["conflicts"], ["AGENTS.md"])
 
     def test_apply_keeps_user_content_overrides_and_checkouts(self):
@@ -256,7 +256,7 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         git(self.root, "clone", "-q", str(self.workspace), str(clone))
         self.assertFalse((clone / "workspace.local.json").exists(), "the local file stays out of the commit")
         self.assertNotIn("160000", git(clone, "ls-files", "-s"))
-        self.assertEqual((clone / "scripts/setup-workspace.py").read_bytes(), RESOLVER.read_bytes())
+        self.assertFalse((clone / "scripts").exists())
         code, payload = self.workspace_resolver(clone)
         self.assertEqual(code, 0, payload)
         self.assertEqual({e["status"] for e in payload["repos"]}, {"resolved"})
@@ -266,8 +266,8 @@ class ScaffoldedWorkspaceTests(MaintainCase):
         self.assertEqual(self.writes(report), {}, "the recorded facts reproduce the clone byte for byte")
 
 
-class ResolverCopyTests(MaintainCase):
-    """The scaffolded resolver copy follows this package's version."""
+class LegacyResolverTests(MaintainCase):
+    """Old generated copies are preserved for review, then removable for good."""
 
     def setUp(self):
         super().setUp()
@@ -276,78 +276,68 @@ class ResolverCopyTests(MaintainCase):
         self.workspace = self.root / "orchard-workspace"
         self.create_with_init(self.workspace, orchard_facts())
         self.copy = self.workspace / "scripts/setup-workspace.py"
+        self.copy.parent.mkdir()
         self.old = b"#!/usr/bin/env python3\nprint('resolver from an older package')\n"
-
-    def pretend_generated(self, content: bytes) -> None:
-        """Make the record say `content` is what an older package generated."""
-        path = self.workspace / ".workspace-scaffold.json"
-        record = json.loads(path.read_text(encoding="utf-8"))
-        record["files"]["scripts/setup-workspace.py"]["sha256"] = hashlib.sha256(content).hexdigest()
-        path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-
-    def test_untouched_older_copy_is_refreshed_from_this_package(self):
         self.copy.write_bytes(self.old)
-        self.pretend_generated(self.old)
-        code, report = self.scaffold("plan", self.workspace, "--diff")
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "update")
-        self.assertEqual(self.copy.read_bytes(), self.old, "plan writes nothing")
+        path = self.workspace / ".workspace-scaffold.json"
+        record = json.loads(path.read_text())
+        record["template_version"] = "1"
+        record["files"]["scripts/setup-workspace.py"] = {"kind": "resolver", "sha256": hashlib.sha256(self.old).hexdigest()}
+        self.old_agents = b"# Workspace\n\nRun `python3 scripts/setup-workspace.py` before cross-repo work.\n"
+        for name in ("AGENTS.md", "README.md"):
+            (self.workspace / name).write_bytes(self.old_agents)
+            record["files"][name]["sha256"] = hashlib.sha256(self.old_agents).hexdigest()
+        path.write_text(json.dumps(record, indent=2) + "\n")
+
+    def test_legacy_copy_is_reported_and_kept_byte_identical(self):
+        for content in (self.old, self.old + b"# local customization\n"):
+            with self.subTest(content=content):
+                self.copy.write_bytes(content)
+                before = tree_bytes(self.workspace)
+                code, report = self.scaffold("plan", self.workspace, "--diff")
+                self.assertEqual(code, 0, report)
+                self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "orphaned")
+                self.assertIn("legacy workspace copy", "\n".join(report["advisories"]))
+                self.assertEqual(tree_bytes(self.workspace), before)
+                code, report = self.scaffold("apply", self.workspace)
+                self.assertEqual(code, 0, report)
+                self.assertEqual(self.copy.read_bytes(), content)
+                agents = (self.workspace / "AGENTS.md").read_text()
+                self.assertIn("ordinary cross-repo work needs no setup skill or Python script", agents)
+                self.assertNotIn("SKILL_DIR", agents)
+                self.assertNotIn("`python3 scripts/setup-workspace.py`", agents)
+                code, payload = self.workspace_resolver(self.workspace)
+                self.assertEqual(code, 0, payload)
+                self.assert_settled(self.workspace)
+
+    def test_customized_legacy_entry_point_requires_reconciliation(self):
+        custom = self.old_agents + b"\nKeep our deployment notes.\n"
+        (self.workspace / "AGENTS.md").write_bytes(custom)
         code, report = self.scaffold("apply", self.workspace)
+        self.assertEqual(code, 1, report)
+        self.assertEqual(report["conflicts"], ["AGENTS.md"])
+        self.assertEqual((self.workspace / "AGENTS.md").read_bytes(), custom)
+        self.assertEqual(self.copy.read_bytes(), self.old)
+        self.assertIn("AGENTS.md lacks self-contained checkout resolution", "\n".join(report["advisories"]))
+
+    def test_removed_copy_is_never_recreated_even_with_include_deleted(self):
+        self.copy.unlink()
+        code, report = self.scaffold("apply", self.workspace, "--include-deleted")
         self.assertEqual(code, 0, report)
-        self.assertEqual(self.copy.read_bytes(), RESOLVER.read_bytes())
-        code, payload = self.workspace_resolver(self.workspace)
-        self.assertEqual(code, 0, payload)
-        self.assert_settled(self.workspace)
-
-    def test_customized_copy_is_a_conflict_and_is_replaced_only_on_request(self):
-        self.pretend_generated(self.old)
-        customized = RESOLVER.read_bytes() + b"# local patch: log every resolution\n"
-        self.copy.write_bytes(customized)
-        code, report = self.scaffold("plan", self.workspace, "--diff")
-        self.assertEqual(code, 1)
-        conflict = next(a for a in report["actions"] if a["path"] == "scripts/setup-workspace.py")
-        self.assertEqual(conflict["action"], "conflict")
-        self.assertIn("-# local patch: log every resolution", conflict["diff"])
-        code, report = self.scaffold("apply", self.workspace)
-        self.assertEqual(code, 1)
-        self.assertEqual(report["conflicts"], ["scripts/setup-workspace.py"])
-        self.assertEqual(self.copy.read_bytes(), customized, "a customized copy is never replaced silently")
-
-        code, report = self.scaffold("apply", self.workspace, "--overwrite", "scripts/setup-workspace.py")
-        self.assertEqual(code, 0, report)
-        self.assertEqual(self.copy.read_bytes(), RESOLVER.read_bytes())
-        self.assert_settled(self.workspace)
-
-    def test_newer_untouched_copy_is_never_downgraded(self):
-        newer = RESOLVER.read_bytes().replace(b"\nRESOLVER_VERSION = 1\n", b"\nRESOLVER_VERSION = 99\n", 1)
-        self.assertNotEqual(newer, RESOLVER.read_bytes())
-        self.copy.write_bytes(newer)
-        self.pretend_generated(newer)
-        before = tree_bytes(self.workspace)
+        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "deleted")
+        self.assertFalse(self.copy.exists())
         code, report = self.scaffold("plan", self.workspace)
-        self.assertEqual(code, 0, report)
-        action = next(a for a in report["actions"] if a["path"] == "scripts/setup-workspace.py")
-        self.assertEqual(action["action"], "newer")
-        self.assertIn("version 99 is newer than this package's 1", action["reason"])
-        code, report = self.scaffold("apply", self.workspace)
-        self.assertEqual(code, 0, report)
-        self.assertEqual(self.copy.read_bytes(), newer, "an older package never downgrades the copy")
-        self.assertEqual(tree_bytes(self.workspace), before)
-        code, report = self.scaffold("apply", self.workspace, "--overwrite", "scripts/setup-workspace.py")
-        self.assertEqual(code, 0, report)
-        self.assertEqual(self.copy.read_bytes(), RESOLVER.read_bytes(), "--overwrite is the explicit downgrade")
+        self.assertNotIn("scripts/setup-workspace.py", self.actions(report))
+        self.assert_settled(self.workspace)
 
     def test_adopted_copy_stops_being_managed(self):
-        self.pretend_generated(self.old)
-        customized = RESOLVER.read_bytes() + b"# local patch\n"
-        self.copy.write_bytes(customized)
         code, report = self.scaffold("apply", self.workspace, "--adopt", "scripts/setup-workspace.py")
         self.assertEqual(code, 0, report)
         code, report = self.scaffold("plan", self.workspace)
-        self.assertEqual(code, 0, report)
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "preserve")
+        self.assertNotIn("scripts/setup-workspace.py", self.actions(report))
         code, report = self.scaffold("inventory", self.workspace)
         self.assertEqual(self.statuses(report)["scripts/setup-workspace.py"], "adopted")
-        self.assertEqual(self.copy.read_bytes(), customized)
+        self.assertEqual(self.copy.read_bytes(), self.old)
 
 
 # --------------------------------------------------------------------------
@@ -435,7 +425,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
         self.assertEqual(code, 0, report)
         self.assertEqual(tree_bytes(self.workspace), self.before)
         actions = self.actions(report)
-        for path in ("AGENTS.md", "README.md", "docs/glossary.md", "scripts/setup-workspace.py"):
+        for path in ("AGENTS.md", "README.md", "docs/glossary.md"):
             self.assertEqual(actions[path], "preserve", path)
         self.assertEqual(actions["workspace.repos.json"], "merge")
         self.assertEqual(actions[".gitignore"], "merge")
@@ -443,7 +433,7 @@ class HandWrittenWorkspaceTests(MaintainCase):
                      "docs/conventions/workspace-ownership.md", "docs/journeys/README.md"):
             self.assertEqual(actions[path], "create", path)
         self.assertFalse(any(path.startswith(("docs/adr/", "docs/architecture/")) for path in actions))
-        self.assertIn("AGENTS.md does not mention scripts/setup-workspace.py", "\n".join(report["advisories"]))
+        self.assertIn("AGENTS.md lacks self-contained checkout resolution", "\n".join(report["advisories"]))
 
     def test_apply_adopts_the_workspace_without_clobbering_it(self):
         code, report = self.scaffold("apply", self.workspace, facts=self.facts_from_inventory())
@@ -480,19 +470,15 @@ class HandWrittenWorkspaceTests(MaintainCase):
         self.assertEqual(set(self.actions(report).values()), {"unchanged", "preserve"})
         self.assert_settled(self.workspace)
 
-    def test_switching_to_the_package_resolver_is_explicit(self):
+    def test_package_resolver_works_without_replacing_a_hand_written_script(self):
         self.scaffold("apply", self.workspace, facts=self.facts_from_inventory())
-        code, report = self.scaffold("plan", self.workspace, "--overwrite", "scripts/setup-workspace.py")
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "overwrite")
-        self.assertEqual((self.workspace / "scripts/setup-workspace.py").read_bytes(), HAND_RESOLVER)
-        code, report = self.scaffold("apply", self.workspace, "--overwrite", "scripts/setup-workspace.py")
-        self.assertEqual(code, 0, report)
-        self.assertEqual((self.workspace / "scripts/setup-workspace.py").read_bytes(), RESOLVER.read_bytes())
         code, payload = self.workspace_resolver(self.workspace)
         self.assertEqual(code, 0, payload)
         self.assertEqual(self.by_id(payload)["lantern-api"]["path"], str(self.relocated))
-        code, report = self.scaffold("plan", self.workspace)
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "unchanged", "the copy is now managed")
+        self.assertEqual((self.workspace / "scripts/setup-workspace.py").read_bytes(), HAND_RESOLVER)
+        code, report = self.scaffold("plan", self.workspace, "--overwrite", "scripts/setup-workspace.py")
+        self.assertEqual(code, 2, "legacy user-owned scripts cannot become generated copies again")
+        self.assertEqual((self.workspace / "scripts/setup-workspace.py").read_bytes(), HAND_RESOLVER)
         self.assert_settled(self.workspace)
 
     def test_workspace_without_a_manifest_gets_one_from_the_facts(self):
@@ -505,7 +491,8 @@ class HandWrittenWorkspaceTests(MaintainCase):
         code, report = self.scaffold("apply", self.workspace, facts=facts)
         self.assertEqual(code, 0, report)
         self.assertEqual(self.actions(report)["workspace.repos.json"], "create")
-        self.assertEqual(self.actions(report)["scripts/setup-workspace.py"], "create")
+        self.assertNotIn("scripts/setup-workspace.py", self.actions(report))
+        self.assertFalse((self.workspace / "scripts").exists())
         code, payload = self.workspace_resolver(self.workspace)
         self.assertEqual(code, 0, payload)
         self.assertEqual(self.by_id(payload)["lantern-api"]["source"], "override")
