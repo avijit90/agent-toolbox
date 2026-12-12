@@ -103,9 +103,9 @@ The `grep` prints nothing (no gitlinks), and `check-ignore` prints the file name
 
 ## 6. Child repos
 
-Keep substantive changes to a participating repo in that repo, on its own branch: a workspace backlink in its active instructions, deployment docs and the stack inventory in the IaC owner, a renamed instruction file. The workspace changes only its map and links to match. Check each touched child still works from a standalone clone: its instructions reference no workspace-only path, and its documented test command runs from its own root.
+Keep substantive changes to a participating repo in that repo: a workspace backlink in its active instructions, deployment docs and the stack inventory in the IaC owner, a renamed instruction file. When commit/PR work is authorized, use its own branch; otherwise preserve the caller's branch and index and return reviewable diffs. The workspace changes only its map and links to match. Check each touched child still works from a standalone clone: its instructions reference no workspace-only path, and its documented test command runs from its own root.
 
-**Done when:** each approved child change is committed or staged in its own repo, and each skipped one is listed for the report.
+**Done when:** each approved child change is written and verified in its owning repo, each skipped one is reported, and staging or commits reflect only the caller's authorization. Unstaged reviewable changes satisfy a write-only request.
 
 ## 7. Rerun for a stable result
 

@@ -59,6 +59,8 @@ A workspace map and empty folders alone do not complete setup. Verify a represen
 
 Establish the requested change range, supplied findings, or current-state audit scope. Discover impact across existing ownership and links. Audit before correcting uncertain drift; retain established expectations when the product appears to regress. Update affected workspace membership, repo docs, knowledge, Features, and Journeys using their owning skills. A local checkout relocation never becomes a shared default. Account for newly needed docs without regenerating unrelated ones. Review legacy metadata/index migrations explicitly and preserve customized files.
 
+When a change affects generated knowledge, refresh the scaffold's recorded facts through its facts/plan/apply interface and reconcile only necessary conflicts. Those facts are live generation inputs, not an immutable historical audit log. Preserve unrelated baseline hashes and custom content; do not manually reset hashes to launder edits. Verify a subsequent plan preserves the corrected knowledge and proposes no unintended writes.
+
 ### Discover
 
 Investigate using the architecture discovery skill, scoped map audits when relevant, and existing verification tools in disposable state. Leave target files, metadata, indexes, overrides, and code unchanged. Report representative flows, conventions, enforcement, anomalies, decision status/rationale, coverage, and uncertainty. Missing evidence is a result to report, not a reason to write a guessed ADR.

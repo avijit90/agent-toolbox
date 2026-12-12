@@ -286,6 +286,13 @@ def main() -> None:
         for kind in ("agents", "commands")
         for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")
     } | {"components/workflows/workspace-lifecycle"}
+    lifecycle_evals = ROOT / "components/workflows/workspace-lifecycle/evals/evals.json"
+    lifecycle_cases = json.loads(lifecycle_evals.read_text(encoding="utf-8")).get("evals", []) if lifecycle_evals.is_file() else []
+    expected_entrypoints = {f"components/agents/{name}/agent.md" for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")}
+    check("coordinator evals cover all three public role entrypoints", {case.get("entrypoint") for case in lifecycle_cases} == expected_entrypoints)
+    check("coordinator evals declare existing fixtures and behavior assertions", bool(lifecycle_cases) and all(
+        case.get("prompt") and case.get("setup") and case.get("assertions") and case.get("files")
+        and all((ROOT / path).exists() for path in case["files"]) for case in lifecycle_cases))
     workspace_kit_components = workspace_kit_skills | coordinator_components
     workspace_kit = plugin_components.get("workspace-kit", [])
     check("workspace-kit bundles standalone coordinators, workflow, and skills once each",

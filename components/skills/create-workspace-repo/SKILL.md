@@ -55,9 +55,9 @@ The report lists every TODO with its file and line. Resolve each by adding the f
 
 ## 5. Child repos
 
-Only when child changes are in scope: add a short workspace backlink to each child's active instruction file, and put deployment diagrams and the stack inventory in the IaC owner. Keep each substantive child change in its own repository, on its own branch. Child checkouts stay outside the workspace index: no submodules, no gitlinks, no copied code.
+Only when child changes are in scope: add a short workspace backlink to each child's active instruction file, and put deployment diagrams and the stack inventory in the IaC owner. Keep each substantive child change in its own repository. When commit/PR work is authorized, use its own branch in that repo; otherwise preserve the caller's branch and index and return reviewable diffs. Child checkouts stay outside the workspace index: no submodules, no gitlinks, no copied code.
 
-**Done when:** each in-scope child change is committed or staged in its own repo, and each skipped one is listed for the report.
+**Done when:** each in-scope child change is written and verified in its owning repo, each skipped one is reported, and staging or commits reflect only the caller's authorization. Unstaged reviewable changes satisfy a write-only request.
 
 ## 6. Verify
 

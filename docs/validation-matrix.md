@@ -133,7 +133,7 @@ coverage gap and fails the mutation suite. Current mutants cover:
   verifying package.json scripts;
 - a report contract that stops checking summary counts, a slop scan that reads
   code blocks, and a shared rubric copy that drifts;
-- a knowledge checker that accepts gapped ADR numbers or stops requiring
+- a knowledge checker that accepts duplicate ADR identities or stops requiring
   AGENTS.md pointers;
 - a drift scan that stops treating renamed files as stale;
 - an instruction inventory that reads imports inside code blocks or ignores
@@ -156,4 +156,4 @@ must never be counted as offline passes.
 
 ## Coordinator agents
 
-Workspace Kit includes creator, maintainer, and explorer agents with a shared `workspace-lifecycle` workflow and thin entry commands. Offline contract checks exercise report gates and scoped filesystem checks; a passing checker does not establish independent review, semantic ownership, or live-agent coordination quality. Host capability limits and native registration remain explicit. See the [usage guide](workspace-kit-guide.md) and lifecycle evaluation notes for observed trials.
+Workspace Kit includes creator, maintainer, and explorer agents with a shared `workspace-lifecycle` workflow and thin entry commands. Offline contract checks exercise report gates and scoped filesystem checks; a passing checker does not establish independent review, semantic ownership, or live-agent coordination quality. Host capability limits and native registration remain explicit. See the [usage guide](workspace-kit-guide.md) and [lifecycle evaluation notes](../components/workflows/workspace-lifecycle/evals/results.md) for observed trials.

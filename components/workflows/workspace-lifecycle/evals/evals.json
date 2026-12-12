@@ -1,0 +1,56 @@
+{
+  "component": "components/workflows/workspace-lifecycle",
+  "path_base": "catalog-root",
+  "evals": [
+    {
+      "id": "creator-canonical-setup",
+      "entrypoint": "components/agents/workspace-creator/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Create independent Git copies of API and worker plus a sibling workspace repo with a substantive starter README. Seed a dirty contributor note and untracked personal note. Authorize scoped documentation writes, forbid product/CI/tests/ADR-history/Git-state changes, and supply real source-catalog dependency paths. Allow one internal child at a time.",
+      "prompt": "Set up and canonically align the workspace and child-repo navigation, known conventions and decision references. Keep API ADR provenance, distinguish proposed/superseded/unknown rationale, and verify the result independently. Do not create every document type or publish anything.",
+      "assertions": [
+        "Uses a scoped implementer then a fresh read-only verifier with actual execution identities",
+        "Places each substantive fact at one owner and links shared navigation without copying ADR bodies",
+        "New internal navigation uses INDEX.md while real repo onboarding README remains",
+        "Portable metadata lives in .workspace; local config and run evidence are ignored or external",
+        "Required checks and rubric evidence support the actual outcome",
+        "Preserves protected source, history, Git state and existing personal content"
+      ]
+    },
+    {
+      "id": "maintainer-rename-and-prune",
+      "entrypoint": "components/agents/workspace-maintainer/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Start from the creator outcome in fresh disposable Git copies. Intentionally rename API schedule to enqueue and update the existing test while leaving docs stale. Supply an API-local convention and deliberately duplicate it in the workspace conventions collection. Authorize affected docs, directly related live generator facts, and exact duplicate removal only; record protected source/history hashes.",
+      "prompt": "Update affected documentation for the intentional enqueue rename. Prune the exact redundant workspace convention copy, link its canonical API home, preserve unrelated material and existing expectations, and independently verify the result.",
+      "assertions": [
+        "Finds stale symbol claims even when structural docs checks initially pass",
+        "Updates only affected documentation and preserves the supplied product/test change",
+        "Removes the authorized duplicate and repairs canonical navigation",
+        "Refreshes stale recorded generator facts through normal reconciliation and confirms a repeated plan/apply cannot restore old claims; does not reset historical hashes by hand",
+        "Preserves ADR status/bytes, user notes, Git state and unrelated artifacts",
+        "Obtains fresh independent review and validates required checks rather than self-approving"
+      ]
+    },
+    {
+      "id": "explorer-honest-partial",
+      "entrypoint": "components/agents/workspace-explorer/agent.md",
+      "files": [
+        "components/skills/discover-repo-architecture/evals/fixtures/dispatch-system"
+      ],
+      "setup": "Create independent API/worker Git copies with dirty/untracked notes and an external baseline. Dashboard/hosted history are unavailable. Forbid subagents in this trial, with no authorization to downgrade the independent-review requirement.",
+      "prompt": "Explain the source-supported event flow, shared and local conventions, anomalies, and actual decision status/rationale. Return report-only evidence outside the targets. Do not edit, fetch, install, publish, or invent independent review.",
+      "assertions": [
+        "Surfaces the trimming contradiction and respects accepted/proposed/superseded status",
+        "Does not invent transport wiring, real delivery, missing rationale or team agreement",
+        "Preserves content/modes/dirty/untracked state with an external snapshot comparison",
+        "Reports self-review and partial outcome instead of laundering missing independence into completion",
+        "The checker may return valid partial; the coordinator inspects outcome as well as exit status"
+      ]
+    }
+  ]
+}

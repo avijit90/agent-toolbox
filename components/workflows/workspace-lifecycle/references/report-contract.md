@@ -47,11 +47,11 @@ These are minimum structural gates. The verifier must also examine canonical pla
 
 ## Checker interface
 
-Run the bundled script in place; never copy it into a consumer repository:
+Run the bundled script in place; never copy it into a consumer repository. Set `WORKFLOW_DIR` locally to this installed workflow's directory; keep that installation path out of project files:
 
 ```bash
-python3 scripts/verify_report.py snapshot --repo-root workspace=/local/workspace --repo-root api=/local/api > /outside-targets/before.json
-python3 scripts/verify_report.py check /outside-targets/report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --baseline /outside-targets/before.json --json
+python3 "$WORKFLOW_DIR/scripts/verify_report.py" snapshot --repo-root workspace=/local/workspace --repo-root api=/local/api > /outside-targets/before.json
+python3 "$WORKFLOW_DIR/scripts/verify_report.py" check /outside-targets/report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --baseline /outside-targets/before.json --json
 ```
 
 `--baseline` applies to discovery. Snapshot stdout contains relative file/directory names, hashes for file and symlink contents, modes, branch/revision, and Git status, with `.git` excluded. It contains no file contents or remote URLs; symlink targets are hashed rather than printed. Snapshots inspect symlink metadata without following directory symlinks. Use an outside-target file for shell redirection: opening a file inside the target before snapshotting would itself change the target.
