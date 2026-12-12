@@ -233,6 +233,7 @@ The scaffold records what it generated in the committed `.workspace/scaffold.jso
 | file exists, never generated | n/a | `preserve`: user-owned |
 | generated, since deleted | n/a | `deleted`: not recreated unless asked |
 | generated, no longer produced by the facts | n/a | `orphaned`: kept and reported; dropped from the record once removed |
+| the path is a symlink (for example `CLAUDE.md` → `AGENTS.md`) | n/a | `preserve`: kept and never written through; `--overwrite PATH` replaces the link itself with a regular file and leaves its target untouched |
 
 `.gitignore` and `.workspace/repos.json` are merged instead: missing lines or missing repo entries are appended and existing ones are kept. A conflict is settled explicitly: overwrite it with the generated version, mark it resolved after a hand merge (the new output becomes the base), or adopt the file as user-owned so it is no longer managed. The resolver is not generated. A legacy `scripts/setup-workspace.py` recorded by an older scaffold becomes `orphaned` and stays byte-identical; an unrecorded copy stays user-owned. Both are reported for review and removal after entry points and customizations are reconciled. Removed copies are dropped from the record and never recreated, even with `--include-deleted`. `.workspace/local.json` and the participating checkouts are never written by the scaffold.
 

@@ -1395,6 +1395,14 @@ def decide(item: Planned, ws: Workspace, record: dict, options) -> dict:
     proposed_hash = sha256(item.content)
     if path in record["adopted"]:
         return {**action, "action": "preserve", "reason": "adopted: user-owned by request"}
+    if ws.path(path).is_symlink():
+        # A symlink is a user choice (CLAUDE.md -> AGENTS.md is common). Writing
+        # through it would replace its target, so only an explicit --overwrite
+        # touches it, and then the link itself is replaced.
+        link = os.readlink(ws.path(path))
+        if path in options.overwrite:
+            return {**action, "action": "overwrite", "reason": f"symlink to {link} replaced with a regular file by request; {link} is left as is"}
+        return {**action, "action": "preserve", "reason": f"symlink to {link}; kept as is and never written through (--overwrite {path} replaces the link with a regular file)"}
     if current is None:
         if ws.exists(path):
             return {**action, "action": "conflict", "reason": "a non-file is in the way"}
@@ -1507,7 +1515,8 @@ def advise_user_owned(ws: Workspace, facts: dict, layout: dict, actions: list[di
                         advisories.append(f"AGENTS.md does not point to {repo['id']}'s instruction file {name}")
     if by_path.get("CLAUDE.md") in kept:
         text = (ws.read("CLAUDE.md") or b"").decode("utf-8", errors="replace")
-        if "@AGENTS.md" not in text:
+        same_file = os.path.realpath(ws.path("CLAUDE.md")) == os.path.realpath(ws.path("AGENTS.md"))
+        if "@AGENTS.md" not in text and not same_file:
             advisories.append("CLAUDE.md does not import AGENTS.md (@AGENTS.md)")
 
 
@@ -1634,6 +1643,8 @@ def run(mode: str, ws_root: Path, facts_path: Path | None, options) -> tuple[int
                 target = ws.path(action["path"])
                 try:
                     target.parent.mkdir(parents=True, exist_ok=True)
+                    if target.is_symlink():
+                        target.unlink()  # replace the link itself, never write through it
                     target.write_bytes(by_path[action["path"]].content)
                 except OSError as exc:
                     reason = exc.strerror or str(exc)
