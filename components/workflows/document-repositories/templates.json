@@ -2,8 +2,11 @@
   "readme": {
     "headings": ["Quick start", "Find an answer", "Working locally"]
   },
+  "library-readme": {
+    "format": "Standard Readme"
+  },
   "agents": {
-    "headings": ["Before you change code", "Commands and checks", "Where to look"]
+    "format": "AGENTS.md"
   },
   "glossary": {
     "headings": ["Terms"]
@@ -12,10 +15,10 @@
     "headings": ["Decision records"]
   },
   "adr": {
-    "headings": ["Status", "Context", "Decision", "Consequences", "Evidence"]
+    "headings": ["Context and Problem Statement", "Considered Options", "Decision Outcome"]
   },
   "conventions": {
-    "headings": ["Rules", "Observed practices", "Exceptions"]
+    "headings": ["Package and directory structure", "Naming", "Imports and boundaries", "Test placement", "Exceptions"]
   },
   "feature-index": {
     "headings": ["Repository scope", "Find a task", "Verification gaps"]

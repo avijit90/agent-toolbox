@@ -10,6 +10,7 @@ def inspect_page(content):
     headings = []
     words = table_rows = code_lines = 0
     fence = None
+    has_title = False
     for line in content.splitlines():
         stripped = line.lstrip()
         if fence:
@@ -22,6 +23,8 @@ def inspect_page(content):
         if opener:
             fence = opener.group(1)
             continue
+        if re.match(r"^#\s+\S", line):
+            has_title = True
         heading = re.match(r"^##\s+(.+?)\s*#*\s*$", line)
         if heading:
             headings.append(heading.group(1))
@@ -29,7 +32,7 @@ def inspect_page(content):
             table_rows += 1
         visible = re.sub(r"\]\([^)]*\)", "]", line)
         words += len(re.findall(r"\b[\w]+(?:[-'][\w]+)*\b", visible))
-    return headings, words, table_rows, code_lines, fence is not None
+    return headings, words, table_rows, code_lines, fence is not None, has_title
 
 
 def main():
@@ -54,15 +57,22 @@ def main():
     for spec, path in pages:
         if not path.is_file():
             parser.error(f"Missing page: {path}")
-        headings, words, rows, lines, unclosed = inspect_page(path.read_text(encoding="utf-8"))
-        valid = headings == spec["headings"] and not unclosed
+        headings, words, rows, lines, unclosed, has_title = inspect_page(path.read_text(encoding="utf-8"))
+        expected = spec.get("headings")
+        valid = (expected is None or headings == expected) and not unclosed and has_title
         failed |= not valid
         limits = [(rows, 25, "table rows"), (lines, 100, "fenced lines")]
         alerts = [f"{value}/{limit} {unit}" for value, limit, unit in limits if value > limit]
         print(f"{path}: structure={'PASS' if valid else 'FAIL'}; {words} words, {rows} table rows, {lines} fenced lines; "
               f"reading load={', '.join(alerts) or 'within budget'}")
-        if not valid:
-            print(f"  Expected H2s: {spec['headings']}; found {headings}; unclosed fence={unclosed}")
+        if expected is None:
+            print(f"  Review {spec['format']} content and navigation using the workflow.")
+        if expected is not None and headings != expected:
+            print(f"  Expected H2s: {expected}; found {headings}")
+        if not has_title:
+            print("  Missing Markdown page title")
+        if unclosed:
+            print("  Unclosed code fence")
     return int(failed)
 
 
