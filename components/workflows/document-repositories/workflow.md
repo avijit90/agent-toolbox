@@ -73,6 +73,8 @@ Where a quick start promises a successful action, exercise the ordinary success 
 
 Test the README's command sequence from tracked source, accounting for ignored generated inputs such as binding types. Put each required generation command before its first consumer. If dependency installation could only be checked with a warm cache, identify which steps were exercised. For a UI task, trace the documented control from the screen's actual route or parent to the handler. Record what an operator sees when an optional callback is absent.
 
+For an opt-in check that sends data, verify how many actions its command schedules across configured projects, retries and repeats. Use test discovery or a dry run to confirm the selection. Document a single invocation when the reader is asked for one identifiable submission.
+
 ## Prune, check and review
 
 - Apply the requested diagram levels again after the renderer runs. For a C3/C4 assignment, keep C3, the selected C4, and source links. Give the parent system and container in the heading or a sentence. Link existing C1/C2 views if available. Prune newly drafted C1/C2 views and sample notation diagrams. Use a short key covering only symbols present in the retained views, and preserve any required attribution. Each retained diagram must explain the target's architecture.
