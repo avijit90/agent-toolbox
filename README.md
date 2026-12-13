@@ -69,6 +69,7 @@ components/
 │   ├── workspace-maintainer/
 │   └── workspace-explorer/
 ├── workflows/
+│   ├── document-repositories/
 │   ├── remote-session-dispatch/
 │   └── workspace-lifecycle/
 ├── commands/
@@ -130,6 +131,7 @@ components/
 | Component | Purpose |
 |---|---|
 | [`workspace-lifecycle`](./components/workflows/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
+| [`document-repositories`](./components/workflows/document-repositories/workflow.md) | Prepare pinned upstream specialists and assign repo documentation to workers. Rerun affected workers from the golden workflow when review finds a correction. |
 | [`remote-session-dispatch`](./components/workflows/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
 
 ### Hooks
