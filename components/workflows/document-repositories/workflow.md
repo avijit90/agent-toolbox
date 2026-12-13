@@ -56,6 +56,8 @@ Give a fresh reader the repo root and representative questions about setup, a ta
 
 For each questioned task, read the assertion in the closest test. State the starting condition, action and user-visible acceptance result. Separate intermediate acknowledgements from downstream outcomes (such as receipt or persistence after reloading). Link the test that actually exercises that boundary and give a safe way to verify what remains, including prerequisites where local proof is unavailable. Replace repeated generic warnings with the specific limit for that task. Keep run SHAs, benchmark counts, template compliance and reviewer transcripts in the PR. Retain durable instructions, source ownership and verification limits in the docs.
 
+When intended policy differs from shipped behavior, state both on the reachable task page and link the authoritative decision and implementation. Check the strength of each verification verb against the assertion (a count, for example, cannot prove membership). Before publishing, remove unfinished result markers and cross-repo boilerplate; include only checks and limitations relevant to that repo.
+
 ## Prune, check and review
 
 - Apply the requested diagram levels again after the renderer runs. For a C3/C4 assignment, keep C3, the selected C4, and source links. Give the parent system and container in the heading or a sentence. Link existing C1/C2 views if available. Prune newly drafted C1/C2 views and sample notation diagrams. Use a short key covering only symbols present in the retained views, and preserve any required attribution. Each retained diagram must explain the target's architecture.
