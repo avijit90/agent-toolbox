@@ -54,6 +54,8 @@ Build an inventory from real surfaces independently of the draft (routes, action
 
 Give a fresh reader the repo root and representative questions about setup, a task, ownership or an architectural decision. Record their link path and answer/evidence or gap. Target two navigation links to the answer; source links supporting the answer can follow it. A structural pass alone cannot establish accuracy or coverage. If a question fails, route the correction through the golden-copy rerun procedure.
 
+For each questioned task, read the assertion in the closest test. State the starting condition, action and user-visible acceptance result. Separate intermediate acknowledgements from downstream outcomes (such as receipt or persistence after reloading). Link the test that actually exercises that boundary and give a safe way to verify what remains, including prerequisites where local proof is unavailable. Replace repeated generic warnings with the specific limit for that task. Keep run SHAs, benchmark counts, template compliance and reviewer transcripts in the PR. Retain durable instructions, source ownership and verification limits in the docs.
+
 ## Prune, check and review
 
 - Apply the requested diagram levels again after the renderer runs. For a C3/C4 assignment, keep C3, the selected C4, and source links. Give the parent system and container in the heading or a sentence. Link existing C1/C2 views if available. Prune newly drafted C1/C2 views and sample notation diagrams. Use a short key covering only symbols present in the retained views, and preserve any required attribution. Each retained diagram must explain the target's architecture.
