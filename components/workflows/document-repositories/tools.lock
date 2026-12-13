@@ -1,0 +1,9 @@
+# Upstream repository, exact commit, entry file. Paths are relative to each checkout.
+cursor/plugins 67f6abcbeaa4b549c30f7fd7074424b3f747dcab pstack/skills/create-verification-skill/SKILL.md
+cursor/plugins 67f6abcbeaa4b549c30f7fd7074424b3f747dcab pstack/skills/maintain-verification-skill/SKILL.md
+mattpocock/skills 8497ce434abe59d36dc159ef47d46b4f84912c4f skills/engineering/domain-modeling/SKILL.md
+addyosmani/agent-skills 57d90c8b288b6d87787e6451f24af6e095ef4488 skills/documentation-and-adrs/SKILL.md
+EveryInc/compound-engineering-plugin e0f0e825bed60dbbee0f3d3a2463e2c6975aea39 skills/ce-plan/references/agents/repo-research-analyst.md
+getsentry/skills c6bfe453920f579a497019f3b03e8adbf182c32d skills/agents-md/SKILL.md
+microsoft/hve-core 35cda9b22393efe80333de26155ae32bba919536 .github/plugins/project-planning/skills/hve-core/c4-architecture/SKILL.md
+garrytan/gstack f1f2864c8d2a7c80a115edd58c04e8fde48f1249 document-release/SKILL.md
