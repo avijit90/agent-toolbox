@@ -69,7 +69,7 @@ For each questioned task, read the assertion in the closest test. State the star
 
 Where the same action produces different results by role, trace the branches in the owning implementation and tests. State each affected actor's immediate outcome and who, if anyone, must take the next step.
 
-When intended policy differs from shipped behavior, state both on the reachable task page and link the authoritative decision and implementation. Check the strength of each verification verb against the assertion (a count, for example, cannot prove membership). Before publishing, remove unfinished result markers and cross-repo boilerplate; include only checks and limitations relevant to that repo.
+When intended policy differs from shipped behavior, state both on the reachable task page and link the authoritative decision and implementation. Identify exactly what the assertion observes: a count, an item, printed output, captured command arguments or a resulting state. Use that observation to describe the verified behavior. Before publishing, remove unfinished result markers and cross-repo boilerplate; include only checks and limitations relevant to that repo.
 
 Where a quick start promises a successful action, exercise the ordinary success branch with a synthetic input. A validation-only test or an intentional early-return fixture may serve a different purpose. If the app has no local launcher, prefer an existing test seam or a small reproducible recipe in disposable local state. Report the observed result and any downstream effects that still require integration proof.
 
