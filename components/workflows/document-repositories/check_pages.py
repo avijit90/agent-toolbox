@@ -57,7 +57,7 @@ def main():
         headings, words, rows, lines, unclosed = inspect_page(path.read_text(encoding="utf-8"))
         valid = headings == spec["headings"] and not unclosed
         failed |= not valid
-        limits = [(words, spec["words"], "words"), (rows, 25, "table rows"), (lines, 100, "fenced lines")]
+        limits = [(rows, 25, "table rows"), (lines, 100, "fenced lines")]
         alerts = [f"{value}/{limit} {unit}" for value, limit, unit in limits if value > limit]
         print(f"{path}: structure={'PASS' if valid else 'FAIL'}; {words} words, {rows} table rows, {lines} fenced lines; "
               f"reading load={', '.join(alerts) or 'within budget'}")

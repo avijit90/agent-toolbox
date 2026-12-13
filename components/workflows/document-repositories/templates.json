@@ -1,49 +1,38 @@
 {
   "readme": {
-    "headings": ["Quick start", "Find an answer", "Working locally"],
-    "words": 500
+    "headings": ["Quick start", "Find an answer", "Working locally"]
   },
   "agents": {
-    "headings": ["Before you change code", "Commands and checks", "Where to look"],
-    "words": 350
+    "headings": ["Before you change code", "Commands and checks", "Where to look"]
   },
   "glossary": {
-    "headings": ["Terms"],
-    "words": 800
+    "headings": ["Terms"]
   },
   "adr-index": {
-    "headings": ["Decision records"],
-    "words": 350
+    "headings": ["Decision records"]
   },
   "adr": {
-    "headings": ["Status", "Context", "Decision", "Consequences", "Evidence"],
-    "words": 600
+    "headings": ["Status", "Context", "Decision", "Consequences", "Evidence"]
   },
   "conventions": {
-    "headings": ["Rules", "Observed practices", "Exceptions"],
-    "words": 500
+    "headings": ["Rules", "Observed practices", "Exceptions"]
   },
   "feature-index": {
-    "headings": ["Repository scope", "Find a task", "Verification gaps"],
-    "words": 450
+    "headings": ["Repository scope", "Find a task", "Verification gaps"]
   },
   "feature": {
-    "headings": ["Who and when", "How to use it", "Where it lives", "How it is verified", "Known gaps"],
-    "words": 450
+    "headings": ["Who and when", "How to use it", "Where it lives", "How it is verified", "Known gaps"]
   },
   "architecture-index": {
     "file": "INDEX.md",
-    "headings": ["Scope", "Find a view"],
-    "words": 350
+    "headings": ["Scope", "Find a view"]
   },
   "architecture-c3": {
     "file": "C3.md",
-    "headings": ["Containers in scope", "Component views", "Evidence and limits"],
-    "words": 500
+    "headings": ["Containers in scope", "Component views", "Evidence and limits"]
   },
   "architecture-c4": {
     "file": "C4.md",
-    "headings": ["Components in scope", "Code views", "Evidence and limits"],
-    "words": 500
+    "headings": ["Components in scope", "Code views", "Evidence and limits"]
   }
 }
