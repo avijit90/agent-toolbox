@@ -58,6 +58,8 @@ For each questioned task, read the assertion in the closest test. State the star
 
 When intended policy differs from shipped behavior, state both on the reachable task page and link the authoritative decision and implementation. Check the strength of each verification verb against the assertion (a count, for example, cannot prove membership). Before publishing, remove unfinished result markers and cross-repo boilerplate; include only checks and limitations relevant to that repo.
 
+Where a quick start promises a successful action, exercise the ordinary success branch with a synthetic input. A validation-only test or an intentional early-return fixture may serve a different purpose. If the app has no local launcher, prefer an existing test seam or a small reproducible recipe in disposable local state. Report the observed result and any downstream effects that still require integration proof.
+
 ## Prune, check and review
 
 - Apply the requested diagram levels again after the renderer runs. For a C3/C4 assignment, keep C3, the selected C4, and source links. Give the parent system and container in the heading or a sentence. Link existing C1/C2 views if available. Prune newly drafted C1/C2 views and sample notation diagrams. Use a short key covering only symbols present in the retained views, and preserve any required attribution. Each retained diagram must explain the target's architecture.
