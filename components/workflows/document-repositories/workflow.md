@@ -29,6 +29,7 @@ For a UI, service, or CLI, prefer local execution using mocks, synthetic inputs,
 
 ## Prune, check and review
 
+- Apply the requested diagram levels again after the renderer runs. For a C3/C4 assignment, keep C3, the selected C4, and source links. Give the parent system and container in the heading or a sentence. Link existing C1/C2 views if available. Prune newly drafted C1/C2 views and sample notation diagrams. Use a short key covering only symbols present in the retained views, and preserve any required attribution. Each retained diagram must explain the target's architecture.
 - Prune new duplicates, template filler, unsupported claims and incidental plugin output. Keep canonical docs and link to them. Keep the product, release metadata, existing ADR history and unrelated user edits outside the patch.
 - Verify relative links, paths, commands, and map coverage against real entry points. Parse or render each new Mermaid block with compatible tooling and inspect its relationships against the code. Report unavailable checks explicitly. Produce one docs diff per repo. Rerunning on unchanged input should preserve accurate material.
 - In the PR body or no-change report, list the baseline SHA, golden revision, upstream entries actually used, each output's path or justified gap, observed checks, and any partial results. Open a review PR when authorized. Keep it open for the requester.
