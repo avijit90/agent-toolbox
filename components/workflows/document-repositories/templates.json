@@ -1,0 +1,38 @@
+{
+  "readme": {
+    "headings": ["Quick start", "Find an answer", "Working locally"],
+    "words": 500
+  },
+  "agents": {
+    "headings": ["Before you change code", "Commands and checks", "Where to look"],
+    "words": 350
+  },
+  "glossary": {
+    "headings": ["Terms"],
+    "words": 800
+  },
+  "adr-index": {
+    "headings": ["Decision records"],
+    "words": 350
+  },
+  "adr": {
+    "headings": ["Status", "Context", "Decision", "Consequences", "Evidence"],
+    "words": 600
+  },
+  "conventions": {
+    "headings": ["Rules", "Observed practices", "Exceptions"],
+    "words": 500
+  },
+  "feature-index": {
+    "headings": ["Find a task", "Verification gaps"],
+    "words": 450
+  },
+  "feature": {
+    "headings": ["Who and when", "How to use it", "Where it lives", "How it is verified", "Known gaps"],
+    "words": 450
+  },
+  "architecture": {
+    "headings": ["Scope", "Component views", "Code views", "Evidence and limits"],
+    "words": 700
+  }
+}
