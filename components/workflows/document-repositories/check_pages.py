@@ -37,13 +37,24 @@ def main():
     parser.add_argument("pages", nargs="+", metavar="TYPE=PATH")
     args = parser.parse_args()
     contracts = json.loads(Path(__file__).with_name("templates.json").read_text())
-    failed = False
+    pages = []
     for assignment in args.pages:
-        kind, separator, path = assignment.partition("=")
-        if not separator or kind not in contracts or not Path(path).is_file():
+        kind, separator, location = assignment.partition("=")
+        path = Path(location)
+        if kind == "architecture":
+            if not separator or not location or not path.is_dir():
+                parser.error("Use architecture=<directory containing INDEX.md, C3.md and C4.md>")
+            pages.extend((spec, path / spec["file"]) for spec in contracts.values() if "file" in spec)
+        elif separator and kind in contracts and "file" not in contracts[kind]:
+            pages.append((contracts[kind], path))
+        else:
             parser.error(f"Unknown template or missing path: {assignment}")
-        spec = contracts[kind]
-        headings, words, rows, lines, unclosed = inspect_page(Path(path).read_text(encoding="utf-8"))
+
+    failed = False
+    for spec, path in pages:
+        if not path.is_file():
+            parser.error(f"Missing page: {path}")
+        headings, words, rows, lines, unclosed = inspect_page(path.read_text(encoding="utf-8"))
         valid = headings == spec["headings"] and not unclosed
         failed |= not valid
         limits = [(words, spec["words"], "words"), (rows, 25, "table rows"), (lines, 100, "fenced lines")]

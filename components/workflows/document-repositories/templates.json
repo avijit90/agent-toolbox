@@ -24,15 +24,26 @@
     "words": 500
   },
   "feature-index": {
-    "headings": ["Find a task", "Verification gaps"],
+    "headings": ["Repository scope", "Find a task", "Verification gaps"],
     "words": 450
   },
   "feature": {
     "headings": ["Who and when", "How to use it", "Where it lives", "How it is verified", "Known gaps"],
     "words": 450
   },
-  "architecture": {
-    "headings": ["Scope", "Component views", "Code views", "Evidence and limits"],
-    "words": 700
+  "architecture-index": {
+    "file": "INDEX.md",
+    "headings": ["Scope", "Find a view"],
+    "words": 350
+  },
+  "architecture-c3": {
+    "file": "C3.md",
+    "headings": ["Containers in scope", "Component views", "Evidence and limits"],
+    "words": 500
+  },
+  "architecture-c4": {
+    "file": "C4.md",
+    "headings": ["Components in scope", "Code views", "Evidence and limits"],
+    "words": 500
   }
 }
