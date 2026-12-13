@@ -73,6 +73,8 @@ Where a quick start promises a successful action, exercise the ordinary success 
 
 Test the README's command sequence from tracked source, accounting for ignored generated inputs such as binding types. Put each required generation command before its first consumer. If dependency installation could only be checked with a warm cache, identify which steps were exercised. For a UI task, trace the documented control from the screen's actual route or parent to the handler. Record what an operator sees when an optional callback is absent.
 
+If a build reads Git metadata, verify the documented build in the assigned Git checkout once the candidate is saved. Include the checkout and tool prerequisites in onboarding. Separate build-time inputs from deployment settings.
+
 For an opt-in check that sends data, verify how many actions its command schedules across configured projects, retries and repeats. Use test discovery or a dry run to confirm the selection. Document a single invocation when the reader is asked for one identifiable submission.
 
 ## Prune, check and review
