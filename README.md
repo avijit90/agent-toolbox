@@ -2,11 +2,11 @@
 
 Source repository for reusable coding-agent components. Consumers can select an individual component or a named plugin that groups several components. The authoring source does not assume one coding CLI.
 
-This repository owns behavior, dependencies, references, scripts, and evaluation assets. It also ships generated [Claude Code plugins](#install-in-claude-code) built from that source; adapters for other harnesses, registries, and installers belong to a future distribution repository.
+This repository owns behavior, dependencies, references, scripts, and evaluation assets. It ships generated Claude Code plugins and a local Codex distribution for **standard-docs**. Install the documentation workflow from a toolbox checkout or carry a standalone ZIP to an offline machine. [Installation and usage](./docs/standard-docs.md) · [Offline packages](./dist/standard-docs/)
 
 ## Install in Claude Code
 
-The repository root is a Claude Code marketplace named `agent-toolbox` with two plugins: `authoring-kit` (skills) and `workspace-kit` (skills, the `workspace-creator`, `workspace-maintainer`, and `workspace-explorer` subagents, their `/workspace-kit:` commands, and the shared `workspace-lifecycle` workflow they read). Each plugin under `adapters/claude/plugins/` is generated from its source `plugin.yaml` by `create-plugin`'s builder: skills and workflows are links to their components, and agents and commands are rebuilt from theirs. Do not edit the generated files.
+The repository root is a Claude Code marketplace named `agent-toolbox` with three plugins: `standard-docs` (offline documentation), `authoring-kit` (skills) and `workspace-kit` (skills, the `workspace-creator`, `workspace-maintainer`, and `workspace-explorer` subagents, their `/workspace-kit:` commands, and the shared `workspace-lifecycle` workflow they read). Each plugin under `adapters/claude/plugins/` is generated from its source `plugin.yaml` by `create-plugin`'s builder: skills and workflows are links to their components, and agents and commands are rebuilt from theirs. Do not edit the generated files.
 
 ```bash
 claude plugin marketplace add /path/to/agent-toolbox --scope user
@@ -69,6 +69,7 @@ components/
 │   ├── workspace-maintainer/
 │   └── workspace-explorer/
 ├── workflows/
+│   ├── standard-docs/
 │   ├── remote-session-dispatch/
 │   └── workspace-lifecycle/
 ├── commands/
@@ -130,6 +131,7 @@ components/
 | Component | Purpose |
 |---|---|
 | [`workspace-lifecycle`](./components/workflows/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
+| [`standard-docs`](./components/workflows/standard-docs/workflow.md) | Verify bundled upstream specialists and assign repo documentation to workers. Rerun affected workers from the golden workflow when review finds a correction. |
 | [`remote-session-dispatch`](./components/workflows/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
 
 ### Hooks
@@ -168,6 +170,7 @@ A `plugin.yaml` references component directories and contains no copies of their
 
 | Plugin | Components |
 |---|---|
+| [`standard-docs`](./components/plugins/standard-docs) | Offline documentation skill and workflow for Codex and Claude Code |
 | [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session workflow + five command entry points |
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
@@ -220,8 +223,8 @@ These checks do **not** prove native adapter behavior, live harness enforcement,
 
 ## What is deferred
 
-- **Adapters and per-harness manifests** — a future distribution repository will translate component contracts into native packages. Microsoft APM and Rulesync are candidates. The Claude Code marketplace currently covers the skills from two plugins.
-- **Registries and installation** — apart from that marketplace, no installer ships with this source repository.
+- **Adapters and per-harness manifests** — a future distribution repository will translate component contracts into native packages. Microsoft APM and Rulesync are candidates. This catalog already distributes the Claude Code plugins and the standard-docs Codex plugin.
+- **Registries and installation** — apart from the local marketplaces and offline packages, no installer ships with this source repository.
 - **Runtime compatibility claims** — each target must be tested against the capabilities it declares, especially blocking hooks, style activation, and remote-session control.
 
 ## Design history

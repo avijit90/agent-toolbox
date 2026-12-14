@@ -2,7 +2,7 @@
 
 Agent Toolbox is the **authoring source** for coding-agent behavior. A consumer can select an individual component or a plugin that composes several components. Repository-relative paths identify components and dependencies.
 
-Native packages are generated from that source, never written by hand. The Claude Code plugins under `adapters/claude/plugins/` and the root `.claude-plugin/marketplace.json` come from `create-plugin`'s builder (`components/skills/create-plugin/adapters/claude/build.py`), and the catalog checks fail when a package drifts from its source. Other harnesses' adapters, registries, and target-support reporting belong to a future distribution repository. Adding a harness should not require changing portable component source.
+Native packages are generated from that source, never written by hand. The Claude Code plugins under `adapters/claude/plugins/` and the root `.claude-plugin/marketplace.json` come from `create-plugin`'s builder (`components/skills/create-plugin/adapters/claude/build.py`), and the catalog checks fail when a package drifts from its source. The standard-docs Codex adapter materialises its skill and workflow for the local Codex marketplace. The distribution builder exports the same source for both hosts and for portable use. See the [offline package guide](standard-docs.md). Adding a harness should not require changing portable component source.
 
 ## Component types
 
@@ -32,7 +32,7 @@ Plugin-wide evaluation fixtures can live under `components/plugins/<name>/evals/
 ## Deliberately outside the component tree
 
 - **Memory, transcripts, checkpoints, and compaction state** are runtime-owned. Curated knowledge should become a rule, skill reference, or other explicit source artifact before sharing.
-- **Marketplaces, registries, lockfiles, and installers** belong to distribution, except the generated Claude Code marketplace above.
+- **Marketplaces, registries, lockfiles, and installers** belong to distribution, including the generated Claude Code and Codex marketplaces above.
 - **Native hook wrappers, plugin manifests, output-style activation, and session backends** are adapters. A component that builds them keeps the target-specific code under its own `adapters/<target>/` folder, the only place native tokens may appear in `components/`.
 - **Schedulers and event sources** trigger workflows but are not workflows themselves. Their credentials and execution environments remain host concerns.
 - **Formatters, diagnostics, code intelligence, and native tools** are shared scripts or MCP implementations where possible, with native registration handled by distribution.

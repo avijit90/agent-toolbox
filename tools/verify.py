@@ -28,6 +28,7 @@ MARKERS = {
     "plugins": "plugin.yaml",
 }
 EXPECTED_PLUGINS = {
+    "standard-docs",
     "telegram-tower",
     "lgtm",
     "principal-engineer-eval",
@@ -421,6 +422,8 @@ def main() -> None:
             continue
         if len(path.relative_to(COMPONENTS).parts) > 3 and path.relative_to(COMPONENTS).parts[2] == "adapters":
             continue  # a component's adapters/<target>/ folder is the one place native packaging code may live
+        if path.is_relative_to(COMPONENTS / "workflows/standard-docs/upstream"):
+            continue  # Pinned third-party source, verified by the offline preparation step.
         text = path.read_text(encoding="utf-8")
         for token in native_tokens:
             if token in text:

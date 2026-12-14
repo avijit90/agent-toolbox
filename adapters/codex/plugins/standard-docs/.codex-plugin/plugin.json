@@ -1,0 +1,6 @@
+{
+  "name": "standard-docs",
+  "version": "1.0.0+6a1622bb835b",
+  "description": "Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review.",
+  "skills": "./skills/"
+}
