@@ -22,7 +22,6 @@ MARKERS = {
     "commands": "command.md",
     "hooks": "hook.yaml",
     "mcp": "mcp.yaml",
-    "workflows": "workflow.md",
     "output-styles": "style.md",
     "policies": "policy.yaml",
     "plugins": "plugin.yaml",
@@ -195,6 +194,11 @@ def main() -> None:
     check_claude_adapter()
     check("legacy plugin tree removed", not (ROOT / "plugins").exists())
     check("component model is documented", (ROOT / "docs" / "component-model.md").is_file())
+    check("workflow is not a component type: no components/workflows tree", not (COMPONENTS / "workflows").exists())
+    stray = sorted(p.relative_to(ROOT).as_posix() for p in COMPONENTS.rglob("workflow.md") if "upstream" not in p.parts)
+    check("no workflow.md entry files remain in the source catalog", not stray, ", ".join(stray))
+    model_text = (ROOT / "docs" / "component-model.md").read_text(encoding="utf-8") if (ROOT / "docs" / "component-model.md").is_file() else ""
+    check("component model lists no workflow component row", "components/workflows/" not in model_text and "`workflow.md`" not in model_text)
 
     discovered: dict[str, list[Path]] = {}
     for kind, marker in MARKERS.items():
@@ -219,6 +223,8 @@ def main() -> None:
         if not isinstance(refs, list):
             continue
         plugin_components[plugin_dir.name] = refs
+        check(f"plugin {plugin_dir.name} lists each component once", len(refs) == len(set(refs)),
+              ", ".join(sorted({r for r in refs if refs.count(r) > 1})))
         for ref in refs:
             parts = Path(ref).parts
             valid_shape = len(parts) == 3 and parts[0] == "components" and parts[1] in MARKERS and parts[1] != "plugins"
@@ -229,7 +235,7 @@ def main() -> None:
 
         copied = [
             p for p in plugin_dir.rglob("*")
-            if p.is_file() and p.name in {"SKILL.md", "agent.md", "command.md", "workflow.md", "style.md", "hook.yaml"}
+            if p.is_file() and p.name in {"SKILL.md", "agent.md", "command.md", "style.md", "hook.yaml"}
         ]
         check(f"plugin {plugin_dir.name} contains no component-content copies", not copied)
 
@@ -251,11 +257,9 @@ def main() -> None:
         check(f"skill {skill_dir.name} has a routing description", bool(frontmatter(skill_dir / "SKILL.md").get("description")))
     for agent_dir in discovered.get("agents", []):
         check(f"agent {agent_dir.name} has matching frontmatter name", frontmatter(agent_dir / "agent.md").get("name") == agent_dir.name)
-    for workflow_dir in discovered.get("workflows", []):
-        check(f"workflow {workflow_dir.name} has matching frontmatter name", frontmatter(workflow_dir / "workflow.md").get("name") == workflow_dir.name)
 
     declared_dependencies = {}
-    for kind in ("agents", "workflows"):
+    for kind in ("agents", "skills"):
         for directory in discovered.get(kind, []):
             reference = f"components/{kind}/{directory.name}"
             meta = parse_simple_yaml(directory / MARKERS[kind])
@@ -266,6 +270,7 @@ def main() -> None:
             check(f"{reference} dependencies have a supported shape", valid)
             declared_dependencies[reference] = dependencies if valid else []
             for dependency in declared_dependencies[reference]:
+                check(f"{reference} does not depend on itself", dependency != reference)
                 parts = Path(dependency).parts
                 shape = len(parts) == 3 and parts[0] == "components" and parts[1] in MARKERS and parts[1] != "plugins"
                 check(f"{reference} dependency resolves: {dependency}", shape and (ROOT / dependency / MARKERS[parts[1]]).is_file())
@@ -276,7 +281,8 @@ def main() -> None:
         missing_dependencies = sorted({dep for ref in references for dep in declared_dependencies.get(ref, []) if dep not in references})
         check(f"{plugin} includes its declared component dependencies", not missing_dependencies, ", ".join(missing_dependencies))
 
-    check("telegram-tower composes workflow plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
+    check("telegram-tower composes its skill plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
+    check("standard-docs is one merged skill (entry skill, procedure and bundled upstream)", plugin_components.get("standard-docs") == ["components/skills/standard-docs"])
     check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
     bundled = {
@@ -332,8 +338,8 @@ def main() -> None:
         f"components/{kind}/{name}"
         for kind in ("agents", "commands")
         for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")
-    } | {"components/workflows/workspace-lifecycle"}
-    lifecycle_evals = ROOT / "components/workflows/workspace-lifecycle/evals/evals.json"
+    } | {"components/skills/workspace-lifecycle"}
+    lifecycle_evals = ROOT / "components/skills/workspace-lifecycle/evals/evals.json"
     lifecycle_cases = json.loads(lifecycle_evals.read_text(encoding="utf-8")).get("evals", []) if lifecycle_evals.is_file() else []
     expected_entrypoints = {f"components/agents/{name}/agent.md" for name in ("workspace-creator", "workspace-maintainer", "workspace-explorer")}
     check("coordinator evals cover all three public role entrypoints", {case.get("entrypoint") for case in lifecycle_cases} == expected_entrypoints)
@@ -342,7 +348,7 @@ def main() -> None:
         and all((ROOT / path).exists() for path in case["files"]) for case in lifecycle_cases))
     workspace_kit_components = workspace_kit_skills | coordinator_components
     workspace_kit = plugin_components.get("workspace-kit", [])
-    check("workspace-kit bundles standalone coordinators, workflow, and skills once each",
+    check("workspace-kit bundles standalone coordinators and skills (including workspace-lifecycle) once each",
           len(workspace_kit) == len(workspace_kit_components) and set(workspace_kit) == workspace_kit_components)
 
     for rel in sorted(ADAPTED_COMPONENTS):
@@ -422,7 +428,7 @@ def main() -> None:
             continue
         if len(path.relative_to(COMPONENTS).parts) > 3 and path.relative_to(COMPONENTS).parts[2] == "adapters":
             continue  # a component's adapters/<target>/ folder is the one place native packaging code may live
-        if path.is_relative_to(COMPONENTS / "workflows/standard-docs/upstream"):
+        if path.is_relative_to(COMPONENTS / "skills/standard-docs/upstream"):
             continue  # Pinned third-party source, verified by the offline preparation step.
         text = path.read_text(encoding="utf-8")
         for token in native_tokens:

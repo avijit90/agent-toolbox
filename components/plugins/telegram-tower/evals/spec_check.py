@@ -22,7 +22,7 @@ for candidate in [Path(__file__).resolve().parent, *Path(__file__).resolve().par
 if ROOT is None:
     raise SystemExit("could not locate repository root")
 
-WORKFLOW = ROOT / "components" / "workflows" / "remote-session-dispatch" / "workflow.md"
+SKILL = ROOT / "components" / "skills" / "remote-session-dispatch" / "SKILL.md"
 COMMANDS = ["spawn-rc", "list-sessions", "resume-rc", "list-rc", "kill-rc"]
 
 passes = 0
@@ -39,8 +39,8 @@ def check(label: str, ok: bool, detail: str = "") -> None:
 
 
 def main() -> None:
-    check("workflow exists", WORKFLOW.is_file(), str(WORKFLOW))
-    text = WORKFLOW.read_text(encoding="utf-8") if WORKFLOW.is_file() else ""
+    check("skill exists", SKILL.is_file(), str(SKILL))
+    text = SKILL.read_text(encoding="utf-8") if SKILL.is_file() else ""
 
     for capability in (
         "Named sessions",
@@ -75,8 +75,8 @@ def main() -> None:
         if command_file.is_file():
             content = command_file.read_text(encoding="utf-8")
             check(
-                f"command invokes the portable workflow: {command}",
-                "components/workflows/remote-session-dispatch" in content,
+                f"command invokes the portable skill: {command}",
+                "components/skills/remote-session-dispatch" in content,
             )
         check(f"plugin composes command: {command}", f"components/commands/{command}" in plugin_text)
 

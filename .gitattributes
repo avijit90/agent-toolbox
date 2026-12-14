@@ -1,10 +1,11 @@
 # Keep the offline checksums valid across Git checkout configurations.
-components/workflows/standard-docs/** text eol=lf
-components/workflows/standard-docs/upstream/** -text -whitespace linguist-vendored
 components/skills/standard-docs/** text eol=lf
+components/skills/standard-docs/upstream/** -text -whitespace linguist-vendored
 adapters/codex/plugins/standard-docs/** text eol=lf linguist-generated
-adapters/codex/plugins/standard-docs/workflows/standard-docs/upstream/** -text -whitespace linguist-generated
+adapters/codex/plugins/standard-docs/skills/standard-docs/upstream/** -text -whitespace linguist-generated
 adapters/claude/plugins/standard-docs/.claude-plugin/plugin.json text eol=lf
 docs/standard-docs.md text eol=lf
 LICENSE text eol=lf
 dist/standard-docs/*.zip binary
+
+adapters/codex/plugins/standard-docs/skills/standard-docs/upstream.zip binary linguist-generated

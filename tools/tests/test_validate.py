@@ -122,8 +122,8 @@ class RunnerSemanticsTests(unittest.TestCase):
 
     def test_isolated_environment_does_not_inherit_caller_home(self):
         env = validate.isolated_env(Path(self._tmp.name) / "home", Path(self._tmp.name) / "tmp")
-        self.assertEqual(env["HOME"], str(Path(self._tmp.name) / "home"))
-        self.assertEqual(env["TMPDIR"], str(Path(self._tmp.name) / "tmp"))
+        self.assertEqual(env["HOME"], str((Path(self._tmp.name) / "home").resolve()))
+        self.assertEqual(env["TMPDIR"], str((Path(self._tmp.name) / "tmp").resolve()))
         self.assertEqual(env["PYTHONDONTWRITEBYTECODE"], "1")
 
     def test_relative_artifact_dir_yields_an_absolute_temp_dir(self):

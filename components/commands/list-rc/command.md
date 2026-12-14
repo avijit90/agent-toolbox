@@ -1,7 +1,7 @@
 ---
 name: list-rc
-description: List running sessions spawned or resumed through the remote-session workflow.
-depends_on: components/workflows/remote-session-dispatch
+description: List running sessions spawned or resumed through the remote-session skill.
+depends_on: components/skills/remote-session-dispatch
 ---
 
-Invoke the **List running sessions** operation in `components/workflows/remote-session-dispatch/workflow.md`. Exclude the controller session itself.
+Invoke the **List running sessions** operation in `components/skills/remote-session-dispatch/SKILL.md`. Exclude the controller session itself.

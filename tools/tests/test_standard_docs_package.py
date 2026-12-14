@@ -33,10 +33,11 @@ class StandardDocsPackageTests(unittest.TestCase):
                     manifest = plugin / f".{host}-plugin/plugin.json"
                     self.assertEqual(json.loads(manifest.read_text())["name"], "standard-docs")
                 skill = plugin / "skills/standard-docs/SKILL.md"
-                relative = "../../workflows/standard-docs/workflow.md"
-                self.assertIn(relative, skill.read_text())
-                workflow = (skill.parent / relative).resolve()
-                self.assertTrue(workflow.is_file())
+                self.assertTrue(skill.is_file())
+                self.assertIn("name: standard-docs\n", skill.read_text())
+                self.assertFalse((plugin / "workflows").exists(), "no workflow component type")
+                self.assertEqual(sorted(p.name for p in (plugin / "skills").iterdir()), ["standard-docs"])
+                workflow = skill  # prepare.py and check_pages.py ship beside the single entry skill
                 # Catch a future HTTP-based downloader even on CI hosts with internet access.
                 guard = Path(scratch) / "sitecustomize.py"
                 guard.write_text("import sys\ndef offline(event, args):\n"
@@ -48,13 +49,26 @@ class StandardDocsPackageTests(unittest.TestCase):
                 result = subprocess.run(command, cwd=scratch, env=env, check=True, text=True, capture_output=True)
                 entries = [Path(line) for line in result.stdout.splitlines()]
                 self.assertEqual(len(entries), 10)
-                self.assertTrue(all(p.is_relative_to(plugin.resolve()) and p.is_file() for p in entries))
+                self.assertTrue(all(p.is_file() for p in entries))
+                if host == "codex":
+                    self.assertEqual(list(plugin.rglob("SKILL.md")), [skill])
+                else:
+                    self.assertTrue(all(p.is_relative_to(plugin.resolve()) for p in entries))
                 checker = workflow.with_name("check_pages.py")
                 readme = Path(scratch) / "README.md"
                 readme.write_text("# Sample\n## Quick start\n## Find an answer\n## Working locally\n")
                 subprocess.run([sys.executable, str(checker), "readme=README.md"], cwd=scratch,
                                env=env, check=True, capture_output=True)
-                entries[0].write_text("corrupt entry")
+                if host == "codex":
+                    archive_path = workflow.with_name("upstream.zip")
+                    with ZipFile(archive_path) as archive:
+                        contents = {name: archive.read(name) for name in archive.namelist()}
+                    contents[next(iter(contents))] = b"corrupt"
+                    with ZipFile(archive_path, "w") as archive:
+                        for name, content in contents.items():
+                            archive.writestr(name, content)
+                else:
+                    entries[0].write_text("corrupt entry")
                 failure = subprocess.run(command, cwd=scratch, env=env, text=True, capture_output=True)
                 self.assertNotEqual(failure.returncode, 0)
                 self.assertIn("checksum mismatch", failure.stderr)

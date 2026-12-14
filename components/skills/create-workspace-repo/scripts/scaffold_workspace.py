@@ -645,6 +645,23 @@ class Workspace:
     def exists(self, rel: str) -> bool:
         return self.path(rel).exists()
 
+    def actual(self, rel: str) -> str | None:
+        current = self.root
+        parts = []
+        for part in Path(rel).parts:
+            if not current.is_dir():
+                return None
+            names = [p.name for p in current.iterdir()]
+            name = part if part in names else (
+                next((n for n in names if n.casefold() == part.casefold()), None)
+                if (current / part).exists() else None
+            )
+            if name is None:
+                return None
+            parts.append(name)
+            current = current / name
+        return "/".join(parts)
+
     def read(self, rel: str) -> bytes | None:
         target = self.path(rel)
         return target.read_bytes() if target.is_file() else None
@@ -658,16 +675,14 @@ class Workspace:
 
 def navigation_index(ws: Workspace, directory: str) -> str:
     """New navigation uses INDEX; legacy/user-owned names stay until explicit migration."""
-    modern, legacy = f"{directory}/INDEX.md", f"{directory}/README.md"
+    candidates = [f"{directory}/{name}" for name in ("INDEX.md", "README.md", "index.md")]
     record = load_record(ws) or {"files": {}}
-    if ws.exists(modern) or modern in record["files"]:
-        return modern
-    if ws.exists(legacy) or legacy in record["files"]:
-        return legacy
-    custom = f"{directory}/index.md"
-    if ws.exists(custom) or custom in record["files"]:
-        return custom
-    return modern
+    directory_path = ws.path(directory)
+    names = {p.name for p in directory_path.iterdir()} if directory_path.is_dir() else set()
+    for candidate in candidates:
+        if Path(candidate).name in names or candidate in record["files"]:
+            return candidate
+    return candidates[0]
 
 
 def render_template(name: str, slots: dict[str, str]) -> bytes:
@@ -692,10 +707,10 @@ def resolve_layout(facts: dict, record: dict | None, ws: Workspace) -> tuple[dic
             layout[key], origin[key] = facts["layout"][key], "facts"
         elif key in recorded:
             layout[key], origin[key] = recorded[key], "record"
-        elif ws.exists(default):
-            layout[key], origin[key] = default, "default"
+        elif ws.actual(default) is not None:
+            layout[key], origin[key] = ws.actual(default), "default"
         else:
-            found = next((c for c in LAYOUT_CANDIDATES[key] if ws.exists(c)), None)
+            found = next((actual for c in LAYOUT_CANDIDATES[key] if (actual := ws.actual(c)) is not None), None)
             layout[key], origin[key] = (found, "detected") if found else (default, "default")
     return layout, origin
 
@@ -1694,7 +1709,7 @@ def inventory(ws_root: Path) -> dict:
         if key in recorded_layout:
             layout[key] = {"path": recorded_layout[key], "from": "record"}
         else:
-            found = next((c for c in LAYOUT_CANDIDATES[key] if ws.exists(c)), None)
+            found = next((actual for c in LAYOUT_CANDIDATES[key] if (actual := ws.actual(c)) is not None), None)
             origin = "default (absent)" if found is None else ("default" if found == default else "detected")
             layout[key] = {"path": found or default, "from": origin}
     paths = ["AGENTS.md", "CLAUDE.md", "README.md", layout["glossary"]["path"], ".gitignore", MANIFEST,

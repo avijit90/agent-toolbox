@@ -1,6 +1,6 @@
 ---
 name: eval-style
-description: Evaluate an output style against a baseline using the style-evaluator workflow.
+description: Evaluate an output style against a baseline using the style-evaluator skill.
 argument-hint: <path-to-style.md>
 depends_on: components/skills/style-evaluator
 ---

@@ -29,7 +29,7 @@ Run the repository's automated checks first; they cover structure. Then review w
 
 ## Portability and safety
 
-- [ ] Required capabilities are stated for every hook, workflow, and policy.
+- [ ] Required capabilities are stated for every hook, coordination skill, and policy.
 - [ ] Anything that reaches a live agent goes through a contract, with a fake for tests.
 - [ ] Backend failures are never scored as outcomes.
 - [ ] Hooks fail safe on malformed input; secrets come from the environment; no untrusted input reaches a shell.

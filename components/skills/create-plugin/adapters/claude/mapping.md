@@ -20,7 +20,6 @@ Exit 2 means the source cannot be packaged; the message names the component and 
 | Source | In `adapters/claude/plugins/<plugin>/` | Claude name |
 |---|---|---|
 | `components/skills/<n>/` | `skills/<n>` → relative symlink to the component | skill `<plugin>:<n>` |
-| `components/workflows/<n>/` | `workflows/<n>` → relative symlink to the component | none: agents and commands read `workflow.md` by path |
 | `components/agents/<n>/agent.md` | generated `agents/<n>.md` | subagent `<plugin>:<n>` |
 | `components/commands/<n>/command.md` | generated `commands/<n>.md` | `/<plugin>:<n>` |
 | `components/plugins/<plugin>/plugin.yaml` | generated `.claude-plugin/plugin.json` and the marketplace entry | plugin `<plugin>` |
@@ -51,10 +50,10 @@ The builder stops, and writes nothing, rather than produce a plugin that is brok
 
 Observed with Claude Code 2.1.331:
 
-- `${CLAUDE_PLUGIN_ROOT}` is substituted in agent and command bodies, and `$ARGUMENTS` in command bodies. Files those bodies point at are read as-is: no substitution happens inside a workflow or skill file.
+- `${CLAUDE_PLUGIN_ROOT}` is substituted in agent and command bodies, and `$ARGUMENTS` in command bodies. Files those bodies point at are read as-is: no substitution happens inside a skill file.
 - A subagent can start further subagents with the Agent tool, so a coordinator agent can run fresh-context implementers and verifiers itself.
 - A subagent's `skills:` frontmatter preloads those skills. The builder does not use it, because the dependency table loads skills on demand instead of up front.
-- Installing from a marketplace copies the plugin into Claude's cache and follows symlinks that stay inside the marketplace folder. A catalog-root marketplace therefore installs real copies of `skills/` and `workflows/`. `claude plugin validate` warns that it reads components without following symlinks; that warning is expected for these packages.
+- Installing from a marketplace copies the plugin into Claude's cache and follows symlinks that stay inside the marketplace folder. A catalog-root marketplace therefore installs real copies of `skills/`. `claude plugin validate` warns that it reads components without following symlinks; that warning is expected for these packages.
 - Commands are listed among a plugin's skills by `claude plugin details`.
 
 Re-check these with a probe plugin and `claude --plugin-dir` before relying on them after a major Claude Code release.

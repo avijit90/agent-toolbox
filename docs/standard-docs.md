@@ -24,7 +24,7 @@ Copy the appropriate archive and the trusted SHA256SUMS from the same release in
 |---|---|
 | standard-docs-codex.zip | `codex plugin marketplace add /absolute/path/to/standard-docs-codex`, then `codex plugin add standard-docs@standard-docs-offline` |
 | standard-docs-claude.zip | `claude plugin marketplace add /absolute/path/to/standard-docs-claude`, then `claude plugin install standard-docs@standard-docs-offline` |
-| standard-docs-portable.zip | Open `skills/standard-docs/SKILL.md` in the extracted folder with your agent host. Run `python3 workflows/standard-docs/prepare.py` from that folder to verify and list all ten entries. |
+| standard-docs-portable.zip | Open `skills/standard-docs/SKILL.md` in the extracted folder with your agent host. Run `python3 skills/standard-docs/prepare.py` from that folder to verify and list all ten entries. |
 
 ## Run on a checkout
 
@@ -34,7 +34,7 @@ The coordinator dispatches the bundled procedures to workers. They generate the 
 
 ## Rebuild from the toolbox source
 
-Edit the canonical components under `components/`. Review specialist pins and licences using `components/workflows/standard-docs/UPSTREAM.md`. Then run from the toolbox root:
+Edit the canonical components under `components/`. Review specialist pins and licences using `components/skills/standard-docs/UPSTREAM.md`. Then run from the toolbox root:
 
 ```sh
 python3 components/skills/create-plugin/adapters/claude/build.py --plugin standard-docs

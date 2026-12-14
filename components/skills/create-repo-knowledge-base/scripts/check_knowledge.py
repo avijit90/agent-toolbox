@@ -157,7 +157,8 @@ def select_glossary(repo: Path, guidance: str) -> Path | None:
 
 def navigation_index(directory: Path) -> Path:
     candidates = [directory / name for name in ("INDEX.md", "README.md", "index.md")]
-    return next((path for path in candidates if path.is_file()), candidates[0])
+    entries = {p.name: p for p in directory.iterdir() if p.is_file()}
+    return next((entries[path.name] for path in candidates if path.name in entries), candidates[0])
 
 
 def check_adrs(repo: Path, out: list[Finding]) -> bool:
@@ -192,7 +193,7 @@ def check_adrs(repo: Path, out: list[Finding]) -> bool:
     elif numbers and numbers != list(range(min(numbers), max(numbers) + 1)):
         out.append(Finding("adr-numbering-gap", "warn", "docs/adr", f"historical ADR numbering has gaps: {numbers}; preserve identities and number new records after the highest existing number"))
     index = navigation_index(adr_dir)
-    if sum((adr_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+    if sum(p.is_file() and p.name in {"INDEX.md", "README.md", "index.md"} for p in adr_dir.iterdir()) > 1:
         out.append(Finding("index-duplicate", "error", _rel(repo, adr_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if records:
         if not index.is_file():
@@ -223,7 +224,7 @@ def check_features(repo: Path, out: list[Finding], implementation_dir: str) -> b
             out.append(Finding("feature-long", "warn", rel, "over 120 lines; consider splitting the feature"))
         check_links_and_paths(repo, path, out)
     index = navigation_index(feature_dir)
-    if sum((feature_dir / name).is_file() for name in ("INDEX.md", "README.md", "index.md")) > 1:
+    if sum(p.is_file() and p.name in {"INDEX.md", "README.md", "index.md"} for p in feature_dir.iterdir()) > 1:
         out.append(Finding("index-duplicate", "error", _rel(repo, feature_dir), "multiple navigation indexes; reconcile one canonical index and repair links"))
     if maps:
         if not index.is_file():
