@@ -46,7 +46,7 @@ Add component types such as rules, hooks, and MCP when there is content to put i
 4. Define the `repo-instructions` plugin with references to both directories. Update the root README to describe the source catalog and show how to locate each individual component and the plugin. Existing Claude marketplace entries and their referenced directories should stay available during this migration.
 5. Reuse an existing fixture to check that the draft and audit workflows have the resources they need. Verify that the plugin references resolve, each component can be used independently, and the legacy marketplace still points to valid packages. Report static checks separately from any live agent runs.
 
-The existing `telegram-tower` requires Claude Remote Control and macOS. `lgtm` depends on Claude's permission behavior, and `principal-engineer-eval` has a Claude-specific runner. Leave their migration for later, when their portable and harness-specific parts can be evaluated separately.
+The existing `telegram-tower` requires Claude Remote Control and macOS. `principal-engineer-eval` has a Claude-specific runner. Leave their migration for later, when their portable and harness-specific parts can be evaluated separately.
 
 ## Done when
 

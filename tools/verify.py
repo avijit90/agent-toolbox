@@ -29,7 +29,6 @@ MARKERS = {
 EXPECTED_PLUGINS = {
     "standard-docs",
     "telegram-tower",
-    "lgtm",
     "principal-engineer-eval",
     "authoring-kit",
     "workspace-kit",
@@ -207,7 +206,8 @@ def main() -> None:
             continue
         dirs = sorted(p for p in kind_dir.iterdir() if p.is_dir())
         discovered[kind] = dirs
-        check(f"{kind} components are present", bool(dirs), f"{len(dirs)} component(s)")
+        if kind != "hooks" or dirs:
+            check(f"{kind} components are present", bool(dirs), f"{len(dirs)} component(s)")
         for directory in dirs:
             check(f"{kind}/{directory.name} has {marker}", (directory / marker).is_file())
 
@@ -283,7 +283,6 @@ def main() -> None:
 
     check("telegram-tower composes its skill plus five commands", len(plugin_components.get("telegram-tower", [])) == 6)
     check("standard-docs is one merged skill (entry skill, procedure and bundled upstream)", plugin_components.get("standard-docs") == ["components/skills/standard-docs"])
-    check("lgtm composes hook plus self-test command", set(plugin_components.get("lgtm", [])) == {"components/hooks/lgtm", "components/commands/test-lgtm"})
     check("principal-engineer-eval composes evaluator, grader, command, and two styles", len(plugin_components.get("principal-engineer-eval", [])) == 5)
     bundled = {
         side: sorted(
@@ -371,13 +370,6 @@ def main() -> None:
         same = (ROOT / left).is_file() and (ROOT / right).is_file() and (ROOT / left).read_bytes() == (ROOT / right).read_bytes()
         check(f"shared copy stays identical: {Path(right).name}", same, f"{left} vs {right}")
 
-    hook = COMPONENTS / "hooks" / "lgtm"
-    hook_data = parse_simple_yaml(hook / "hook.yaml")
-    check("lgtm hook has before-tool semantics", hook_data.get("event") == "before-tool-call")
-    check("lgtm hook entrypoint exists", (hook / str(hook_data.get("entrypoint", ""))).is_file())
-    check("lgtm normalized contract exists", (hook / "references" / "contract.md").is_file())
-    check("lgtm self-test exists", (hook / "scripts" / "run-tests.js").is_file())
-
     skill = COMPONENTS / "skills" / "style-evaluator"
     eval_set_path = skill / "evals" / "evals.json"
     eval_set = json.loads(eval_set_path.read_text(encoding="utf-8"))
@@ -402,7 +394,6 @@ def main() -> None:
         "tools/tests/test_validate.py",
         "docs/validation-matrix.md",
         ".github/workflows/ci.yml",
-        "components/hooks/lgtm/scripts/fuzz-tests.js",
         "components/skills/style-evaluator/tests/test_backend.py",
         "components/skills/style-evaluator/tests/test_pipeline.py",
         "components/plugins/telegram-tower/evals/spec_check.py",

@@ -40,7 +40,6 @@ class Mutant:
 
 SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
     "catalog": ("", (sys.executable, "tools/verify.py")),
-    "lgtm": ("components/hooks/lgtm", ("node", "scripts/run-tests.js")),
     "style-backend": (
         "components/skills/style-evaluator",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
@@ -81,43 +80,12 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
 
 MUTANTS = [
     Mutant(
-        "catalog-missing-contract",
-        "lgtm normalized contract file removed",
-        "components/hooks/lgtm/references/contract.md",
-        "catalog",
-        delete=True,
-    ),
-    Mutant(
         "catalog-broken-plugin-reference",
-        "lgtm plugin points at a nonexistent component",
-        "components/plugins/lgtm/plugin.yaml",
+        "standard-docs plugin points at a nonexistent component",
+        "components/plugins/standard-docs/plugin.yaml",
         "catalog",
-        find="components/hooks/lgtm",
-        replace="components/hooks/not-lgtm",
-    ),
-    Mutant(
-        "lgtm-deny-becomes-allow",
-        "a matched deny rule emits allow",
-        "components/hooks/lgtm/scripts/evaluate.js",
-        "lgtm",
-        find="return { decision: 'deny', reason:",
-        replace="return { decision: 'allow', reason:",
-    ),
-    Mutant(
-        "lgtm-unknown-rule-allows",
-        "unsupported rule syntax no longer defers",
-        "components/hooks/lgtm/scripts/evaluate.js",
-        "lgtm",
-        find="if (status === 'unknown') ambiguous.push(rule);",
-        replace="if (false) ambiguous.push(rule);",
-    ),
-    Mutant(
-        "lgtm-malformed-payload-allows",
-        "malformed JSON emits allow instead of defer",
-        "components/hooks/lgtm/scripts/evaluate.js",
-        "lgtm",
-        find="emit('defer', 'lgtm: malformed payload, deferring to the host permission engine');",
-        replace="emit('allow', 'lgtm: malformed payload, deferring to the host permission engine');",
+        find="components/skills/standard-docs",
+        replace="components/skills/not-standard-docs",
     ),
     Mutant(
         "style-backend-swallows-nonzero-exit",
