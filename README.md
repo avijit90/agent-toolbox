@@ -79,16 +79,12 @@ components/
 │   ├── resume-rc/
 │   ├── list-rc/
 │   ├── kill-rc/
-│   ├── test-lgtm/
 │   └── eval-style/
-├── hooks/
-│   └── lgtm/
 ├── output-styles/
 │   ├── radical-candor-v1/
 │   └── radical-candor-v2/
 └── plugins/
     ├── telegram-tower/
-    ├── lgtm/
     ├── principal-engineer-eval/
     ├── authoring-kit/
     └── workspace-kit/
@@ -134,12 +130,6 @@ These skills coordinate several steps, roles, or sessions. They are ordinary ski
 | [`standard-docs`](./components/skills/standard-docs) | Verify bundled upstream specialists and assign repo documentation to workers. Rerun affected workers from the golden copy when review finds a correction. Entry skill and coordination procedure are one skill. |
 | [`remote-session-dispatch`](./components/skills/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
 
-### Hooks
-
-| Component | Purpose |
-|---|---|
-| [`lgtm`](./components/hooks/lgtm) | Portable before-tool-call decision engine: allow unmatched calls, deny clear rule matches, and safely defer ambiguity. Bundles its normalized JSON contract and self-tests. |
-
 ### Output styles
 
 | Component | Purpose |
@@ -161,7 +151,6 @@ Commands are thin, independently addressable entry points. Their `command.md` fr
 | [`resume-rc`](./components/commands/resume-rc) | `remote-session-dispatch` — resume |
 | [`list-rc`](./components/commands/list-rc) | `remote-session-dispatch` — list running |
 | [`kill-rc`](./components/commands/kill-rc) | `remote-session-dispatch` — stop safely |
-| [`test-lgtm`](./components/commands/test-lgtm) | `lgtm` — run decision-engine tests |
 | [`eval-style`](./components/commands/eval-style) | `style-evaluator` — evaluate a supplied style |
 
 ### Plugins
@@ -172,7 +161,6 @@ A `plugin.yaml` references component directories and contains no copies of their
 |---|---|
 | [`standard-docs`](./components/plugins/standard-docs) | Offline documentation skill for Codex and Claude Code |
 | [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session skill + five command entry points |
-| [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
 | [`workspace-kit`](./components/plugins/workspace-kit) | Three coordinator agents and entry commands, shared lifecycle/verification, discovery and documentation skills, and both mapping lifecycles |
@@ -212,10 +200,9 @@ Coordinator and internal navigation naming follows [AGENTS.md](./AGENTS.md). The
 The offline suites are classified deliberately:
 
 - **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, remote-session skill specification clauses.
-- **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
 - **Artifact contracts** — reviewed outputs of real create-repo-docs, maintain-repo-docs, and create-repo-knowledge-base runs (docs, audit reports, glossary/ADRs/feature maps) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, report contract, and knowledge checker catch what they claim to. maintain-agent-instructions has no real-run reference outputs yet; its suite tests the instruction inventory and proves its eval grader rejects specific defects.
 - **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the create-skill trigger evaluation and description-optimization loop against its own fake backend; the workspace scaffold and checkout resolver against temporary Git fixtures.
-- **Mutation** — 29 deliberately injected bugs across those suites, each of which must be rejected.
+- **Mutation** — deliberately injected bugs across those suites, each of which must be rejected.
 
 `python3 tools/validate.py --list` shows individual suites; `--only <id>` runs a subset. The full matrix, including capabilities that are deliberately unsupported in this repository, is in [`docs/validation-matrix.md`](./docs/validation-matrix.md).
 

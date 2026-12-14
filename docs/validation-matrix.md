@@ -37,8 +37,6 @@ variables.
 |---|---|---|---|
 | `catalog-static` | static | Component markers, plugin references, command dependencies, native-token scan, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts, identical workspace-repo bundles, coordinator dependency closure, Claude Code plugins match their generated build | Does not execute mapping requests or judge prose quality |
 | `telegram-spec-invariants` | static | Names, reserved terms, exact-match stop, disambiguation, capability declarations | Runtime launch/resume/kill is **unsupported** |
-| `lgtm-unit` | unit | Normalized allow/deny/defer cases | Native hook event translation is **unsupported** |
-| `lgtm-property` | unit | 400 seeded cases, malformed payloads, glob edges, precedence, logging | Not a formal proof of the matcher |
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
 | `skill-creator-backend` | contract | Create-skill backend request shapes, every adapter failure mode, failures never scored as trigger misses, optimization loop against a fake | Adapter implementation is **unsupported** |
@@ -52,7 +50,7 @@ variables.
 | `maintain-workspace-repo-contract` | integration | The update skill's bundled scripts on a workspace created by the init scaffold and on a hand-written one with no record: inventory, plan writes nothing, user files/overrides/checkouts byte-identical, packaged resolver without workspace code, legacy copies preserved/adopted/removable without recreation, stale override surfaced, orphan handling, misspelled settle flags refused, byte-identical reruns, fresh clone | Judging which changes are consequential and the final report are agent work; live runs are manual |
 | `create-plugin-claude-adapter` | integration | Claude Code plugin builder on temporary catalogs: skills linked, agents/commands generated with `${CLAUDE_PLUGIN_ROOT}` links and a dependency table, stable rebuilds, `--check` drift detection, refusals (missing dependency, unsupported type, escaping link, bundled agent files, hand-made adapter files) that write nothing; Claude's validator when the CLI is installed | Live agent and command behavior is checked by hand with `claude --plugin-dir`, not in CI |
 | `runner-self-tests` | unit | Runner pass/fail/skip/timeout/artifact semantics | Does not test the runner against every suite |
-| `mutation` | mutation | 32 injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
+| `mutation` | mutation | Injected bugs across static, contract, unit, and integration suites | Mutants are hand-picked, not exhaustive |
 
 ## Artifact contracts
 

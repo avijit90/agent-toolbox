@@ -19,7 +19,7 @@ A suite whose runtime is absent is reported SKIP, never PASS. Use
 Usage:
     python3 tools/validate.py
     python3 tools/validate.py --list
-    python3 tools/validate.py --only lgtm-unit --only style-evaluator-smoke
+    python3 tools/validate.py --only catalog-static --only style-evaluator-smoke
     python3 tools/validate.py --require-all --artifact-dir artifacts/validation
 """
 
@@ -89,7 +89,6 @@ class SuiteSelectionError(ValueError):
 
 def load_suites() -> list[Suite]:
     """The complete offline suite registry."""
-    lgtm = ROOT / "components" / "hooks" / "lgtm"
     style = ROOT / "components" / "skills" / "style-evaluator"
     creator = ROOT / "components" / "skills" / "create-skill"
     init_docs = ROOT / "components" / "skills" / "create-repo-docs"
@@ -115,22 +114,6 @@ def load_suites() -> list[Suite]:
             "Remote-session skill specification invariants (runtime unsupported)",
             (PYTHON, "components/plugins/telegram-tower/evals/spec_check.py"),
             ROOT,
-        ),
-        Suite(
-            "lgtm-unit",
-            "unit",
-            "Normalized allow/deny/defer decision cases",
-            ("node", "scripts/run-tests.js"),
-            lgtm,
-            ("node",),
-        ),
-        Suite(
-            "lgtm-property",
-            "unit",
-            "Seeded property/fuzz cases, malformed payloads, path and glob edges",
-            ("node", "scripts/fuzz-tests.js"),
-            lgtm,
-            ("node",),
         ),
         Suite(
             "style-evaluator-backend",
@@ -266,7 +249,6 @@ def isolated_env(home: Path, tmp: Path) -> dict[str, str]:
         "PYTHONUNBUFFERED": "1",
         "NO_COLOR": "1",
         "CI": "1",
-        "LGTM_LOG_FILE": "",
     })
     for key in ("AGENT_EVAL_COMMAND", "AGENT_EVAL_JUDGE_COMMAND", "FAKE_AGENT_LOG", "SKILL_EVAL_COMMAND", "FAKE_BACKEND_LOG"):
         env.pop(key, None)
