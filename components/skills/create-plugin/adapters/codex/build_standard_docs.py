@@ -53,6 +53,9 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     expected = output_files()
+    links = [p for p in PLUGIN.rglob("*") if p.is_symlink()]
+    if links:
+        raise SystemExit("Codex installs require materialised files: " + ", ".join(map(str, links)))
     stale = [p for p in PLUGIN.rglob("*") if p.is_file() and p not in expected and "__pycache__" not in p.parts]
     for path, content in expected.items():
         if path.is_file() and path.read_bytes() == content:

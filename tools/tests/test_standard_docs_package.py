@@ -37,7 +37,13 @@ class StandardDocsPackageTests(unittest.TestCase):
                 self.assertIn(relative, skill.read_text())
                 workflow = (skill.parent / relative).resolve()
                 self.assertTrue(workflow.is_file())
-                env = dict(os.environ, PATH="", PYTHONDONTWRITEBYTECODE="1")
+                # Catch a future HTTP-based downloader even on CI hosts with internet access.
+                guard = Path(scratch) / "sitecustomize.py"
+                guard.write_text("import sys\ndef offline(event, args):\n"
+                                 "    if event.startswith('socket.'):\n"
+                                 "        raise RuntimeError('Offline package opened a socket')\n"
+                                 "sys.addaudithook(offline)\n")
+                env = dict(os.environ, PATH="", PYTHONPATH=scratch, PYTHONDONTWRITEBYTECODE="1")
                 command = [sys.executable, str(workflow.with_name("prepare.py"))]
                 result = subprocess.run(command, cwd=scratch, env=env, check=True, text=True, capture_output=True)
                 entries = [Path(line) for line in result.stdout.splitlines()]
