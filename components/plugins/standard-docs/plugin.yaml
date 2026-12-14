@@ -1,4 +1,0 @@
-name: standard-docs
-description: Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review.
-components:
-  - components/skills/standard-docs

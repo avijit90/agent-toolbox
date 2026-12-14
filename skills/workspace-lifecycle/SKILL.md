@@ -1,0 +1,109 @@
+---
+name: workspace-lifecycle
+description: Coordinate autonomous Workspace Kit setup, maintenance, or discovery through scoped skill execution, canonical document ownership, independent verification, and evidence-based pruning. Invoked by workspace-creator, workspace-maintainer, or workspace-explorer.
+depends_on:
+  - skills/discover-repo-architecture
+  - skills/create-workspace-repo
+  - skills/update-workspace-repo
+  - skills/create-repo-docs
+  - skills/maintain-repo-docs
+  - skills/create-repo-knowledge-base
+  - skills/create-feature-maps
+  - skills/update-feature-maps
+  - skills/audit-feature-maps
+  - skills/create-journey-maps
+  - skills/update-journey-maps
+  - skills/audit-journey-maps
+---
+
+# Workspace lifecycle
+
+Coordinate one user-requested outcome across the workspace and participating repos. The public agents are independent entry points. Creator selects `setup`, Maintainer selects `update`, and Explorer selects `discover`. Read the [ownership rules](references/ownership.md), [scheduling rules](references/scheduling.md), [skill routing](references/skill-routing.md), [rubric](references/rubric.md), and [report contract](references/report-contract.md). Then read the selected [setup](references/setup-coverage.md), [update](references/update-coverage.md), or [discovery](references/discovery-coverage.md) coverage contract.
+
+## Inputs and host capabilities
+
+Inputs are the mode, original request and standing authorization, selected workspace/repo roots, optional change range or audit, and the requested coverage. Infer routine details from the selected repos. Missing facts about ownership, intent, or publication are questions only when they block a consequential step; continue independent work while resolving them.
+
+| Capability | Use |
+|---|---|
+| File and Git inspection | Record revisions, dirty/untracked state, source evidence, and checkout identity. |
+| File editing and local commands | Setup/update only; operate in each owning repo and run existing document checks. |
+| Skill discovery and execution | Locate the declared skill dependencies and read the selected skills' entry files and references. |
+| Fresh-context delegation | Give scoped work to an implementer and a separate verifier; the verifier must not inherit the writer's conclusions as facts. |
+| Concurrent child execution | Optional acceleration for independent tasks; bound concurrency to the caller's limit and available host capacity. Sequential fresh contexts still provide independent review. |
+| Python 3 standard library | Run the packaged report checker and snapshots; never copy them into a target workspace. |
+| Hosted history or publishing | Optional, only with available access and authorization. |
+
+Every complete outcome requires fresh independent review. If fresh-context delegation is unavailable, execute phases sequentially, report `self-review`, and return a partial result. Report unavailable skills, checks, and capabilities as gaps. Host bindings, installation, and permissions belong to distribution.
+
+## 1. Establish the run and ownership
+
+1. Resolve the selected checkouts from `.workspace/repos.json` and ignored `.workspace/local.json`, or inspect ordinary repos directly when no workspace exists. Paths resolve from each workspace repo root. Validate Git roots and identity; report unavailable or mismatched repos without silently switching checkouts.
+2. Read each repo's active instructions, existing docs, glossary, decision records, manifests, tests, and relevant history. Record branch/HEAD and pre-existing changes; inspect relevant file content as well as status so existing dirty files cannot conceal agent edits.
+3. Take packaged checker snapshots of existing selected targets before work. For setup, account for a new workspace according to the [setup baseline instructions](references/setup-coverage.md#establish-scope-and-discover). Keep update and discovery plans, reports, snapshots, and scratch outside every target. The snapshots include tracked, dirty, ignored, and untracked worktree state and logical Git index state. Portable configuration stays in `.workspace/`, and scripts stay in the installed package.
+4. Build a bounded work ledger: task id, subject, current evidence, canonical owner repo, existing home, intended artifact/action, selected skill, prerequisite task ids, read/write paths and side effects, assigned execution context, and required proof. Use [ownership](references/ownership.md) to distinguish project-wide facts from repo implementation and local machine choices. Ambiguous ownership remains a gap rather than a duplicate document. Use the [scheduling rules](references/scheduling.md) to identify ready tasks and shared-resource conflicts.
+5. Report the concrete plan and proceed within the user's authorized scope. A request to set up or maintain documentation authorizes necessary scoped document edits; honor it across skill handoffs without asking for the same approval repeatedly. It does not authorize product fixes, architectural policy changes, arbitrary repo membership, or external publication.
+
+**Complete when:** every planned action has an owner, evidence, scope, and verification recipe; missing prerequisites and existing edits are recorded.
+
+## 2. Execute the selected mode
+
+Use the [routing table](references/skill-routing.md), and read the skills rather than treating their names as commands. Give implementers the literal [role brief](roles/implementer.md), selected skill paths, and the task packet below. Prefer parallel execution for substantial independent ready tasks under the [scheduling rules](references/scheduling.md); keep small or dependent work together. The coordinator owns scheduling and synthesis; terminal workers never spawn more workers.
+
+### Setup
+
+Execute the [setup coverage contract](references/setup-coverage.md). Complete the repo discovery packets before their inputs change, reconcile canonical owners and deliverables across repos, then freeze a coordinator-owned setup plan outside every target. When a new workspace is in scope, record its initial state and follow the setup contract for its unborn Git baseline. Continue independent work when a repo or material fact is unavailable and retain the affected requirement as a gap.
+
+Audit existing entry files and use the owning skills to create or repair the required substantive docs. Give disjoint child work to ready implementers and reserve one writer for shared files, including scaffold facts. Review required Feature prerequisites before writing dependent Journeys. Keep source evidence, authority, and runtime results distinguishable throughout.
+
+Verify every required family and trace navigation from workspace instructions into each owning child, its implementation evidence, and applicable proof. For a single repo without a workspace, verify navigation from its own entry point. Missing bodies, empty indexes, unsupported claims, and unavailable required review keep setup partial or blocked even if other checks pass.
+
+### Update
+
+Execute the [update coverage contract](references/update-coverage.md). Establish both the audit basis and the pre-run checkout snapshot. Trace the impact through canonical docs, generated facts, architecture views, Feature maps, and dependent Journeys. Freeze the impact plan and allowed artifact paths before issuing writing packets. Audit uncertain drift first and preserve product expectations when the available evidence shows a regression. Use the owning skills for scoped repairs and preserve justified existing material. Independently reconcile the actual write delta with the plan and report, including verified no-op items.
+
+### Discover
+
+Execute the [discovery coverage contract](references/discovery-coverage.md). Freeze the user's questions, repo boundaries, and required proof before delegating investigations. Use architecture discovery, scoped map audits, and existing checks in disposable state. Verify material answers and compare final snapshots with the pre-run baseline before handback. When the original request also authorizes writing project docs, finish independent discovery review first, then hand the evidence and existing authorization to Creator or Maintainer for a separately scoped writing phase and report.
+
+### Task packet
+
+Each delegate gets the original request/authorization, mode and phase, exact repo roots/revisions, initial dirty-state evidence, allowed files and forbidden edits, canonical ownership ledger, selected skill paths and literal role instructions, accepted facts versus hypotheses, satisfied prerequisites, concurrent peers' reserved paths/resources, required checks, output contract, and a unique scratch destination outside targets when read-only. Include the actual content needed; a child cannot resolve conversational references such as “the rubric above.” Assign a distinct execution-context identity. A worker returns findings, checks and a report fragment; the coordinator merges these rather than asking every worker to re-audit the entire workspace.
+
+Include the relevant items from the frozen plan, plan identity, and evidence at the inspected revisions. Discovery and pre-write audit packets are read-only. Writing packets include the exact allowed paths and the condition that each edit should satisfy.
+
+**Complete when:** scoped artifacts or read-only findings exist with evidence, every ledger item is accounted for, and unavailable execution remains explicitly unverified.
+
+## 3. Verify independently
+
+After implementation and shared synthesis join, start a fresh agent execution context using [roles/verifier.md](roles/verifier.md). This is a terminal role: it does not delegate further. Supply the work ledger, target roots/revisions, before snapshots, changed files, source evidence, check commands/results, all implementation identities, and report contract. The verifier reads actual source and output, runs relevant existing document checks, checks links/ownership/index completeness and local-state preservation, and applies the [rubric](references/rubric.md). Writer assertions are leads to inspect, not proof. Large independent review scopes may use concurrent fresh verifier shards on frozen outputs; one independent lead verifier reconciles their evidence and checks cross-repo ownership/links and the final whole-scope report. Do not review a changing scope or approve only separate shards without this integration check.
+
+For setup/update, validate the actual generated docs in all touched repos with existing packaged checkers; check their established layout options and legacy names. Check the target workspace resolver, map and knowledge contracts, and child standalone navigation as applicable. Run relevant existing product tests only when a documentation claim needs them, in suitable disposable state. Preserve the distinction between document correctness and runtime behavior verification.
+
+For setup, supply the original frozen plan, its provenance, the discovery scope and packets, and the frozen output snapshot to the independent verifier. Verify actual content and omissions against the user's scope and the plan, including artifacts verified as-is. Evaluate each setup family separately using the [semantic review criteria](references/setup-coverage.md#review-every-required-family). For workspace-generated content, run the scaffold's subsequent plan and verify it preserves the reviewed facts and custom docs.
+
+For update, review the frozen impact plan and actual before/after delta, independently look for missed dependencies, and verify the content, protected state, and any no-op or external finding. For discovery, trace material answers back to source, check each required handoff and proof level, and compare the inspected worktrees and Git state to the external baseline. Confirm that reviewed inputs and outputs still match the reviewed state before claiming completion.
+
+Use `scripts/verify_report.py` with every declared repo root. Supply `--setup-plan` for setup and both `--mode-plan` and `--baseline` for update or discovery. The checker verifies plan coverage, report structure, artifact state, and available snapshot comparisons. The independent verifier judges evidence and factual claims. Inspect both checker validity and the reported outcome.
+
+**Complete when:** a fresh verifier has evidenced each rubric score, required checks have actual results, and every remaining finding has a category and next action.
+
+## 4. Repair, prune, and recheck
+
+Return actionable findings to the implementer with exact scope. Remove unsupported assertions, consolidate duplicated facts into their canonical owner, replace copied detail with links, repair broken navigation, and remove low-value material introduced by this run. Preserve useful constraints, established behavior expectations, historical decisions, and pre-existing user content. Do not delete ADR history or treat an unknown rationale as permission to invent one. Pruning is evidence-based editing, not optimizing a line-count target.
+
+Recheck the changed evidence after each repair. Use at most two repair passes by default; honor a different caller budget. Stop a repeated unchanged failure and report partial/blocked with a concrete dependency rather than manufacture a pass. The implementer does not approve its own repair. Existing writing authorization remains in force; genuinely new external actions or unresolved decisions still need their own authority.
+
+**Complete when:** all dimensions meet the rubric, all required plan items and checks pass, findings that block the requested work are resolved, and the report checker validates the outcome. An independently verified external finding can stay open under the report contract when it leaves all required work and proof intact.
+
+## 5. Publish or hand back
+
+Make ready-to-review changes before seeking any genuinely missing publishing authorization. When commit/push/PR work is authorized, scope it per owning Git repo, preserve unrelated edits, link cross-repo PRs, and keep local run data/overrides untracked. Otherwise return the artifact paths and reviewable diffs without publishing. Writing knowledge into an owning repo and pushing a Git branch are separate actions.
+
+Return the contract report plus a concise human summary: mode/phases and coverage, ownership decisions, created/updated/preserved/pruned artifacts by repo, important findings and unknowns, observed checks and rubric results, independent-review status, and commits/PRs when authorized. Label unsupported host capabilities and remaining prerequisites. Cancel only delegates this run owns when the user cancels; retain existing edits and report partial state.
+
+For setup, include the required families and their outcomes by repo. Highlight changed entry files and glossaries, what was verified as-is, and links or reviewable diffs for changes. Identify the specific requirement and evidence that prevented completion when reporting partial or blocked.
+
+For update and discovery, give each impact item or question a verdict, supporting evidence, and remaining gaps. Identify protected-state checks and report confirmed external findings with their owning action, separate from the outcome of the requested task.
+
+**Complete when:** the user can locate every result and tell what was verified, what remains uncertain, and whether any further work is required.

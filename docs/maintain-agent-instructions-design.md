@@ -1,6 +1,6 @@
 # maintain-agent-instructions: design notes
 
-`components/skills/maintain-agent-instructions` gives one skill the whole lifecycle of a repository's agent instructions: initialize, audit, prune or improve, capture recurring lessons, and evaluate. It replaces two predecessors for this purpose: the `writing-for-agents` skill and Anthropic's `claude-md-management` plugin. Neither needs to be installed. The skill was written from a build brief, and its workflows, rubric, and thresholds are design choices whose effectiveness has not yet been measured.
+`skills/maintain-agent-instructions` gives one skill the whole lifecycle of a repository's agent instructions: initialize, audit, prune or improve, capture recurring lessons, and evaluate. It replaces two predecessors for this purpose: the `writing-for-agents` skill and Anthropic's `claude-md-management` plugin. Neither needs to be installed. The skill was written from a build brief, and its workflows, rubric, and thresholds are design choices whose effectiveness has not yet been measured.
 
 ## Governing decision
 

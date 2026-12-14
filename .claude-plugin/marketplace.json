@@ -1,24 +1,165 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "agent-toolbox",
-  "description": "Claude Code adapter for Agent Toolbox plugins. Each plugin links to its source components; nothing is copied.",
   "owner": {
-    "name": "avijit90"
+    "name": "avijit90",
+    "url": "https://github.com/avijit90"
   },
+  "description": "Claude Code plugins, skills, agents, and commands for orchestrating Claude Code workflows.",
   "plugins": [
     {
       "name": "authoring-kit",
-      "source": "./adapters/claude/plugins/authoring-kit",
-      "description": "Create, evaluate, and improve skills, and plan and build harness-neutral plugins and components."
+      "source": "./",
+      "strict": false,
+      "version": "1.0.0",
+      "description": "Create, evaluate, and improve skills, and plan, build, validate, and release Claude Code plugins.",
+      "author": {
+        "name": "avijit90"
+      },
+      "homepage": "https://github.com/avijit90/agent-toolbox",
+      "repository": "https://github.com/avijit90/agent-toolbox",
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "skills",
+        "plugins",
+        "authoring",
+        "evals"
+      ],
+      "skills": [
+        "./skills/create-skill",
+        "./skills/create-plugin"
+      ]
     },
     {
       "name": "workspace-kit",
-      "source": "./adapters/claude/plugins/workspace-kit",
-      "description": "Autonomous workspace creator, maintainer, and explorer agents with shared orchestration, verification, and documentation skills."
+      "source": "./",
+      "strict": false,
+      "version": "1.0.0",
+      "description": "Autonomous workspace creator, maintainer, and explorer agents with shared orchestration, verification, documentation, and feature/journey mapping skills.",
+      "author": {
+        "name": "avijit90"
+      },
+      "homepage": "https://github.com/avijit90/agent-toolbox",
+      "repository": "https://github.com/avijit90/agent-toolbox",
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "documentation",
+        "workspace",
+        "multi-repo",
+        "agents-md",
+        "feature-maps"
+      ],
+      "skills": [
+        "./skills/workspace-lifecycle",
+        "./skills/discover-repo-architecture",
+        "./skills/create-workspace-repo",
+        "./skills/update-workspace-repo",
+        "./skills/create-repo-docs",
+        "./skills/maintain-repo-docs",
+        "./skills/create-repo-knowledge-base",
+        "./skills/create-feature-maps",
+        "./skills/update-feature-maps",
+        "./skills/audit-feature-maps",
+        "./skills/create-journey-maps",
+        "./skills/update-journey-maps",
+        "./skills/audit-journey-maps"
+      ],
+      "agents": [
+        "./plugins/workspace-kit/agents/workspace-creator.md",
+        "./plugins/workspace-kit/agents/workspace-maintainer.md",
+        "./plugins/workspace-kit/agents/workspace-explorer.md"
+      ],
+      "commands": [
+        "./plugins/workspace-kit/commands/workspace-creator.md",
+        "./plugins/workspace-kit/commands/workspace-maintainer.md",
+        "./plugins/workspace-kit/commands/workspace-explorer.md"
+      ]
     },
     {
       "name": "standard-docs",
-      "source": "./adapters/claude/plugins/standard-docs",
-      "description": "Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review."
+      "source": "./",
+      "strict": false,
+      "version": "1.0.0",
+      "description": "Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review.",
+      "author": {
+        "name": "avijit90"
+      },
+      "homepage": "https://github.com/avijit90/agent-toolbox",
+      "repository": "https://github.com/avijit90/agent-toolbox",
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "documentation",
+        "readme",
+        "adr",
+        "offline"
+      ],
+      "skills": [
+        "./skills/standard-docs"
+      ]
+    },
+    {
+      "name": "telegram-tower",
+      "source": "./",
+      "strict": false,
+      "version": "1.0.0",
+      "description": "Orchestrate named remote coding-agent sessions from a controller or chat channel.",
+      "author": {
+        "name": "avijit90"
+      },
+      "homepage": "https://github.com/avijit90/agent-toolbox",
+      "repository": "https://github.com/avijit90/agent-toolbox",
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "remote-control",
+        "sessions",
+        "orchestration"
+      ],
+      "skills": [
+        "./skills/remote-session-dispatch"
+      ],
+      "commands": [
+        "./plugins/telegram-tower/commands/spawn-rc.md",
+        "./plugins/telegram-tower/commands/list-sessions.md",
+        "./plugins/telegram-tower/commands/resume-rc.md",
+        "./plugins/telegram-tower/commands/list-rc.md",
+        "./plugins/telegram-tower/commands/kill-rc.md"
+      ]
+    },
+    {
+      "name": "principal-engineer-eval",
+      "source": "./",
+      "strict": false,
+      "version": "1.0.0",
+      "description": "Radical-candor output styles plus an evaluator and judge that test response styles against behavioral baselines.",
+      "author": {
+        "name": "avijit90"
+      },
+      "homepage": "https://github.com/avijit90/agent-toolbox",
+      "repository": "https://github.com/avijit90/agent-toolbox",
+      "license": "MIT",
+      "category": "development",
+      "keywords": [
+        "output-style",
+        "evals",
+        "code-review"
+      ],
+      "skills": [
+        "./skills/style-evaluator"
+      ],
+      "agents": [
+        "./plugins/principal-engineer-eval/agents/style-grader.md"
+      ],
+      "commands": [
+        "./plugins/principal-engineer-eval/commands/eval-style.md"
+      ],
+      "outputStyles": [
+        "./plugins/principal-engineer-eval/output-styles/radical-candor-v1.md",
+        "./plugins/principal-engineer-eval/output-styles/radical-candor-v2.md"
+      ]
     }
   ]
 }

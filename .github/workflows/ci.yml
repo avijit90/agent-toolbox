@@ -33,7 +33,7 @@ jobs:
           node-version: "20"
 
       - name: Run every offline check
-        run: python tools/validate.py --require-all --artifact-dir artifacts/validation
+        run: python scripts/validate.py --require-all --artifact-dir artifacts/validation
 
       - name: Publish validation summary
         if: always()
@@ -51,3 +51,19 @@ jobs:
           path: artifacts/validation
           if-no-files-found: error
           retention-days: 14
+
+  claude-plugin-validate:
+    name: claude plugin validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate the marketplace and every plugin
+        run: claude plugin validate . --strict

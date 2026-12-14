@@ -23,7 +23,7 @@ Status: implemented and locally validated. Both mapping lifecycles are packaged 
 
 ## Existing overlap
 
-[create-repo-knowledge-base](../components/skills/create-repo-knowledge-base/SKILL.md) already creates implementation-oriented Feature maps: entry points, flow, key files, data, tests, and gotchas. It retains that responsibility. Functional maps link to those implementation maps where available. Journeys read the functional Feature maps. Missing or stale upstream material is a finding or draft prerequisite for a separate task. Documentation links do not schedule edits or invoke skills.
+[create-repo-knowledge-base](../skills/create-repo-knowledge-base/SKILL.md) already creates implementation-oriented Feature maps: entry points, flow, key files, data, tests, and gotchas. It retains that responsibility. Functional maps link to those implementation maps where available. Journeys read the functional Feature maps. Missing or stale upstream material is a finding or draft prerequisite for a separate task. Documentation links do not schedule edits or invoke skills.
 
 ## Implementation choices
 
@@ -39,7 +39,7 @@ Status: implemented and locally validated. Both mapping lifecycles are packaged 
 
 ## Validation
 
-The [Feature evals](../components/plugins/workspace-kit/evals/features/evals.json) and [Journey evals](../components/plugins/workspace-kit/evals/journeys/evals.json) publish creation, update, and audit requests. The Feature fixture provides a two-directory CLI/store example, a mocked CLI test, and existing implementation documentation; the Journey cases compose its existing Feature documents. Catalog checks validate composition, lifecycle case coverage, and bundled-contract synchronization. Model smoke trials and their practical limits are recorded separately in each plugin's eval README; offline checks do not run models.
+The [Feature evals](../evals/workspace-kit/features/evals.json) and [Journey evals](../evals/workspace-kit/journeys/evals.json) publish creation, update, and audit requests. The Feature fixture provides a two-directory CLI/store example, a mocked CLI test, and existing implementation documentation; the Journey cases compose its existing Feature documents. Catalog checks validate composition, lifecycle case coverage, and bundled-contract synchronization. Model smoke trials and their practical limits are recorded separately in each plugin's eval README; offline checks do not run models.
 
 All six skills passed the create-skill format validator and were exercised in one fresh-context smoke trial each. Trials checked custom documentation layouts, cross-directory capabilities, intentional command renames, preserved map identities, real persistence/continuity evidence, missing references and unsupported process steps, regression classification, and audit non-mutation. The complete offline suite passed 12/12 with no skips. The initial sandboxed run blocked Node child processes with `EPERM`; the same validation passed outside that restriction, without changing the existing hook code. These results do not establish native installation or Foundation-specific behavior.
 
