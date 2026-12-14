@@ -1,0 +1,58 @@
+"""Exercise each shipped plugin after extraction, independent of a toolbox checkout."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DIST = ROOT / "dist/standard-docs"
+
+
+class StandardDocsPackageTests(unittest.TestCase):
+    def test_distributions(self):
+        subprocess.run([sys.executable, str(ROOT / "tools/package_standard_docs.py"), "--check"], check=True)
+        for host in ("portable", "claude", "codex"):
+            with self.subTest(host=host), TemporaryDirectory() as scratch:
+                name = f"standard-docs-{host}"
+                base = Path(scratch) / name
+                with ZipFile(DIST / f"{name}.zip") as package:
+                    package.extractall(scratch)
+                plugin = base
+                if host != "portable":
+                    catalog_path = ".agents/plugins/marketplace.json" if host == "codex" else ".claude-plugin/marketplace.json"
+                    catalog = json.loads((base / catalog_path).read_text())
+                    source = catalog["plugins"][0]["source"]
+                    plugin = base / (source["path"] if host == "codex" else source)
+                    self.assertEqual(catalog["name"], "standard-docs-offline")
+                    manifest = plugin / f".{host}-plugin/plugin.json"
+                    self.assertEqual(json.loads(manifest.read_text())["name"], "standard-docs")
+                skill = plugin / "skills/standard-docs/SKILL.md"
+                relative = "../../workflows/standard-docs/workflow.md"
+                self.assertIn(relative, skill.read_text())
+                workflow = (skill.parent / relative).resolve()
+                self.assertTrue(workflow.is_file())
+                env = dict(os.environ, PATH="", PYTHONDONTWRITEBYTECODE="1")
+                command = [sys.executable, str(workflow.with_name("prepare.py"))]
+                result = subprocess.run(command, cwd=scratch, env=env, check=True, text=True, capture_output=True)
+                entries = [Path(line) for line in result.stdout.splitlines()]
+                self.assertEqual(len(entries), 10)
+                self.assertTrue(all(p.is_relative_to(plugin.resolve()) and p.is_file() for p in entries))
+                checker = workflow.with_name("check_pages.py")
+                readme = Path(scratch) / "README.md"
+                readme.write_text("# Sample\n## Quick start\n## Find an answer\n## Working locally\n")
+                subprocess.run([sys.executable, str(checker), "readme=README.md"], cwd=scratch,
+                               env=env, check=True, capture_output=True)
+                entries[0].write_text("corrupt entry")
+                failure = subprocess.run(command, cwd=scratch, env=env, text=True, capture_output=True)
+                self.assertNotEqual(failure.returncode, 0)
+                self.assertIn("checksum mismatch", failure.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

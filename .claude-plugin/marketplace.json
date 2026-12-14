@@ -14,6 +14,11 @@
       "name": "workspace-kit",
       "source": "./adapters/claude/plugins/workspace-kit",
       "description": "Autonomous workspace creator, maintainer, and explorer agents with shared orchestration, verification, and documentation skills."
+    },
+    {
+      "name": "standard-docs",
+      "source": "./adapters/claude/plugins/standard-docs",
+      "description": "Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review."
     }
   ]
 }

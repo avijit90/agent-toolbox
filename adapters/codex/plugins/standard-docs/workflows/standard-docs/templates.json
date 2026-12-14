@@ -1,0 +1,41 @@
+{
+  "readme": {
+    "headings": ["Quick start", "Find an answer", "Working locally"]
+  },
+  "library-readme": {
+    "format": "Standard Readme"
+  },
+  "agents": {
+    "format": "AGENTS.md"
+  },
+  "glossary": {
+    "headings": ["Terms"]
+  },
+  "adr-index": {
+    "headings": ["Decision records"]
+  },
+  "adr": {
+    "headings": ["Context and Problem Statement", "Considered Options", "Decision Outcome"]
+  },
+  "conventions": {
+    "headings": ["Package and directory structure", "Naming", "Imports and boundaries", "Test placement", "Exceptions"]
+  },
+  "feature-index": {
+    "headings": ["Repository scope", "Find a task", "Verification gaps"]
+  },
+  "feature": {
+    "headings": ["Who and when", "How to use it", "Where it lives", "How it is verified", "Known gaps"]
+  },
+  "architecture-index": {
+    "file": "INDEX.md",
+    "headings": ["Scope", "Find a view"]
+  },
+  "architecture-c3": {
+    "file": "C3.md",
+    "headings": ["Containers in scope", "Component views", "Evidence and limits"]
+  },
+  "architecture-c4": {
+    "file": "C4.md",
+    "headings": ["Components in scope", "Code views", "Evidence and limits"]
+  }
+}
