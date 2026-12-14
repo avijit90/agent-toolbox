@@ -29,7 +29,12 @@ def packaged_files(host, payload):
     if host == "portable":
         files = dict(payload)
     else:
-        files = {f"plugins/{NAME}/{path}": content for path, content in payload.items()}
+        if host == "codex":
+            source = ROOT / "adapters/codex/plugins" / NAME
+            files = {f"plugins/{NAME}/{p.relative_to(source).as_posix()}": p.read_bytes()
+                     for p in source.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+        else:
+            files = {f"plugins/{NAME}/{path}": content for path, content in payload.items()}
         config = ".codex-plugin" if host == "codex" else ".claude-plugin"
         manifest = f"{config}/plugin.json"
         source = ROOT / "adapters" / host / "plugins" / NAME

@@ -7,3 +7,5 @@ adapters/claude/plugins/standard-docs/.claude-plugin/plugin.json text eol=lf
 docs/standard-docs.md text eol=lf
 LICENSE text eol=lf
 dist/standard-docs/*.zip binary
+
+adapters/codex/plugins/standard-docs/skills/standard-docs/upstream.zip binary linguist-generated

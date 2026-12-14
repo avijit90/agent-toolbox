@@ -75,6 +75,17 @@ class ReferenceOutputTests(RepoCase):
         (index.parent / "README.md").write_bytes(index.read_bytes())
         self.assertIn("index-duplicate", self.ids(repo))
 
+    def test_case_distinct_navigation_entries(self):
+        repo = self.repo("shipments-full-knowledge-base")
+        directory = repo / "docs/adr"
+        upper = directory / "INDEX.md"
+        lower = directory / "index.md"
+        lower.write_bytes(upper.read_bytes())
+        if len([p for p in directory.iterdir() if p.name in {"INDEX.md", "index.md"}]) == 1:
+            self.assertNotIn("index-duplicate", self.ids(repo))
+        else:
+            self.assertIn("index-duplicate", self.ids(repo))
+
     def test_raw_fixtures_fail(self):
         for name, fixture in CASES.items():
             with self.subTest(eval=name):

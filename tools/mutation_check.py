@@ -409,7 +409,11 @@ def main(argv: list[str] | None = None) -> int:
             ok = code == 0
             rows.append({"kind": "baseline", "suite": suite_id, "status": "PASS" if ok else "FAIL", "detail": "" if ok else output[-300:]})
 
+        failed_baselines = {r["suite"] for r in rows if r["status"] != "PASS"}
         for index, mutant in enumerate(mutants, start=1):
+            if mutant.suite in failed_baselines:
+                rows.append({"kind": "mutation", "id": mutant.id, "suite": mutant.suite, "status": "INVALID", "detail": "baseline failed"})
+                continue
             cwd_rel, command = SUITES[mutant.suite]
             tree = work_root / f"mutant-{index:02d}-{mutant.id}"
             shutil.copytree(ROOT, tree, ignore=IGNORE, symlinks=True)

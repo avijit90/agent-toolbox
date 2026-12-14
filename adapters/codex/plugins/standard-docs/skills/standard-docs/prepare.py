@@ -29,4 +29,28 @@ def prepare(root):
 
 
 if __name__ == "__main__":
-    print(*prepare(Path(__file__).resolve().parent), sep="\n")
+    import tempfile
+    from zipfile import ZipFile
+
+    root = Path(__file__).resolve().parent
+    expected = {}
+    for line in (root / "upstream.sha256").read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        expected[name] = digest
+    with ZipFile(root / "upstream.zip") as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)) or set(names) != set(expected):
+            raise SystemExit("Bundled specialist inventory differs")
+        contents = {name: archive.read(name) for name in names}
+    for name, content in contents.items():
+        if (Path(name).is_absolute() or ".." in Path(name).parts
+                or sha256(content).hexdigest() != expected[name]):
+            raise SystemExit(f"Bundled specialist checksum mismatch: {name}")
+    extracted = Path(tempfile.mkdtemp(prefix="standard-docs-"))
+    (extracted / "upstream.sha256").write_bytes((root / "upstream.sha256").read_bytes())
+    (extracted / "tools.lock").write_bytes((root / "tools.lock").read_bytes())
+    for name, content in contents.items():
+        path = extracted / "upstream" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    print(*prepare(extracted), sep="\n")

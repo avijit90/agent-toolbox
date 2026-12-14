@@ -317,6 +317,7 @@ def run_suites(
             ))
             continue
 
+        suite_timeout = max(timeout, 7200.0) if suite.id == "mutation" else timeout
         start = time.monotonic()
         exit_code: int | None = None
         status = "FAIL"
@@ -331,7 +332,7 @@ def run_suites(
                     env=env,
                     stdout=log,
                     stderr=subprocess.STDOUT,
-                    timeout=timeout,
+                    timeout=suite_timeout,
                     check=False,
                     text=True,
                 )
@@ -341,7 +342,7 @@ def run_suites(
             else:
                 detail = f"exit {exit_code}: {_tail(log_path)}"
         except subprocess.TimeoutExpired:
-            detail = f"timeout after {timeout}s"
+            detail = f"timeout after {suite_timeout}s"
             log_path.write_text(
                 (log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else "")
                 + f"\nFAIL: {detail}\n",

@@ -108,7 +108,8 @@ class IndexMigrationTests(TempCase):
         code, report = self.scaffold("apply", self.workspace)
         self.assertEqual(code, 0, report)
         self.assertEqual(self.actions(report)["docs/adr/index.md"], "preserve")
-        self.assertFalse(modern.exists())
+        self.assertNotIn("INDEX.md", {p.name for p in modern.parent.iterdir()})
+        self.assertIn("index.md", {p.name for p in modern.parent.iterdir()})
         self.assertIn("Keep the existing navigation", custom.read_text())
         self.assertIn("docs/adr/index.md", (self.workspace / "AGENTS.md").read_text())
 
