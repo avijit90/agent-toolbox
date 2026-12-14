@@ -1,15 +1,15 @@
-# Workflows, rules, output styles, policies, and configuration
+# Rules, output styles, policies, and configuration
 
-## Workflows (`workflow.md`)
+## Coordination skills (`SKILL.md`)
 
-Orchestration across steps or sessions: spawn, monitor, resume, stop. A workflow states:
+There is no separate workflow component type or entry file. Orchestration across steps, roles, or sessions (spawn, monitor, resume, stop) is a skill. Write a `SKILL.md` with a routing description, declare the skills it relies on under `depends_on`, and keep its roles, references, and scripts inside the skill directory. It states:
 
 - **Inputs and outputs**, precisely enough to test.
 - **Host capabilities** it needs (named sessions, background processes, remote control, a chat channel) without naming a product.
 - **Each step's completion criterion** and what happens on failure or cancellation.
 - **Safety clauses**, such as confirming before stopping a session the user didn't start.
 
-Commands are the usual entry points into a workflow, one per operation.
+Commands are the usual entry points into such a skill, one per operation.
 
 ## Rules (`rules.md`)
 

@@ -1,5 +1,5 @@
 {
-  "component": "components/workflows/workspace-lifecycle",
+  "component": "components/skills/workspace-lifecycle",
   "path_base": "catalog-root",
   "evals": [
     {

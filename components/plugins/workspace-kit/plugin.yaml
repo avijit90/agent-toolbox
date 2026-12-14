@@ -7,7 +7,7 @@ components:
   - components/commands/workspace-creator
   - components/commands/workspace-maintainer
   - components/commands/workspace-explorer
-  - components/workflows/workspace-lifecycle
+  - components/skills/workspace-lifecycle
   - components/skills/discover-repo-architecture
   - components/skills/create-workspace-repo
   - components/skills/update-workspace-repo

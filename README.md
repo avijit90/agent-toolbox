@@ -2,7 +2,7 @@
 
 Source repository for reusable coding-agent components. Consumers can select an individual component or a named plugin that groups several components. The authoring source does not assume one coding CLI.
 
-This repository owns behavior, dependencies, references, scripts, and evaluation assets. It ships generated Claude Code plugins and a local Codex distribution for **standard-docs**. Install the documentation workflow from a toolbox checkout or carry a standalone ZIP to an offline machine. [Installation and usage](./docs/standard-docs.md) · [Offline packages](./dist/standard-docs/)
+This repository owns behavior, dependencies, references, scripts, and evaluation assets. It ships generated Claude Code plugins and a local Codex distribution for **standard-docs**. Install the documentation skill from a toolbox checkout or carry a standalone ZIP to an offline machine. [Installation and usage](./docs/standard-docs.md) · [Offline packages](./dist/standard-docs/)
 
 ## Install in Claude Code
 
@@ -30,17 +30,16 @@ See [`mapping.md`](./components/skills/create-plugin/adapters/claude/mapping.md)
 The full component taxonomy is documented in [`docs/component-model.md`](./docs/component-model.md). It supports:
 
 - **Rules** — persistent instructions and conventions
-- **Skills** — reusable procedures
+- **Skills** — reusable procedures, including multi-step or multi-session coordination procedures with their roles, references, and scripts
 - **Agents** — specialist roles
-- **Commands** — explicit entry points into skills or workflows
+- **Commands** — explicit entry points into skills or agents
 - **Hooks** — event-driven behavior and portable decision logic
 - **MCP** — shared tools and server implementations
-- **Workflows** — multi-step or multi-session orchestration
 - **Output styles** — response-behavior instructions
 - **Policies** — intended permission behavior
 - **Plugins** — compositions of other components
 
-Only types with actual content appear in the tree. Scripts, templates, references, and fixtures stay with the component that needs them. Commands declare their agent/skill/workflow dependencies with repository-relative paths.
+Only types with actual content appear in the tree. Scripts, templates, references, and fixtures stay with the component that needs them. Commands declare their agent/skill dependencies with repository-relative paths.
 
 ## Source catalog
 
@@ -48,6 +47,9 @@ Only types with actual content appear in the tree. Scripts, templates, reference
 components/
 ├── skills/
 │   ├── discover-repo-architecture/
+│   ├── standard-docs/
+│   ├── workspace-lifecycle/
+│   ├── remote-session-dispatch/
 │   ├── create-repo-docs/
 │   ├── maintain-agent-instructions/
 │   ├── create-plugin/
@@ -68,10 +70,6 @@ components/
 │   ├── workspace-creator/
 │   ├── workspace-maintainer/
 │   └── workspace-explorer/
-├── workflows/
-│   ├── standard-docs/
-│   ├── remote-session-dispatch/
-│   └── workspace-lifecycle/
 ├── commands/
 │   ├── workspace-creator/
 │   ├── workspace-maintainer/
@@ -126,13 +124,15 @@ components/
 | [`workspace-explorer`](./components/agents/workspace-explorer) | Coordinate read-only discovery of architecture, conventions, decisions, anomalies, and coverage gaps. |
 | [`style-grader`](./components/agents/style-grader) | Strict calibrated judge for premise checking, position holding, uncertainty, and code-review quality. Returns one JSON judgment per call. |
 
-### Workflows
+### Multi-step coordination skills
+
+These skills coordinate several steps, roles, or sessions. They are ordinary skills (`SKILL.md`) and may declare `depends_on` skills in frontmatter.
 
 | Component | Purpose |
 |---|---|
-| [`workspace-lifecycle`](./components/workflows/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
-| [`standard-docs`](./components/workflows/standard-docs/workflow.md) | Verify bundled upstream specialists and assign repo documentation to workers. Rerun affected workers from the golden workflow when review finds a correction. |
-| [`remote-session-dispatch`](./components/workflows/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
+| [`workspace-lifecycle`](./components/skills/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
+| [`standard-docs`](./components/skills/standard-docs) | Verify bundled upstream specialists and assign repo documentation to workers. Rerun affected workers from the golden copy when review finds a correction. Entry skill and coordination procedure are one skill. |
+| [`remote-session-dispatch`](./components/skills/remote-session-dispatch) | Spawn, discover, resume, monitor, and stop named interactive coding-agent sessions. Declares host capabilities without prescribing a CLI, terminal, chat provider, or remote-control product. |
 
 ### Hooks
 
@@ -149,7 +149,7 @@ components/
 
 ### Commands
 
-Commands are thin, independently addressable entry points. Their `command.md` frontmatter declares the agent, skill, or workflow they invoke.
+Commands are thin, independently addressable entry points. Their `command.md` frontmatter declares the agent or skill they invoke.
 
 | Command | Invokes |
 |---|---|
@@ -170,8 +170,8 @@ A `plugin.yaml` references component directories and contains no copies of their
 
 | Plugin | Components |
 |---|---|
-| [`standard-docs`](./components/plugins/standard-docs) | Offline documentation skill and workflow for Codex and Claude Code |
-| [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session workflow + five command entry points |
+| [`standard-docs`](./components/plugins/standard-docs) | Offline documentation skill for Codex and Claude Code |
+| [`telegram-tower`](./components/plugins/telegram-tower) | Remote-session skill + five command entry points |
 | [`lgtm`](./components/plugins/lgtm) | Hook + self-test command |
 | [`principal-engineer-eval`](./components/plugins/principal-engineer-eval) | Evaluator + grader + eval command + two output styles |
 | [`authoring-kit`](./components/plugins/authoring-kit) | Skill creator + plugin creator |
@@ -211,7 +211,7 @@ Coordinator and internal navigation naming follows [AGENTS.md](./AGENTS.md). The
 
 The offline suites are classified deliberately:
 
-- **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, workflow specification clauses.
+- **Static invariants** — catalog shape, plugin references, command dependencies, component self-containment, fixture sufficiency, remote-session skill specification clauses.
 - **Deterministic unit tests** — lgtm decision cases plus 400 seeded property/fuzz cases covering malformed payloads, glob edges, precedence, and audit logging.
 - **Artifact contracts** — reviewed outputs of real create-repo-docs, maintain-repo-docs, and create-repo-knowledge-base runs (docs, audit reports, glossary/ADRs/feature maps) that must pass every scripted eval assertion, plus defect matrices proving the doc checker, slop scanner, report contract, and knowledge checker catch what they claim to. maintain-agent-instructions has no real-run reference outputs yet; its suite tests the instruction inventory and proves its eval grader rejects specific defects.
 - **Hermetic integration** — the complete style-evaluation pipeline against a deterministic fake backend, plus backend failure paths (non-zero exit, timeout, malformed JSON/UTF-8, missing fields, lost sessions); the create-skill trigger evaluation and description-optimization loop against its own fake backend; the workspace scaffold and checkout resolver against temporary Git fixtures.

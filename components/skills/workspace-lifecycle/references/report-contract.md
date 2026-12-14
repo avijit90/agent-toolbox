@@ -81,12 +81,12 @@ For parallel runs, cite the task ledger, all implementation/review execution ide
 
 ## Checker interface
 
-Run the bundled script in place; never copy it into a consumer repository. Set `WORKFLOW_DIR` locally to this installed workflow's directory; keep that installation path out of project files:
+Run the bundled script in place; never copy it into a consumer repository. Set `SKILL_DIR` locally to this installed skill's directory; keep that installation path out of project files:
 
 ```bash
-python3 "$WORKFLOW_DIR/scripts/verify_report.py" snapshot --repo-root workspace=/local/workspace --repo-root api=/local/api > /outside-targets/before.json
-python3 "$WORKFLOW_DIR/scripts/verify_report.py" check /outside-targets/report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --baseline /outside-targets/before.json --mode-plan /outside-targets/mode-plan.json --json
-python3 "$WORKFLOW_DIR/scripts/verify_report.py" check /outside-targets/setup-report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --setup-plan /outside-targets/setup-plan.json --json
+python3 "$SKILL_DIR/scripts/verify_report.py" snapshot --repo-root workspace=/local/workspace --repo-root api=/local/api > /outside-targets/before.json
+python3 "$SKILL_DIR/scripts/verify_report.py" check /outside-targets/report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --baseline /outside-targets/before.json --mode-plan /outside-targets/mode-plan.json --json
+python3 "$SKILL_DIR/scripts/verify_report.py" check /outside-targets/setup-report.json --repo-root workspace=/local/workspace --repo-root api=/local/api --setup-plan /outside-targets/setup-plan.json --json
 ```
 
 Use `--baseline` and `--mode-plan` for update and discovery, and `--setup-plan` for setup. Snapshots contain relative paths, file and symlink digests, modes, branch/revision/status, and a digest of staged entries and index flags. Git internals, file contents, and remote URLs are excluded. This comparison measures state before and after the run. Use read-only access and external scratch to constrain discovery during execution.

@@ -7,7 +7,7 @@ description: Orchestrate named interactive coding-agent sessions from a controll
 
 Coordinate long-lived interactive coding-agent sessions from a controller. The user may be driving through a chat client and cannot answer prompts on the host, so every operation must be non-interactive and replies must be compact.
 
-This is the portable workflow. It does not prescribe a CLI command, transcript location, terminal emulator, chat provider, or remote-control product. A distribution adapter supplies those integrations and must report unsupported capabilities rather than silently dropping them.
+This is the portable skill. It does not prescribe a CLI command, transcript location, terminal emulator, chat provider, or remote-control product. A distribution adapter supplies those integrations and must report unsupported capabilities rather than silently dropping them.
 
 ## Required host capabilities
 
@@ -91,7 +91,7 @@ Entry point: `components/commands/resume-rc`.
 
 Entry point: `components/commands/list-rc`.
 
-List only sessions spawned or resumed through this workflow. Exclude the controller itself. For each, show control name, PID, working directory, and display name when it differs:
+List only sessions spawned or resumed through this skill. Exclude the controller itself. For each, show control name, PID, working directory, and display name when it differs:
 
 ```text
 Running sessions:

@@ -1,6 +1,6 @@
 # Putting harness-specific behavior behind a contract
 
-Some components must reach a live agent or harness: an evaluator that runs prompts, an optimizer that probes whether a skill triggers, a workflow that spawns sessions. Don't call one vendor's CLI from component code. Define a contract and let an adapter fulfill it.
+Some components must reach a live agent or harness: an evaluator that runs prompts, an optimizer that probes whether a skill triggers, a skill that spawns sessions. Don't call one vendor's CLI from component code. Define a contract and let an adapter fulfill it.
 
 ## Shape of a good contract
 

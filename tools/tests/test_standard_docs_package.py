@@ -33,10 +33,11 @@ class StandardDocsPackageTests(unittest.TestCase):
                     manifest = plugin / f".{host}-plugin/plugin.json"
                     self.assertEqual(json.loads(manifest.read_text())["name"], "standard-docs")
                 skill = plugin / "skills/standard-docs/SKILL.md"
-                relative = "../../workflows/standard-docs/workflow.md"
-                self.assertIn(relative, skill.read_text())
-                workflow = (skill.parent / relative).resolve()
-                self.assertTrue(workflow.is_file())
+                self.assertTrue(skill.is_file())
+                self.assertIn("name: standard-docs\n", skill.read_text())
+                self.assertFalse((plugin / "workflows").exists(), "no workflow component type")
+                self.assertEqual(sorted(p.name for p in (plugin / "skills").iterdir()), ["standard-docs"])
+                workflow = skill  # prepare.py and check_pages.py ship beside the single entry skill
                 # Catch a future HTTP-based downloader even on CI hosts with internet access.
                 guard = Path(scratch) / "sitecustomize.py"
                 guard.write_text("import sys\ndef offline(event, args):\n"

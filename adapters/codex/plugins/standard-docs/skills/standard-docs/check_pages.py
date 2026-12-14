@@ -66,7 +66,7 @@ def main():
         print(f"{path}: structure={'PASS' if valid else 'FAIL'}; {words} words, {rows} table rows, {lines} fenced lines; "
               f"reading load={', '.join(alerts) or 'within budget'}")
         if expected is None:
-            print(f"  Review {spec['format']} content and navigation using the workflow.")
+            print(f"  Review {spec['format']} content and navigation using the skill.")
         if expected is not None and headings != expected:
             print(f"  Expected H2s: {expected}; found {headings}")
         if not has_title:

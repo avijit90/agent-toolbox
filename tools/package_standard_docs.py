@@ -12,17 +12,15 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "standard-docs"
 DIST = ROOT / "dist" / NAME
-WORKFLOW = ROOT / "components/workflows" / NAME
+SKILL = ROOT / "components/skills" / NAME
 CATALOG = "standard-docs-offline"
 
 
 def source_files():
     files = {"LICENSE": (ROOT / "LICENSE").read_bytes()}
-    for kind in ("skills", "workflows"):
-        component = ROOT / "components" / kind / NAME
-        for path in component.rglob("*"):
-            if path.is_file() and "__pycache__" not in path.parts:
-                files[path.relative_to(ROOT / "components").as_posix()] = path.read_bytes()
+    for path in SKILL.rglob("*"):
+        if path.is_file() and "__pycache__" not in path.parts:
+            files[path.relative_to(ROOT / "components").as_posix()] = path.read_bytes()
     return files
 
 
@@ -68,7 +66,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    subprocess.run([sys.executable, "-B", str(WORKFLOW / "prepare.py")], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, "-B", str(SKILL / "prepare.py")], check=True, stdout=subprocess.DEVNULL)
     for host in ("codex", "claude"):
         script = "build_standard_docs.py" if host == "codex" else "build.py"
         command = [sys.executable, "-B", str(ROOT / "components/skills/create-plugin/adapters" / host / script), "--check"]

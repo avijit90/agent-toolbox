@@ -57,6 +57,13 @@ def main():
     if links:
         raise SystemExit("Codex installs require materialised files: " + ", ".join(map(str, links)))
     stale = [p for p in PLUGIN.rglob("*") if p.is_file() and p not in expected and "__pycache__" not in p.parts]
+    if not args.check:  # a rebuild drops files an older source layout produced
+        for path in stale:
+            path.unlink()
+        for directory in sorted((p for p in PLUGIN.rglob("*") if p.is_dir()), reverse=True):
+            if not any(directory.iterdir()):
+                directory.rmdir()
+        stale = []
     for path, content in expected.items():
         if path.is_file() and path.read_bytes() == content:
             continue

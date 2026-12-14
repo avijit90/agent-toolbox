@@ -1,6 +1,6 @@
 ---
 name: create-plugin
-description: Plan and build a plugin or component (skill, agent, command, hook, MCP server, workflow, rule, style, policy) in an Agent Toolbox-style catalog, write its plugin.yaml, and generate its Claude Code plugin alongside the harness-neutral source. Use for creating, scaffolding, packaging, or reviewing plugins or components, even when a specific harness is named.
+description: Plan and build a plugin or component (skill, agent, command, hook, MCP server, rule, style, policy) in an Agent Toolbox-style catalog, write its plugin.yaml, and generate its Claude Code plugin alongside the harness-neutral source. Use for creating, scaffolding, packaging, or reviewing plugins or components, even when a specific harness is named.
 ---
 
 # Create a plugin
@@ -13,7 +13,7 @@ These come from the catalog's portability rule. Hold them through every phase, b
 
 - **Author the behavior once.** Instructions, scripts, references, and fixtures live with the component that needs them. Event envelopes, manifests, install paths, activation, and tool-permission syntax belong to distribution.
 - **State required capabilities explicitly.** A hook that must block a tool call needs a target with a blocking before-tool event. Say so, rather than implying every harness supports every component.
-- **Keep commands thin.** A command is an entry point that declares `depends_on` and invokes a skill or workflow; the procedure lives in that skill or workflow.
+- **Keep commands thin.** A command is an entry point that declares `depends_on` and invokes a skill or agent; the procedure lives in that skill or agent.
 - **Never copy component content into a plugin.** Reference it by repository-relative path.
 - **No harness-native tokens in component behavior.** No vendor CLI invocations, harness config directories, plugin-root variables, native hook output fields, or proprietary question tools. Put those behind a contract an adapter fulfills (see `references/contracts.md`).
 - **Generate native packages; never hand-write them.** The Claude Code plugin is rebuilt from source, so a fix goes into the component and the package is rebuilt. Builder code is the one place native tokens belong, under this skill's `adapters/<target>/`.
@@ -37,12 +37,11 @@ Search the catalog for overlapping components before designing new ones. Extendi
 
 Read `references/component-types.md`. Map each part of the requirement to the smallest component type that fits:
 
-- Knowledge or a procedure the agent applies → **skill**
+- Knowledge or a procedure the agent applies, including multi-step or multi-session coordination → **skill** (there is no separate workflow type)
 - A specialist role with its own instructions and success criteria → **agent**
-- An explicit, named entry point a person invokes → **command** (thin, `depends_on` a skill or workflow)
+- An explicit, named entry point a person invokes → **command** (thin, `depends_on` a skill or agent)
 - Behavior that must run on an event, deterministically → **hook**
 - A tool surface backed by a server → **mcp**
-- Multi-step or multi-session orchestration → **workflow**
 - Persistent project conventions → **rule**; response voice → **output style**; intended permissions → **policy**
 
 Present the plan as a table and get confirmation:
@@ -66,7 +65,7 @@ This phase prevents most rework. For each planned component, list what is still 
 - **Command:** what arguments? Interactive or not?
 - **Hook:** which event, which decision (allow/deny/defer), what happens on malformed input, what timeout?
 - **MCP:** which tools, which auth, which failure behavior?
-- **Workflow:** inputs, outputs, sessions, and the host capabilities it needs.
+- **Coordination skill:** inputs, outputs, sessions, and the host capabilities it needs.
 
 If the user says "whatever you think is best", give a specific recommendation for each open point and get an explicit yes.
 
@@ -85,7 +84,7 @@ Read the reference for each type as you write it:
 - Commands → `references/commands.md`
 - Hooks → `references/hooks.md`
 - MCP servers → `references/mcp.md`
-- Workflows, rules, output styles, policies, configuration → `references/other-types.md`
+- Coordination skills, rules, output styles, policies, configuration → `references/other-types.md`
 - Anything that must call a live agent or harness → `references/contracts.md`
 
 For a skill whose quality matters, hand off to the `create-skill` skill for the draft → test → review → improve loop, then come back for Phase 6.

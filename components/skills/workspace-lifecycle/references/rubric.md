@@ -45,7 +45,7 @@ The verifier identifies defects with expected behavior, observed evidence, impac
 
 Prune unsupported assertions, duplicated guidance, empty scaffolding, and facts whose canonical owner already has the useful content. Replace duplication with an owner link where that preserves navigation. Preserve historical ADRs, project-specific exceptions, and user-owned material outside the request. Before removal, establish why the material is redundant or obsolete and what authoritative home remains. If deletion is not authorized, report the proposed pruning and its impact rather than deleting it to pass.
 
-Stop when the scoped gates pass or when the remaining gap needs information/capability/authorization unavailable to the agent. Use a bounded repair budget supplied by the workflow; a stalled run reports partial/blocked with the unresolved evidence, never fabricates a passing score.
+Stop when the scoped gates pass or when the remaining gap needs information/capability/authorization unavailable to the agent. Use a bounded repair budget supplied by the skill; a stalled run reports partial/blocked with the unresolved evidence, never fabricates a passing score.
 
 ## Calibrated outcomes
 

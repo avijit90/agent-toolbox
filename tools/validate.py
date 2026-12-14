@@ -96,7 +96,7 @@ def load_suites() -> list[Suite]:
     reevaluate = ROOT / "components" / "skills" / "maintain-repo-docs"
     knowledge = ROOT / "components" / "skills" / "create-repo-knowledge-base"
     instructions = ROOT / "components" / "skills" / "maintain-agent-instructions"
-    lifecycle = ROOT / "components" / "workflows" / "workspace-lifecycle"
+    lifecycle = ROOT / "components" / "skills" / "workspace-lifecycle"
     discovery = ROOT / "components" / "skills" / "discover-repo-architecture"
     workspace_init = ROOT / "components" / "skills" / "create-workspace-repo"
     workspace_maintain = ROOT / "components" / "skills" / "update-workspace-repo"
@@ -112,7 +112,7 @@ def load_suites() -> list[Suite]:
         Suite(
             "telegram-spec-invariants",
             "static",
-            "Remote-session workflow specification invariants (runtime unsupported)",
+            "Remote-session skill specification invariants (runtime unsupported)",
             (PYTHON, "components/plugins/telegram-tower/evals/spec_check.py"),
             ROOT,
         ),

@@ -14,6 +14,6 @@
 | adr/madr | Minimal ADR template | MIT or CC0-1.0 |
 | RichardLitt/standard-readme | README specification and its background | MIT |
 
-Each project retains its licence in its own directory. The gstack entry contains the selected coverage section with an added attribution comment. Other included source files are verbatim. Examples and source inventories may mention upstream files outside the selected procedures. The routing table in [the workflow](workflow.md) defines which parts to apply.
+Each project retains its licence in its own directory. The gstack entry contains the selected coverage section with an added attribution comment. Other included source files are verbatim. Examples and source inventories may mention upstream files outside the selected procedures. The routing table in [the skill](SKILL.md) defines which parts to apply.
 
 To upgrade an entry on a connected maintainer machine, review its new commit, referenced resources and licence. Copy the relevant files, update its lock row and SHA-256 inventory, and rebuild and test the distributions. Ship that new toolbox version to offline installations.
