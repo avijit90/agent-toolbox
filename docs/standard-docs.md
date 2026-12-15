@@ -1,30 +1,23 @@
 # Install and run standard-docs offline
 
-Install from a local copy of Agent Toolbox, or carry just one ZIP to the target machine. The plugin contains the specialists, their examples and licences, the templates and the checker. It works against a local Git checkout. Python 3 and a working agent host that can delegate workers and read local files are prerequisites. For a disconnected machine, arrange model access that works on that machine or its private network. Application runtimes, cached test dependencies and a local Mermaid CLI/browser are needed for the checks that use them.
-
-## Install from the toolbox
-
-Choose the commands for your host. Use the absolute path to the copied toolbox. If the marketplace is already registered there, install the plugin directly.
+Install from Agent Toolbox, either from GitHub or from a local copy for a machine without network access. The plugin contains the specialists, their examples and licences, the templates and the checker. It works against a local Git checkout. Python 3 and a working agent host that can delegate workers and read local files are prerequisites. For a disconnected machine, arrange model access that works on that machine or its private network. Application runtimes, cached test dependencies and a local Mermaid CLI/browser are needed for the checks## Install in Claude Code
 
 ```sh
-codex plugin marketplace add /absolute/path/to/agent-toolbox
-codex plugin add standard-docs@agent-toolbox
-```
-
-```sh
-claude plugin marketplace add /absolute/path/to/agent-toolbox
+claude plugin marketplace add avijit90/agent-toolbox
 claude plugin install standard-docs@agent-toolbox
 ```
 
-## Install from a ZIP
+On a disconnected machine, copy a checkout of Agent Toolbox at a release tag and add it by its absolute path instead: `claude plugin marketplace add /absolute/path/to/agent-toolbox`.
 
-Copy the appropriate archive and the trusted SHA256SUMS from the same release in `dist/standard-docs/`. Compare the archive's `sha256sum` (or `shasum -a 256`) with its entry. Unzip it locally, retaining the top-level folder. Each native archive contains its own local marketplace, named `standard-docs-offline` so it can coexist with the full toolbox.
+## Install with APM
 
-| Archive | Use after extraction |
-|---|---|
-| standard-docs-codex.zip | `codex plugin marketplace add /absolute/path/to/standard-docs-codex`, then `codex plugin add standard-docs@standard-docs-offline` |
-| standard-docs-claude.zip | `claude plugin marketplace add /absolute/path/to/standard-docs-claude`, then `claude plugin install standard-docs@standard-docs-offline` |
-| standard-docs-portable.zip | Open `skills/standard-docs/SKILL.md` in the extracted folder with your agent host. Run `python3 skills/standard-docs/prepare.py` from that folder to verify and list all ten entries. |
+```sh
+apm install https://github.com/avijit90/agent-toolbox.git#v1.0.0 --skill standard-docs
+```
+
+APM copies the skill into `.claude/skills/standard-docs/` (and other agents' skill folders). Run `python3 .claude/skills/standard-docs/prepare.py` to verify and list all ten bundled entries.
+
+ ten entries. |
 
 ## Run on a checkout
 
@@ -32,13 +25,6 @@ In a new session, ask: “Use standard-docs to refresh this local checkout again
 
 The coordinator dispatches the bundled procedures to workers. They generate the README, agent guide, glossary, decisions, conventions, repo-scoped feature map and architecture folder with embedded Mermaid. The reviewer checks navigation, coverage and evidence. The report states which checks ran, including diagram rendering, and which need additional local tools or integration access. Take the resulting diff to a connected machine if you want to publish it.
 
-## Rebuild from the toolbox source
+## Update the bundled specialists
 
-Edit the canonical components under `components/`. Review specialist pins and licences using `components/skills/standard-docs/UPSTREAM.md`. Then run from the toolbox root:
-
-```sh
-python3 components/skills/create-plugin/adapters/claude/build.py --plugin standard-docs
-python3 components/skills/create-plugin/adapters/codex/build_standard_docs.py
-python3 tools/package_standard_docs.py
-python3 tools/package_standard_docs.py --check
-```
+Review specialist pins and licences using `skills/standard-docs/UPSTREAM.md`, edit `skills/standard-docs/`, run `python3 scripts/validate.py`, and release a new version as the README describes.

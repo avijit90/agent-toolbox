@@ -1,0 +1,5 @@
+name: agent-toolbox
+version: "1.0.0"
+description: Skills for coding agents (skill and plugin authoring, repo docs, workspace and feature/journey mapping, remote sessions, output-style evaluation). The same skills ship as Claude Code plugins from .claude-plugin/marketplace.json.
+author: avijit90
+license: MIT

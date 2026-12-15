@@ -17,3 +17,6 @@ results/
 
 # Validation artifacts (logs and summaries, not source)
 artifacts/
+
+# APM install output when testing locally
+apm_modules/

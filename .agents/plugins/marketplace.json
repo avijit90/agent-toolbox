@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "standard-docs",
+      "name": "agent-toolbox",
       "source": {
         "source": "local",
-        "path": "./adapters/codex/plugins/standard-docs"
+        "path": "./"
       },
       "policy": {
         "installation": "AVAILABLE",
