@@ -11,7 +11,14 @@ skill collection. These checks keep both install routes working:
   the root `agents/`, `commands/` or `output-styles/` folders, which Claude Code
   would load into every plugin of this marketplace.
 - `apm.yml`, every marketplace entry and CHANGELOG.md agree on one version.
-- No symlinks: Claude Code, Codex and apm-lite installs drop or refuse them.
+- No symlinks in distributable content: installers drop or refuse them. Ignored
+  folders and nested Git checkouts (such as `.worktree/` clones) are not scanned,
+  but any tracked symlink is a failure wherever it sits.
+- `npx skills` (Vercel's optional installer) discovers exactly the intended
+  top-level skills; the upstream `SKILL.md` files bundled by `standard-docs` stay hidden.
+- Native Codex, OpenCode and Pi packaging reuses `skills/` (no copies; Codex may list thin
+  wrappers that point at the canonical bodies), carries the
+  release version, and installs nothing at run time.
 - Files bundled twice to keep skills standalone stay byte-identical.
 
 Standard library only. Run from anywhere: python3 scripts/check_repo.py
@@ -20,7 +27,9 @@ Standard library only. Run from anywhere: python3 scripts/check_repo.py
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +45,36 @@ ADAPTED_SKILLS = ["create-skill", "create-plugin", "maintain-repo-docs"]
 # Skills that deliberately ship in no Claude Code plugin yet (APM installs them like any other).
 # See docs/maintain-agent-instructions-design.md for why this one stands alone.
 UNPACKAGED_SKILLS = {"maintain-agent-instructions"}
+
+# Every top-level skill `npx skills add` should offer: one per folder under skills/.
+EXPECTED_SKILLS = [
+    "audit-feature-maps", "audit-journey-maps", "create-feature-maps", "create-journey-maps", "create-plugin",
+    "create-repo-docs", "create-repo-knowledge-base", "create-skill", "create-workspace-repo",
+    "discover-repo-architecture", "maintain-agent-instructions", "maintain-repo-docs", "remote-session-dispatch",
+    "standard-docs", "style-evaluator", "update-feature-maps", "update-journey-maps", "update-workspace-repo",
+    "workspace-lifecycle",
+]
+# SKILL.md files that may sit below skills/<name>/ (bundled upstream sources of standard-docs).
+BUNDLED_SKILL_ROOT = "skills/standard-docs/upstream/"
+# Folders other `npx skills` locations would walk; none may exist, or a skill could be offered twice.
+# `skills/` is the only discovery root, and skills.sh.json may not add another.
+OTHER_DISCOVERY_DIRS = [".agents/skills", ".claude/skills", ".codex/skills", ".opencode/skills", ".pi/skills", ".agent/skills", "agent/skills", "data/skills"]
+# The pinned CLI that docs name and that was exercised offline (see docs/installation.md).
+SKILLS_CLI_VERSION = "1.11.0"
+# Native host packaging owned by the Codex, OpenCode and Pi adapters. Each is required, carries the release
+# version where it has one, and may reference only paths that exist.
+NATIVE_HOST_FILES = [".codex-plugin/plugin.json", ".agents/plugins/marketplace.json", "package.json"]
+NATIVE_HOST_DOCS = ["docs/installation.md", "docs/codex.md", "docs/opencode.md", "docs/pi.md"]
+NATIVE_CODE_ROOTS = [".codex-plugin", ".agents/plugins", ".opencode", ".pi", "index.js", "package.json"]
+# Thin Codex wrappers may sit outside skills/ so Codex lists exactly the intended skills. Each must name a
+# canonical skill, repeat its frontmatter, and point at the canonical body instead of copying it.
+WRAPPER_ROOTS = [".codex-plugin/skills"]
+WRAPPER_MAX_CHARS = 2500
+# Run-time downloads or unpinned installs are not allowed in packaging code.
+DOWNLOAD_RE = re.compile(r"@latest\b|\bcurl\b|\bwget\b|\bnpx\s|\bnpm\s+(?:i|install|exec)\b|\bpip\s+install\b|\bgit\s+clone\b")
+LIFECYCLE_SCRIPTS = ("preinstall", "install", "postinstall", "prepare", "prepack", "postpack")
+# Folders never scanned for symlinks: not distributable (ignored, generated or someone else's checkout).
+SCAN_PRUNE = {".git", ".worktree", "node_modules", "artifacts", "apm_modules", "__pycache__", ".venv", "results"}
 
 SHARED_COPIES = [
     ("skills/create-repo-docs/references/rubric.md", "skills/maintain-repo-docs/references/rubric.md"),
@@ -81,6 +120,45 @@ def check(label: str, ok: bool, detail: str = "") -> None:
         print(f"FAIL  {label}" + (f": {detail}" if detail else ""))
 
 
+def distributable_symlinks() -> list[str]:
+    """Symlinks in repository content that an installer would see.
+
+    Walks the tree, pruning ignored/generated folders and nested Git checkouts (a directory with its
+    own `.git`, as in `.worktree/<topic>/<name>`), so local clones never cause false failures. Tracked
+    symlinks are also read from the index (mode 120000), so they fail wherever they are.
+    """
+    found: set[str] = set()
+    for current, dirs, files in os.walk(ROOT):
+        here = Path(current)
+        dirs[:] = [d for d in dirs if d not in SCAN_PRUNE and not (here / d / ".git").exists()]
+        for name in dirs + files:
+            if (here / name).is_symlink():
+                found.add((here / name).relative_to(ROOT).as_posix())
+    try:
+        listing = subprocess.run(["git", "ls-files", "-s", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        listing = b""
+    for entry in listing.split(b"\0"):
+        mode, _, rest = entry.partition(b" ")
+        if mode == b"120000":
+            found.add(rest.split(b"\t", 1)[-1].decode("utf-8", "replace"))
+    return sorted(found)
+
+
+def package_paths(value, key: str = "") -> list[str]:
+    """Relative `./path` strings under `skills`-like keys of a parsed manifest."""
+    paths: list[str] = []
+    if isinstance(value, dict):
+        for k, v in value.items():
+            paths += package_paths(v, k)
+    elif isinstance(value, list):
+        for item in value:
+            paths += package_paths(item, key)
+    elif isinstance(value, str) and key in ("skills", "path", "paths", "files", "extensions", "prompts", "themes") and value.startswith("./"):
+        paths.append(value)
+    return paths
+
+
 def split_frontmatter(path: Path) -> tuple[dict[str, str] | None, str]:
     """Top-level `key: value` pairs of a Markdown file's frontmatter, and its body."""
     text = path.read_text(encoding="utf-8")
@@ -108,6 +186,140 @@ def read_apm_yml() -> dict[str, str]:
         if top:
             data[top.group(1)] = top.group(2)
     return data
+
+
+def check_distribution(version: str, entries: list[dict], skill_names: list[str]) -> None:
+    """Optional `npx skills` discovery plus the native Codex, OpenCode and Pi packaging."""
+    check("skills/ holds exactly the intended top-level skills", sorted(skill_names) == EXPECTED_SKILLS,
+          f"extra={sorted(set(skill_names) - set(EXPECTED_SKILLS))} missing={sorted(set(EXPECTED_SKILLS) - set(skill_names))}")
+    skill_files = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "skills").rglob("SKILL.md"))
+    top = {f"skills/{name}/SKILL.md" for name in EXPECTED_SKILLS}
+    nested = [f for f in skill_files if f not in top]
+    check("every SKILL.md below a skill is a bundled upstream source of standard-docs",
+          all(f.startswith(BUNDLED_SKILL_ROOT) for f in nested), ", ".join(f for f in nested if not f.startswith(BUNDLED_SKILL_ROOT)))
+    check("bundled upstream SKILL.md files exist and sit under a skill that shadows them",
+          bool(nested) and (ROOT / "skills/standard-docs/SKILL.md").is_file())
+    wrappers: list[str] = []
+    outside = []
+    for current, dirs, files in os.walk(ROOT):
+        here = Path(current)
+        dirs[:] = [d for d in dirs if d not in SCAN_PRUNE and not (here / d / ".git").exists()]
+        if "SKILL.md" in files and here.relative_to(ROOT).parts[:1] != ("skills",):
+            rel_dir = here.relative_to(ROOT).as_posix()
+            if any(rel_dir.startswith(f"{w}/") and rel_dir.count("/") == w.count("/") + 1 for w in WRAPPER_ROOTS):
+                wrappers.append(rel_dir)
+            else:
+                outside.append((here / "SKILL.md").relative_to(ROOT).as_posix())
+    check("no SKILL.md outside skills/ except thin wrappers (no duplicated or generated skill copies)", not outside, ", ".join(outside))
+    if wrappers:
+        names = sorted(Path(w).name for w in wrappers)
+        check("native wrappers cover exactly the intended skills", names == EXPECTED_SKILLS,
+              f"extra={sorted(set(names) - set(EXPECTED_SKILLS))} missing={sorted(set(EXPECTED_SKILLS) - set(names))}")
+        for rel_dir in wrappers:
+            name = Path(rel_dir).name
+            canonical = ROOT / "skills" / name / "SKILL.md"
+            if not canonical.is_file():
+                check(f"{rel_dir}: wraps an existing skill", False)
+                continue
+            wmeta, wbody = split_frontmatter(ROOT / rel_dir / "SKILL.md")
+            cmeta, cbody = split_frontmatter(canonical)
+            wmeta = wmeta or {}
+            check(f"{rel_dir}: repeats the canonical name and description",
+                  wmeta.get("name") == name and wmeta.get("description") == (cmeta or {}).get("description"))
+            check(f"{rel_dir}: is thin and points at skills/{name}/SKILL.md",
+                  len((ROOT / rel_dir / "SKILL.md").read_text(encoding="utf-8")) <= WRAPPER_MAX_CHARS
+                  and f"skills/{name}/SKILL.md" in wbody and cbody.strip()[:200] not in wbody)
+    check("no SKILL.md at the repository root (npx skills would treat the root as one skill)", not (ROOT / "SKILL.md").exists())
+    present = [d for d in OTHER_DISCOVERY_DIRS if (ROOT / d).exists()]
+    check("no second skill discovery folder (a skill would be offered twice)", not present, ", ".join(present))
+    custom = ROOT / "skills.sh.json"
+    if custom.exists():
+        paths = json.loads(custom.read_text(encoding="utf-8")).get("paths", [])
+        check("skills.sh.json adds no discovery path beyond skills/", all(p.rstrip("/") == "./skills" for p in paths), str(paths))
+    # The documented discovery order includes marketplace entries: they must name only those same skills.
+    declared = {rel[len("./skills/"):] for entry in entries for rel in entry.get("skills", [])}
+    check("marketplace skill paths are a subset of the intended skills", declared <= set(EXPECTED_SKILLS), str(sorted(declared - set(EXPECTED_SKILLS))))
+
+    # Native manifests: required, versioned, path-resolving.
+    for rel in NATIVE_HOST_FILES:
+        path = ROOT / rel
+        check(f"{rel} exists", path.is_file())
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            check(f"{rel} is valid JSON", False, str(exc))
+            continue
+        check(f"{rel} is valid JSON", True)
+        versions = []
+        def collect(node):
+            if isinstance(node, dict):
+                versions.extend(v for k, v in node.items() if k == "version" and isinstance(v, str))
+                for v in node.values():
+                    collect(v)
+            elif isinstance(node, list):
+                for v in node:
+                    collect(v)
+        collect(data)
+        if rel != ".agents/plugins/marketplace.json" or versions:
+            check(f"{rel} carries the release version", bool(versions) and all(v == version for v in versions), f"{versions} vs {version}")
+        broken = sorted({p for p in package_paths(data) if ".." in p or not (ROOT / p[2:]).exists()})
+        check(f"{rel} references only existing, in-repository paths", not broken, ", ".join(broken))
+        if rel == "package.json":
+            check("package.json is not published to a registry by accident (private or explicit files)",
+                  data.get("private") is True or bool(data.get("files")))
+            scripts = data.get("scripts", {})
+            check("package.json defines no install-time lifecycle scripts",
+                  not [s for s in LIFECYCLE_SCRIPTS if s in scripts], ", ".join(s for s in LIFECYCLE_SCRIPTS if s in scripts))
+            check("package.json has no dependencies to download", not any(data.get(k) for k in ("dependencies", "optionalDependencies")))
+    package = ROOT / "package.json"
+    if package.is_file():
+        data = json.loads(package.read_text(encoding="utf-8"))
+        check("package.json is named for this repository", data.get("name") in ("agent-toolbox", "@avijit90/agent-toolbox"), str(data.get("name")))
+        for rel in data.get("files", []) if isinstance(data.get("files"), list) else []:
+            check(f"package.json files entry exists: {rel}", (ROOT / rel.rstrip("/")).exists() or "*" in rel)
+    for rel in NATIVE_HOST_DOCS:
+        check(f"{rel} exists", (ROOT / rel).is_file())
+
+    offenders: list[str] = []
+    for root_rel in NATIVE_CODE_ROOTS:
+        base = ROOT / root_rel
+        files = [base] if base.is_file() else sorted(base.rglob("*")) if base.is_dir() else []
+        for path in files:
+            if path.is_file() and path.suffix not in (".png", ".svg", ".ico"):
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for number, line in enumerate(text.splitlines(), 1):
+                    if DOWNLOAD_RE.search(line):
+                        offenders.append(f"{path.relative_to(ROOT).as_posix()}:{number}")
+    check("native packaging code downloads nothing and pins nothing to @latest", not offenders, ", ".join(offenders))
+    copies = [
+        p.relative_to(ROOT).as_posix() for root_rel in NATIVE_CODE_ROOTS if (ROOT / root_rel).is_dir()
+        for p in (ROOT / root_rel).rglob("SKILL.md") if p.parent.relative_to(ROOT).as_posix() not in wrappers
+    ]
+    check("native host folders hold no skill copies (only thin wrappers)", not copies, ", ".join(copies))
+
+    # Installation docs contract.
+    docs = {rel: (ROOT / rel).read_text(encoding="utf-8") for rel in ("README.md", "docs/installation.md", *NATIVE_HOST_DOCS[1:]) if (ROOT / rel).is_file()}
+    unpinned = sorted(
+        rel for rel, text in docs.items()
+        if re.search(r"\bnpx\s+(?:-y\s+|--yes\s+)?skills(?!@\d)(?=\s+[a-z])", text) or re.search(r"skills@(?:latest|next)", text)
+    )
+    check("docs run the skills CLI only at an exact version (no unpinned npx)", not unpinned, ", ".join(unpinned))
+    wrong = sorted(rel for rel, text in docs.items() if any(v != SKILLS_CLI_VERSION for v in re.findall(r"\bskills@(\d+\.\d+\.\d+)", text)))
+    check(f"docs name the exercised skills CLI version {SKILLS_CLI_VERSION}", not wrong, ", ".join(wrong))
+    guide = docs.get("docs/installation.md", "")
+    for label, phrase in (
+        ("optional", "optional"), ("direct Git or local source", "local"), ("no npm publication", "not published to npm"),
+        ("no registry registration", "no registration"), ("skills and supporting files only", "supporting files"),
+        ("agents, commands and styles not installed", "output styles"), ("tool mappings not installed", "tool mapping"),
+        ("tests and evals may be copied", "evals"), ("telemetry opt-out", "DISABLE_TELEMETRY"),
+        ("version pin to a release tag", f"@v{version}"),
+    ):
+        check(f"docs/installation.md states the npx contract: {label}", phrase.lower() in guide.lower(), phrase)
+    check("README.md points to the installation guide and names Codex, OpenCode and Pi",
+          "docs/installation.md" in docs.get("README.md", "") and all(h in docs.get("README.md", "") for h in ("Codex", "OpenCode", "Pi")))
+    check("README.md pins the release tag for npx installs", f"@v{version}" in docs.get("README.md", ""))
 
 
 def main() -> None:
@@ -156,8 +368,8 @@ def main() -> None:
         check(f"no root {folder}/ folder (Claude Code would load it into every plugin)", not (ROOT / folder).exists())
     check("no hooks/hooks.json, .mcp.json or .lsp.json at the root",
           not any((ROOT / p).exists() for p in ("hooks/hooks.json", ".mcp.json", ".lsp.json")))
-    symlinks = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if p.is_symlink() and ".git" not in p.parts]
-    check("no symlinks (installers drop them)", not symlinks, ", ".join(symlinks))
+    symlinks = distributable_symlinks()
+    check("no symlinks in distributable content (installers drop them)", not symlinks, ", ".join(symlinks))
 
     skill_dirs = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
     for skill in skill_dirs:
@@ -273,6 +485,9 @@ def main() -> None:
     _, grader_body = split_frontmatter(ROOT / "plugins/principal-engineer-eval/agents/style-grader.md")
     check("style-grader agent and the evaluator's bundled grader stay synchronized",
           grader_body.strip() == (style / "references" / "grader.md").read_text(encoding="utf-8").strip())
+
+    # --- npx skills discovery and native hosts ---------------------------------------
+    check_distribution(version, entries, [d.name for d in skill_dirs])
 
     print(f"\nRepository checks: {passes} passed, {failures} failed")
     if failures:

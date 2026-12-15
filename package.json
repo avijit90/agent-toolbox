@@ -1,0 +1,53 @@
+{
+  "name": "agent-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agent Toolbox skills, with OpenCode and Pi host bindings. The canonical skills live once in skills/.",
+  "license": "MIT",
+  "author": "avijit90",
+  "homepage": "https://github.com/avijit90/agent-toolbox",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avijit90/agent-toolbox.git"
+  },
+  "type": "module",
+  "main": "./.opencode/plugins/agent-toolbox.js",
+  "files": [
+    "skills/",
+    ".opencode/",
+    ".pi/",
+    "plugins/principal-engineer-eval/agents/",
+    "plugins/principal-engineer-eval/output-styles/",
+    "index.js",
+    "docs/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "skills": [
+      "./skills/audit-feature-maps",
+      "./skills/audit-journey-maps",
+      "./skills/create-feature-maps",
+      "./skills/create-journey-maps",
+      "./skills/create-plugin",
+      "./skills/create-repo-docs",
+      "./skills/create-repo-knowledge-base",
+      "./skills/create-skill",
+      "./skills/create-workspace-repo",
+      "./skills/discover-repo-architecture",
+      "./skills/maintain-agent-instructions",
+      "./skills/maintain-repo-docs",
+      "./skills/remote-session-dispatch",
+      "./skills/standard-docs",
+      "./skills/style-evaluator",
+      "./skills/update-feature-maps",
+      "./skills/update-journey-maps",
+      "./skills/update-workspace-repo",
+      "./skills/workspace-lifecycle"
+    ],
+    "prompts": [
+      "./.pi/prompts"
+    ]
+  }
+}

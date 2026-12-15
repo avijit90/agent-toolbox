@@ -108,6 +108,28 @@ def load_suites() -> list[Suite]:
             ROOT,
         ),
         Suite(
+            "distribution-contract",
+            "contract",
+            "npx skills discovery rules, symlink scan pruning, native Codex/OpenCode/Pi manifest versions, paths and no-download rules, pinned installation docs; defects injected into repository copies",
+            (PYTHON, "-B", "-m", "unittest", "tests.test_distribution", "-v"),
+            ROOT,
+        ),
+        Suite(
+            "codex-distribution-contract",
+            "contract",
+            "Codex manifests and canonical entry points; native discovery when Codex is installed",
+            (PYTHON, "-B", "-m", "unittest", "tests.test_codex_distribution", "-v"),
+            ROOT,
+        ),
+        Suite(
+            "runtime-packages-contract",
+            "contract",
+            "OpenCode plugin API and Pi package contracts; native discovery when the CLIs are installed",
+            (PYTHON, "-B", "-m", "unittest", "tests.test_runtime_packages", "-v"),
+            ROOT,
+            requires=("node", "npm"),
+        ),
+        Suite(
             "telegram-spec-invariants",
             "static",
             "Remote-session skill specification invariants (runtime unsupported)",
@@ -195,7 +217,7 @@ def load_suites() -> list[Suite]:
             "runner-self-tests",
             "unit",
             "This runner's own pass/fail/skip/timeout and artifact behavior",
-            (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            (PYTHON, "-m", "unittest", "tests.test_validate", "-v"),
             ROOT,
         ),
         Suite(

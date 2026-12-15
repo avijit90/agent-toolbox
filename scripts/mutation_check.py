@@ -302,7 +302,7 @@ MUTANTS = [
 ]
 
 IGNORE = shutil.ignore_patterns(
-    ".git", "artifacts", "results", "__pycache__", "*.pyc", ".idea", "node_modules", ".pytest_cache"
+    ".git", ".worktree", "artifacts", "results", "__pycache__", "*.pyc", ".idea", "node_modules", ".pytest_cache"
 )
 
 

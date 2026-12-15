@@ -35,7 +35,10 @@ variables.
 
 | Suite id | Class | Covers | Known gap |
 |---|---|---|---|
-| `catalog-static` | static | `scripts/check_repo.py`: marketplace entries and versions match `apm.yml` and `CHANGELOG.md`, every listed path exists in the right folder, no default component folders at the root, no symlinks, skill and agent frontmatter, each skill in exactly one plugin, `${CLAUDE_PLUGIN_ROOT}` links resolve, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts and workspace-repo bundles, coordinator dependency closure, adapted-skill licenses | Does not execute mapping requests or judge prose quality |
+| `catalog-static` | static | `scripts/check_repo.py`: marketplace entries and versions match `apm.yml` and `CHANGELOG.md`, every listed path exists in the right folder, no default component folders at the root, no symlinks in distributable content (nested checkouts ignored, tracked symlinks always caught), skill and agent frontmatter, the exact top-level skill set `npx skills` discovers with bundled upstream `SKILL.md` files hidden, native Codex/OpenCode/Pi manifest versions and paths, no runtime downloads in packaging, pinned installation docs, skill and agent frontmatter, each skill in exactly one plugin, `${CLAUDE_PLUGIN_ROOT}` links resolve, eval file references, mapping lifecycle compositions/case inventories, identical bundled map contracts and workspace-repo bundles, coordinator dependency closure, adapted-skill licenses | Does not execute mapping requests or judge prose quality |
+| `distribution-contract` | contract | `tests/test_distribution.py`: `check_repo.py` against mutated copies (a symlink, a nested checkout, a wrong version, an extra or duplicated skill, an exposed upstream skill, an unpinned `npx`, a runtime download) and the documented `npx skills` discovery rules | Does not run the host CLIs or `npx skills`; the pinned installer was exercised by hand (see [installation](./installation.md#evidence)) |
+| `codex-distribution-contract` | contract | Codex manifest, marketplace, wrapper synchronization and exact skill catalog; native installation/discovery when Codex is installed | Native tests skip when Codex is absent; no live model or remote-tag install |
+| `runtime-packages-contract` | contract | OpenCode plugin API contracts, Pi metadata, and npm archive contents/exclusions; native skill/agent/command discovery with installed OpenCode and Pi | Requires Node and npm; native tests skip when host CLIs are absent; no live model or remote-tag install |
 | `telegram-spec-invariants` | static | Names, reserved terms, exact-match stop, disambiguation, capability declarations | Runtime launch/resume/kill is **unsupported** |
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
@@ -98,7 +101,8 @@ suite runs that skill's own copies, so either works installed alone.
 | Live model style quality | Probabilistic, not deterministic | Repeated-run evaluation with a calibrated judge |
 | Live skill-trigger probes and description optimization | Needs an adapter that registers a skill and detects invocation | Distribution adapter implementing `create-skill`'s backend contract |
 | Remote-session spawn/list/resume/kill | No runtime implementation | Distribution adapter + disposable-session integration runner |
-| Install/discovery in a fresh host config | No installer in this repo | Distribution repository |
+| Native install/discovery when host CLIs are absent from CI | Native classes skip explicitly; the offline manifest and API contracts still run | Run the host contract suites with Codex, OpenCode and Pi installed; local runs are recorded in the host guides |
+| Remote release-tag installs and `npx skills` integration | Needs a published tag and the reviewed pinned installer; not part of offline CI | Local pinned-installer verification is recorded in `docs/installation.md`; repeat against the release tag |
 | Telegram/process assertions against arbitrary sessions | Unsafe and host-specific | Pinned disposable sessions only |
 
 ## Model evaluation policy

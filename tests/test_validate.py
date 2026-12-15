@@ -159,7 +159,7 @@ class RegistryIntegrityTests(unittest.TestCase):
             self.assertTrue(s.command, s.id)
             self.assertTrue(Path(s.cwd).is_dir(), f"{s.id} cwd {s.cwd}")
             for tool in s.requires:
-                self.assertIn(tool, {"python", "node"}, s.id)
+                self.assertIn(tool, {"python", "node", "npm"}, s.id)
 
     def test_registry_covers_every_required_category(self):
         categories = {s.category for s in validate.load_suites()}

@@ -1,6 +1,6 @@
 # Agent Toolbox
 
-Skills, agents and commands for coding agents, packaged as a Claude Code plugin marketplace and an APM package. Every skill lives once under [`skills/`](./skills); each plugin picks the skills it needs and adds its own agents, commands and output styles from [`plugins/`](./plugins).
+Skills, agents and commands for coding agents, with native Claude Code, Codex, OpenCode and Pi packages, an APM package and optional `npx skills` installation. Every skill procedure lives once under [`skills/`](./skills); Claude plugins select their components from [`plugins/`](./plugins), and the other hosts have native bindings.
 
 ## Install
 
@@ -31,6 +31,18 @@ To pick up a new release, run `claude plugin marketplace update agent-toolbox`.
 | `telegram-tower` | `remote-session-dispatch` and the `/spawn-rc`, `/list-sessions`, `/resume-rc`, `/list-rc` and `/kill-rc` commands |
 | `principal-engineer-eval` | Two radical-candor output styles, the `style-evaluator` skill, the `style-grader` agent and `/eval-style` |
 
+### Codex, OpenCode and Pi
+
+Each host has a native package that reads the same canonical skill procedures. Codex uses thin entry points to keep vendored reference skills out of its catalog:
+
+| Host | Guide |
+|---|---|
+| Codex | [`docs/codex.md`](./docs/codex.md) |
+| OpenCode | [`docs/opencode.md`](./docs/opencode.md) |
+| Pi | [`docs/pi.md`](./docs/pi.md) |
+
+[`docs/installation.md`](./docs/installation.md) compares every route and says what each one installs. OpenCode adds native workspace agents, commands and style approximations; Pi adds prompt templates. The host guides document their differences from Claude Code.
+
 ### APM
 
 [`apm.yml`](./apm.yml) makes the repository an APM package whose skills install into `.claude/skills/` (and other agents' skill folders). Pin a release tag:
@@ -40,7 +52,17 @@ apm install https://github.com/avijit90/agent-toolbox.git#v1.0.0
 apm install https://github.com/avijit90/agent-toolbox.git#v1.0.0 --skill create-skill --skill create-plugin
 ```
 
-APM installs skills only. The agents, commands and output styles come with the Claude Code plugins.
+This repository's APM package exposes skills. Use a native package for the additional host components documented above.
+
+### `npx skills` (optional)
+
+Vercel's `skills` installer can read this repository directly from Git or a local checkout. It is optional and needs no npm publication or registration. Pin the CLI version and the release tag, and disable telemetry:
+
+```bash
+DISABLE_TELEMETRY=1 npx skills@1.11.0 add avijit90/agent-toolbox@v1.0.0 --skill create-skill --copy
+```
+
+It installs skill folders (with their supporting scripts, tests and evals), not the Claude Code agents, commands and output styles, and it adds no tool mappings. It offers the 19 top-level skills; the upstream skills bundled inside `standard-docs` are not offered separately. See [`docs/installation.md`](./docs/installation.md#optional-npx-skills).
 
 ## Layout
 
@@ -131,9 +153,11 @@ The design and vocabulary are recorded in [`docs/feature-and-journey-skills-desi
 
 Use the `create-skill` and `create-plugin` skills from `authoring-kit`; [AGENTS.md](./AGENTS.md) has the repository rules. A release is:
 
-1. Bump `version` in `apm.yml` and every entry in `.claude-plugin/marketplace.json` (they must match; `scripts/check_repo.py` fails otherwise).
+1. Bump `version` in `apm.yml`, every entry in `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json` and `package.json` together (`scripts/check_repo.py` checks agreement).
 2. Add a `## <version>` section to [CHANGELOG.md](./CHANGELOG.md).
 3. Merge, then tag the merge commit `v<version>` and push the tag.
+
+Keep the Pi skill list and Codex entry-point frontmatter synchronized when adding or changing a skill; the host contract suites check both. After publishing a tag, repeat the native Git installs and the pinned skills-installer check against that tag.
 
 ## Verification
 
