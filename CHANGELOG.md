@@ -2,6 +2,13 @@
 
 Versions follow semantic versioning. The version here, in `apm.yml`, every `.claude-plugin/marketplace.json` entry, `.codex-plugin/plugin.json` and `package.json` must match; releases are tagged `v<version>`.
 
+## 1.1.0
+
+- Added `cleanup-merged-worktree`: verify the merged PR and local state, fast-forward the local default from remote, then remove the selected clean worktree and local branch. It uses `gh` for GitHub or a Bitbucket CLI discovered on the machine, and escalates CLI failures and conflicts.
+- Listed it once, as a standalone skill, in the `workspace-kit` plugin, and added it to the APM, Codex, OpenCode, Pi and `npx skills` catalogs (20 skills).
+- `scripts/check_repo.py` keeps the exact workspace-kit inventory: lifecycle, its dependencies and the declared standalone skills.
+- The `v1.1.0` tag is published only after this change merges.
+
 ## 1.0.0
 
 First release as a Claude Code plugin marketplace and APM package.

@@ -14,18 +14,18 @@ The manifest lists each top-level skill directory instead of `./skills`, because
 ## Install
 
 ```bash
-pi install git:github.com/avijit90/agent-toolbox@v1.0.0 # after release; add -l for this project only
+pi install git:github.com/avijit90/agent-toolbox@v1.1.0 # after release; add -l for this project only
 pi install /path/to/agent-toolbox                      # local checkout, loaded in place
 pi list
 ```
 
 Start a new Pi session (or `/reload`). Skills appear as `/skill:<name>`; prompt templates as `/workspace-creator` and so on. Remove with `pi remove <source>`.
 
-Verified here: a local path and a Git clone of a local repository (`file://` URL) both load the package. The GitHub tag form is untested until `v1.0.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required. Pi packages can run code and ship instructions that tell the model to run programs; this one declares no extension, but review any package before granting project trust.
+Verified here: a local path and a Git clone of a local repository (`file://` URL) both load the package. The GitHub tag form is untested until `v1.1.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required. Pi packages can run code and ship instructions that tell the model to run programs; this one declares no extension, but review any package before granting project trust.
 
 ## What loads
 
-- All 19 top-level skills (checked through Pi's `get_commands` RPC in a scratch agent directory).
+- All 20 top-level skills. The 19 skills of 1.0.0 were checked through Pi's `get_commands` RPC in a scratch agent directory; `cleanup-merged-worktree` (added in 1.1.0) is covered by the manifest test.
 - `/workspace-creator`, `/workspace-maintainer`, `/workspace-explorer`: each loads `workspace-lifecycle` in the matching mode (`setup`, `update`, `discover`).
 - `/eval-style`: loads `style-evaluator`.
 

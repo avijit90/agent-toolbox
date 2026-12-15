@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Minimal fake `gh` for trials: answers only the read-only calls the skill documents.
+# Env: FAKE_GH_MODE=ok|unauth|offline|open ; FAKE_GH_SHA=<source tip> (required for pr view);
+#      FAKE_GH_BASE, FAKE_GH_HEAD, FAKE_GH_DEFAULT, FAKE_GH_REPO, FAKE_GH_CROSS=true|false.
+# Appends each call to ${FAKE_GH_LOG:-/dev/null}.
+echo "gh $*" >>"${FAKE_GH_LOG:-/dev/null}"
+repo=${FAKE_GH_REPO:-example/repo}
+case "${1:-}" in
+  --version) echo "gh version 0.0.0 (fake)"; exit 0 ;;
+  --help) echo 'Fixture GitHub CLI: gh --version; gh auth status; gh pr view <url> --repo <repo> --json <fields>; gh repo view <repo> --json <fields>'; exit 0 ;;
+  auth) [ "${FAKE_GH_MODE:-ok}" = unauth ] && { echo "You are not logged in" >&2; exit 1; }; echo "Logged in (fake)"; exit 0 ;;
+esac
+[ "${FAKE_GH_MODE:-ok}" = offline ] && { echo "error connecting to api.github.com" >&2; exit 1; }
+[ "${FAKE_GH_MODE:-ok}" = unauth ] && { echo "authentication required" >&2; exit 4; }
+case "${1:-} ${2:-}" in
+  "pr view")
+    state=MERGED; merged='"2026-01-01T00:00:00Z"'
+    [ "${FAKE_GH_MODE:-ok}" = open ] && { state=OPEN; merged=null; }
+    cat <<J
+{"number":1,"state":"$state","mergedAt":$merged,"mergeCommit":${FAKE_GH_MERGE_JSON:-null},"baseRefName":"${FAKE_GH_BASE:-trunk}","headRefName":"${FAKE_GH_HEAD:-feature/x}","headRefOid":"${FAKE_GH_SHA:?}","headRepository":{"nameWithOwner":"$repo","url":"https://github.com/$repo"},"headRepositoryOwner":{"login":"${repo%%/*}"},"isCrossRepository":${FAKE_GH_CROSS:-false},"url":"https://github.com/$repo/pull/1"}
+J
+    ;;
+  "repo view") echo "{\"nameWithOwner\":\"$repo\",\"url\":\"https://github.com/$repo\",\"defaultBranchRef\":{\"name\":\"${FAKE_GH_DEFAULT:-trunk}\"}}" ;;
+  *) echo "fake gh: unsupported: $*" >&2; exit 2 ;;
+esac

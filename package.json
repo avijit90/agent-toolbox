@@ -1,6 +1,6 @@
 {
   "name": "agent-toolbox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Agent Toolbox skills, with OpenCode and Pi host bindings. The canonical skills live once in skills/.",
   "license": "MIT",
@@ -28,6 +28,7 @@
     "skills": [
       "./skills/audit-feature-maps",
       "./skills/audit-journey-maps",
+      "./skills/cleanup-merged-worktree",
       "./skills/create-feature-maps",
       "./skills/create-journey-maps",
       "./skills/create-plugin",

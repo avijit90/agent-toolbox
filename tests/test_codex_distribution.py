@@ -161,7 +161,7 @@ class CanonicalTreeTests(unittest.TestCase):
 
     def test_every_top_level_skill_is_discoverable(self):
         skills = top_level_skills()
-        self.assertGreaterEqual(len(skills), 19)
+        self.assertGreaterEqual(len(skills), 20)
         for skill in skills:
             self.assertEqual(frontmatter_name(skill / "SKILL.md"), skill.name)
 
@@ -232,7 +232,7 @@ class DocsTests(unittest.TestCase):
         self.assertNotIn("# pin a ref", doc)
         self.assertIn("partial", doc.lower())
         self.assertNotIn("Codex cannot select a subset", doc)
-        self.assertIn("exactly 19", doc)
+        self.assertIn("exactly 20", doc)
 
 
 @unittest.skipUnless(shutil.which("codex"), "codex CLI not installed")
@@ -277,7 +277,7 @@ class InstalledCodexTests(unittest.TestCase):
             self.assertEqual(prompt.returncode, 0, prompt.stderr)
             discovered = set(re.findall(r"agent-toolbox:([a-z0-9-]+)", prompt.stdout))
             expected = {p.name for p in top_level_skills()}
-            self.assertEqual(len(expected), 19)
+            self.assertEqual(len(expected), 20)
             # Equality, not subset: vendored upstream skills (agents-md, documentation-and-adrs, ...) must not leak.
             self.assertEqual(discovered, expected, f"missing {sorted(expected - discovered)}, extra {sorted(discovered - expected)}")
             for leaked in ("agents-md", "documentation-and-adrs", "domain-modeling", "c4-architecture", "document-release"):

@@ -44,7 +44,17 @@ class DiscoveryTests(unittest.TestCase):
     def test_npx_skills_offers_exactly_the_top_level_skills(self):
         top = {p.name for p in (REPO_ROOT / "skills").iterdir() if p.is_dir()}
         self.assertEqual(discover_like_npx_skills(REPO_ROOT), top)
-        self.assertEqual(len(top), 19)
+        self.assertEqual(len(top), 20)
+        self.assertIn("cleanup-merged-worktree", top)
+
+    def test_cleanup_merged_worktree_ships_once_as_standalone_workspace_kit_skill(self):
+        entries = json.loads((REPO_ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))["plugins"]
+        owners = [e["name"] for e in entries if "./skills/cleanup-merged-worktree" in e.get("skills", [])]
+        self.assertEqual(owners, ["workspace-kit"])
+        kit = next(e for e in entries if e["name"] == "workspace-kit")
+        self.assertEqual(kit["skills"].count("./skills/cleanup-merged-worktree"), 1)
+        lifecycle = (REPO_ROOT / "skills/workspace-lifecycle/SKILL.md").read_text(encoding="utf-8").split("\n---", 1)[0]
+        self.assertNotIn("skills/cleanup-merged-worktree", lifecycle)
 
     def test_bundled_upstream_skills_are_hidden_by_standard_docs(self):
         upstream = list((REPO_ROOT / "skills/standard-docs/upstream").rglob("SKILL.md"))
@@ -69,7 +79,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_release_version_is_the_same_everywhere_it_is_written(self):
         version = re.search(r'^version:\s*"([^"]+)"', (REPO_ROOT / "apm.yml").read_text(encoding="utf-8"), re.M).group(1)
-        self.assertEqual(version, "1.0.0")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         for rel in (".codex-plugin/plugin.json", "package.json"):
             path = REPO_ROOT / rel
             if path.is_file():

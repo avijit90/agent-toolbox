@@ -99,7 +99,7 @@ test("plugin identity and entrypoints", () => {
 test("registers exactly the top-level skills, never the vendored upstream copies", async () => {
   const { skills } = await register();
   assert.deepEqual(skills.map((s) => s.id).sort(), topLevelSkillIds);
-  assert.ok(topLevelSkillIds.length >= 19);
+  assert.ok(topLevelSkillIds.length >= 20);
   for (const skill of skills) {
     assert.ok(!skill.path.includes(`${path.sep}upstream${path.sep}`), `${skill.id} came from vendored upstream`);
     assert.equal(path.dirname(path.dirname(skill.path)), path.join(ROOT, "skills"));
