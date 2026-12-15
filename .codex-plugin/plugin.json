@@ -1,6 +1,6 @@
 {
   "name": "agent-toolbox",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Skills for authoring skills and plugins, documenting repositories and multi-repo workspaces, mapping features and journeys, and evaluating output styles.",
   "author": {
     "name": "avijit90",
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Agent Toolbox",
     "shortDescription": "Skills for authoring, documentation and workspaces",
-    "longDescription": "Agent Toolbox ships its portable skills to Codex as one plugin: skill and plugin authoring, standard repository documentation, workspace lifecycle, feature and journey maps, and style evaluation. Claude Code agents, commands and output styles are not part of the Codex plugin, and remote-session-dispatch needs a host adapter that is not shipped for Codex.",
+    "longDescription": "Agent Toolbox ships its skills to Codex as one plugin: skill and plugin authoring, standard repository documentation, workspace lifecycle, feature and journey maps, and style evaluation. Claude Code agents, commands and output styles are not part of the Codex plugin, and remote-session-dispatch needs a host adapter that is not shipped for Codex.",
     "developerName": "avijit90",
     "category": "Developer Tools",
     "capabilities": [

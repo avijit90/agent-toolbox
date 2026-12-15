@@ -66,6 +66,10 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
         "skills/create-skill",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
     ),
+    "create-plugin": (
+        "skills/create-plugin",
+        (sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
+    ),
     "create-workspace-repo": (
         "skills/create-workspace-repo",
         (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"),
@@ -114,6 +118,30 @@ MUTANTS = [
         "create-skill",
         find="query_errors[query].append(str(e))",
         replace="query_triggers[query].append(False)",
+    ),
+    Mutant(
+        "plugin-check-ignores-missing-entry-points",
+        "host_packaging check no longer reports a missing OpenCode/Pi command or agent counterpart",
+        "skills/create-plugin/scripts/host_packaging.py",
+        "create-plugin",
+        find='                plan.missing.append(f"{rel} (counterpart of the Claude command /{name})")',
+        replace="                pass",
+    ),
+    Mutant(
+        "plugin-conflicts-do-not-block-writes",
+        "host_packaging sync overwrites or half-writes the tree despite a conflict",
+        "skills/create-plugin/scripts/host_packaging.py",
+        "create-plugin",
+        find="    if plan.conflicts:\n        for item in plan.conflicts:\n            print(f\"conflict: {item}\")\n        print(\"nothing written: resolve the conflicts above, then rerun sync\")\n        return 1\n",
+        replace="    for item in plan.conflicts:\n        print(f\"conflict: {item}\")\n",
+    ),
+    Mutant(
+        "plugin-pi-skills-omits-last-skill",
+        "package.json pi.skills silently drops the last skill",
+        "skills/create-plugin/scripts/host_packaging.py",
+        "create-plugin",
+        find='pi["skills"] = [f"./skills/{name}" for name in skills]',
+        replace='pi["skills"] = [f"./skills/{name}" for name in skills[:-1]]',
     ),
     Mutant(
         "init-docs-pointer-check-weakened",

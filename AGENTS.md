@@ -1,6 +1,6 @@
 # Working in Agent Toolbox
 
-This repository distributes one skill catalog through Claude Code, Codex, OpenCode, Pi, APM and the optional skills installer. Use `create-skill` for skill authoring and `create-plugin` for Claude Code plugin authoring; host bindings stay in their native packaging folders.
+This repository distributes one skill catalog through Claude Code, Codex, OpenCode, Pi, APM and the optional skills installer. Use `create-skill` for skill authoring and `create-plugin` to author plugins for Claude Code, Codex, OpenCode and Pi; host bindings stay in their native packaging folders.
 
 ## Layout
 

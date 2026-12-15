@@ -11,8 +11,8 @@
       "name": "authoring-kit",
       "source": "./",
       "strict": false,
-      "version": "1.1.0",
-      "description": "Create, evaluate, and improve skills, and plan, build, validate, and release Claude Code plugins.",
+      "version": "1.2.0",
+      "description": "Create, evaluate, and improve skills, and plan, build, validate, and release plugins for Claude Code, Codex, OpenCode and Pi.",
       "author": {
         "name": "avijit90"
       },
@@ -35,7 +35,7 @@
       "name": "workspace-kit",
       "source": "./",
       "strict": false,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Autonomous workspace creator, maintainer, and explorer agents with shared orchestration, verification, documentation, and feature/journey mapping skills.",
       "author": {
         "name": "avijit90"
@@ -82,7 +82,7 @@
       "name": "standard-docs",
       "source": "./",
       "strict": false,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Generate or refresh source-backed repository documentation with bundled offline specialists and independent reader review.",
       "author": {
         "name": "avijit90"
@@ -105,7 +105,7 @@
       "name": "telegram-tower",
       "source": "./",
       "strict": false,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Orchestrate named remote coding-agent sessions from a controller or chat channel.",
       "author": {
         "name": "avijit90"
@@ -134,7 +134,7 @@
       "name": "principal-engineer-eval",
       "source": "./",
       "strict": false,
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Radical-candor output styles plus an evaluator and judge that test response styles against behavioral baselines.",
       "author": {
         "name": "avijit90"

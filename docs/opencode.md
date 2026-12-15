@@ -1,6 +1,6 @@
 # OpenCode distribution
 
-Agent Toolbox ships to OpenCode as one plugin that registers the canonical `skills/` tree, three workspace coordinator agents, the style grader, two output-style agents and four slash commands. Nothing is copied, linked or built: the plugin reads files already in the repository.
+Agent Toolbox ships to OpenCode as one plugin that registers the canonical `skills/` tree, three workspace coordinator agents, the style grader, two output-style agents and four slash commands. The plugin reads the skill files in place.
 
 Tested with **OpenCode 2.4.1**. OpenCode 2.x is required (the plugin uses its `skill`, `agent` and `command` plugin domains). OpenCode 1.x hosts load the plugin but register nothing.
 
@@ -18,7 +18,7 @@ Tested with **OpenCode 2.4.1**. OpenCode 2.x is required (the plugin uses its `s
 After the first release, install a reviewed tag from Git (OpenCode clones the repository and loads the package entry point):
 
 ```bash
-opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.1.0
+opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.2.0
 ```
 
 From a local checkout, in `opencode.json` (use an absolute path; `~` is not expanded):
@@ -27,7 +27,7 @@ From a local checkout, in `opencode.json` (use an absolute path; `~` is not expa
 { "plugin": ["/path/to/agent-toolbox"] }
 ```
 
-Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.1.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
+Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.2.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
 
 ## What registers
 

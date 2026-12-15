@@ -1,6 +1,6 @@
 # JSON contracts
 
-The output-style evaluator is harness-neutral. Native CLIs integrate through an executable backend adapter; the evaluation and grading scripts own only these JSON contracts.
+Each host CLI (Claude Code, Codex, OpenCode or Pi) integrates through an executable backend adapter; the evaluation and grading scripts own only these JSON contracts.
 
 ## Backend request
 

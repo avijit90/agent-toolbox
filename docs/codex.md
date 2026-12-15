@@ -1,6 +1,6 @@
 # Codex distribution
 
-Agent Toolbox ships its skills to Codex as one native plugin, `agent-toolbox`, exposing exactly 20 top-level skills. Behavior stays canonical in `skills/<name>/SKILL.md`; there are no copied skill bodies, no symlinks and no build step.
+Agent Toolbox ships its skills to Codex as one native plugin, `agent-toolbox`, exposing exactly 20 top-level skills. Behavior stays canonical in `skills/<name>/SKILL.md`; there are no copied skill bodies and no symlinks.
 
 | File | Role |
 |---|---|
@@ -50,7 +50,7 @@ enabled = true
 
 ## Orchestration
 
-Skills that delegate work (for example `workspace-lifecycle` and `create-skill`) are written against portable capabilities such as fresh-context delegation, not Claude tool names. Codex runs subagents natively when a skill or `AGENTS.md` asks for delegation, so no binding is shipped. When fresh-context delegation is unavailable, `workspace-lifecycle` runs its phases sequentially, reports `self-review` and returns a **partial** result. Self-review is never equivalent to independent completion: only a fresh independent review makes an outcome complete.
+Skills that delegate work (for example `workspace-lifecycle` and `create-skill`) are written in terms of capabilities such as fresh-context delegation rather than Claude tool names. Codex runs subagents natively when a skill or `AGENTS.md` asks for delegation, so no binding is shipped. When fresh-context delegation is unavailable, `workspace-lifecycle` runs its phases sequentially, reports `self-review` and returns a **partial** result. Self-review is never equivalent to independent completion: only a fresh independent review makes an outcome complete.
 
 This plugin ships skills only. It declares no custom agents, and Codex defines those in `~/.codex/agents/` or a project's `.codex/agents/` (per its subagents documentation), outside what this plugin installs. The Claude `workspace-*` and `style-grader` agents are therefore not carried over, and neither are slash commands.
 

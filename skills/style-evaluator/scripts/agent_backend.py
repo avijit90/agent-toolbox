@@ -1,4 +1,4 @@
-"""Harness-neutral backend contract for output-style evaluation.
+"""JSON backend contract for output-style evaluation.
 
 A distribution adapter exposes an executable command. This module invokes it
 with a JSON request on stdin and expects one JSON response on stdout. The

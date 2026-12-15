@@ -1,6 +1,6 @@
 {
   "name": "agent-toolbox",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Agent Toolbox skills, with OpenCode and Pi host bindings. The canonical skills live once in skills/.",
   "license": "MIT",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run output-style evals through a harness-neutral JSON backend.
+"""Run output-style evals through a JSON backend.
 
 The backend is an executable adapter supplied by distribution or the user. It
 receives the prompt, complete style payload, model, and optional session ID as

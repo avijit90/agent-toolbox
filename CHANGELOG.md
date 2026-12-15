@@ -2,6 +2,14 @@
 
 Versions follow semantic versioning. The version here, in `apm.yml`, every `.claude-plugin/marketplace.json` entry, `.codex-plugin/plugin.json` and `package.json` must match; releases are tagged `v<version>`.
 
+## 1.2.0
+
+- `create-plugin` now builds plugins that install on Claude Code, Codex, OpenCode and Pi. Its new `scripts/host_packaging.py` writes every host's packaging from one `skills/` tree: Claude Code `plugin.json`/`marketplace.json`, the Codex plugin and marketplace (with thin entry points when a skill bundles nested `SKILL.md` files), the OpenCode 2.x plugin and the Pi package manifest. `sync` creates and updates it, never overwrites a file it did not write, and writes nothing on a conflict. `check` fails on drift and on any Claude agent or command without its OpenCode and Pi counterpart.
+- `create-plugin` gained `references/hosts.md` (per-host packaging, component support, entry-point templates, install commands). Its phases now scaffold, validate, exercise and release on all four hosts.
+- `create-skill` registers a finished skill with all four hosts through the same script.
+- Documentation describes the per-host packaging directly; wording from the pre-1.0 layout is gone.
+- New offline suite `create-plugin-host-packaging`, with native discovery checks in Claude Code, Codex, OpenCode and Pi when their CLIs are installed, and three mutants for it.
+
 ## 1.1.0
 
 - Added `cleanup-merged-worktree`: verify the merged PR and local state, fast-forward the local default from remote, then remove the selected clean worktree and local branch. It uses `gh` for GitHub or a Bitbucket CLI discovered on the machine, and escalates CLI failures and conflicts.
@@ -13,12 +21,11 @@ Versions follow semantic versioning. The version here, in `apm.yml`, every `.cla
 
 First release as a Claude Code plugin marketplace and APM package.
 
-- Skills moved from `components/skills/` to `skills/`; each plugin's agents, commands and output styles moved to `plugins/<plugin>/`.
-- `.claude-plugin/marketplace.json` now lists each plugin's components directly (`strict: false`), replacing `plugin.yaml` files and the generated plugins in `adapters/claude/`.
-- Added `apm.yml`, so the skills install with APM from a git tag.
-- `create-plugin` now authors Claude Code plugins directly and covers releasing them; its builder is gone.
-- Removed the Codex adapter for `standard-docs` and the offline ZIP packages in `dist/standard-docs/`. Install from a tag instead.
-- Added native Codex, OpenCode and Pi packaging that loads the same `skills/` tree, and `docs/installation.md` comparing every route.
+- Skills live in `skills/`; each plugin's agents, commands and output styles live in `plugins/<plugin>/`.
+- `.claude-plugin/marketplace.json` lists each plugin's components directly (`strict: false`).
+- `apm.yml` installs the skills with APM from a git tag.
+- `create-plugin` authors Claude Code plugins and covers releasing them.
+- Native Codex, OpenCode and Pi packaging loads the same `skills/` tree, and `docs/installation.md` compares every route.
 - OpenCode includes native workspace coordinators, four commands, the shared grader and output-style approximations. Pi includes four prompt templates and reports partial results when independent delegation is unavailable.
 - Codex entry points and explicit OpenCode/Pi discovery keep vendored upstream skills out of the public catalog. Package archives exclude local worktrees and validation state.
 - Documented `npx skills` as an optional installer that reads this repository from Git or a local checkout. It is not published to npm or registered anywhere; docs pin the CLI version and the release tag.

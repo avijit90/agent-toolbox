@@ -1,4 +1,4 @@
-"""Adversarial tests for the harness-neutral backend adapter contract.
+"""Adversarial tests for the backend adapter contract.
 
 The backend is an external executable. These tests cover the failure modes a
 real adapter will eventually exhibit: non-zero exits, timeouts, malformed JSON,

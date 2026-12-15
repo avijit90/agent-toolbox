@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LLM-judge grading through the harness-neutral JSON backend contract.
+"""LLM-judge grading through the JSON backend contract.
 
 Usage:
     python -m scripts.grade --run-dir results/<run-id> \

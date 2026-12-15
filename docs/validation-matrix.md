@@ -39,6 +39,7 @@ variables.
 | `distribution-contract` | contract | `tests/test_distribution.py`: `check_repo.py` against mutated copies (a symlink, a nested checkout, a wrong version, an extra or duplicated skill, an exposed upstream skill, an unpinned `npx`, a runtime download) and the documented `npx skills` discovery rules | Does not run the host CLIs or `npx skills`; the pinned installer was exercised by hand (see [installation](./installation.md#evidence)) |
 | `codex-distribution-contract` | contract | Codex manifest, marketplace, wrapper synchronization and exact skill catalog; native installation/discovery when Codex is installed | Native tests skip when Codex is absent; no live model or remote-tag install |
 | `runtime-packages-contract` | contract | OpenCode plugin API contracts, Pi metadata, and npm archive contents/exclusions; native skill/agent/command discovery with installed OpenCode and Pi | Requires Node and npm; native tests skip when host CLIs are absent; no live model or remote-tag install |
+| `create-plugin-host-packaging` | integration | `skills/create-plugin/scripts/host_packaging.py`: scaffolds fixture repos, idempotent sync, drift/conflict/entry-point detection, Codex wrappers for nested skills, the generated OpenCode plugin against a fake host context, and native discovery in Claude Code, Codex, OpenCode and Pi when their CLIs are installed | No live model or install from a remote tag |
 | `telegram-spec-invariants` | static | Names, reserved terms, exact-match stop, disambiguation, capability declarations | Runtime launch/resume/kill is **unsupported** |
 | `style-evaluator-backend` | contract | Non-zero exits, timeouts, malformed JSON/UTF-8, missing fields, session loss, body truncation | Adapter implementation is **unsupported** |
 | `style-evaluator-smoke` | integration | Baseline/treatment delivery, 28 prompts, multi-turn, grading, comparison, HTML report | Deterministic fake backend only |
@@ -96,11 +97,11 @@ suite runs that skill's own copies, so either works installed alone.
 
 | Capability | Why | Where it belongs |
 |---|---|---|
-| Native hook envelope translation and blocking | Source has no adapter | Distribution adapter + host contract test |
-| Style activation/resume in a real harness | Source has no adapter | Distribution adapter + pinned-harness smoke |
+| Native hook blocking | No plugin in this repo ships hooks | A host contract test once a plugin ships hooks |
+| Style activation/resume in a real host | Needs a pinned host runner | Pinned-host smoke test |
 | Live model style quality | Probabilistic, not deterministic | Repeated-run evaluation with a calibrated judge |
-| Live skill-trigger probes and description optimization | Needs an adapter that registers a skill and detects invocation | Distribution adapter implementing `create-skill`'s backend contract |
-| Remote-session spawn/list/resume/kill | No runtime implementation | Distribution adapter + disposable-session integration runner |
+| Live skill-trigger probes and description optimization | Needs an agent backend that registers a skill and detects invocation | Agent backend implementing `create-skill`'s backend contract |
+| Remote-session spawn/list/resume/kill | No host integration for any host | Disposable-session integration runner |
 | Native install/discovery when host CLIs are absent from CI | Native classes skip explicitly; the offline manifest and API contracts still run | Run the host contract suites with Codex, OpenCode and Pi installed; local runs are recorded in the host guides |
 | Remote release-tag installs and `npx skills` integration | Needs a published tag and the reviewed pinned installer; not part of offline CI | Local pinned-installer verification is recorded in `docs/installation.md`; repeat against the release tag |
 | Telegram/process assertions against arbitrary sessions | Unsafe and host-specific | Pinned disposable sessions only |

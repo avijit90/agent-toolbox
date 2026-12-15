@@ -4,6 +4,7 @@ Run the repository's automated checks first; they cover structure. Then review w
 
 ## Structure (usually automated)
 
+- [ ] `host_packaging.py check` prints `ok`: every host's packaging matches `skills/`, and every agent and command has its OpenCode and Pi counterparts.
 - [ ] `claude plugin validate . --strict` passes.
 - [ ] Every skill folder has `SKILL.md` whose `name` matches the folder.
 - [ ] Every path in `plugin.json` or the marketplace entry exists and starts with `./`.
@@ -12,6 +13,14 @@ Run the repository's automated checks first; they cover structure. Then review w
 - [ ] Every file a skill points to exists inside that skill.
 - [ ] The version was bumped in every place the repository keeps it, and the changelog has the entry.
 - [ ] After installing from the marketplace, `claude plugin details` lists only this plugin's components.
+- [ ] Codex, OpenCode and Pi each list exactly the intended skills after a local install (no vendored `SKILL.md` leaks in).
+
+## Hosts
+
+- [ ] Skill bodies name capabilities, not one host's tools; host tool names appear only in that host's entry points.
+- [ ] Each OpenCode and Pi entry point names its skill and adds only the host binding and arguments.
+- [ ] Where a host lacks a capability the skill needs (Pi has no subagents), the entry point says what happens instead and the result is labeled accordingly.
+- [ ] The README lists the install command for each host and every component that is Claude Code only.
 
 ## Triggering
 
