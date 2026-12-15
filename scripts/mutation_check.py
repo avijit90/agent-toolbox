@@ -76,6 +76,12 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
 }
 
+# Follow the package version so the release workflow does not have to edit
+# this test fixture every time it bumps the manifests.
+_VERSION_LINE = next(line for line in (ROOT / "apm.yml").read_text(encoding="utf-8").splitlines() if line.startswith("version:"))
+_VERSION_PARTS = [int(part) for part in _VERSION_LINE.split('"')[1].split(".")]
+_DRIFT_VERSION = ".".join(str(part) for part in [*_VERSION_PARTS[:2], _VERSION_PARTS[2] + 1])
+
 MUTANTS = [
     Mutant(
         "catalog-broken-plugin-reference",
@@ -217,8 +223,8 @@ MUTANTS = [
         "apm.yml is bumped without the marketplace entries",
         "apm.yml",
         "catalog",
-        find='version: "1.0.0"',
-        replace='version: "1.0.1"',
+        find=_VERSION_LINE,
+        replace=f'version: "{_DRIFT_VERSION}"',
     ),
     Mutant(
         "catalog-agent-in-default-folder",

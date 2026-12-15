@@ -48,12 +48,14 @@ UNPACKAGED_SKILLS = {"maintain-agent-instructions"}
 
 # Every top-level skill `npx skills add` should offer: one per folder under skills/.
 EXPECTED_SKILLS = [
-    "audit-feature-maps", "audit-journey-maps", "create-feature-maps", "create-journey-maps", "create-plugin",
+    "audit-feature-maps", "audit-journey-maps", "cleanup-merged-worktree", "create-feature-maps", "create-journey-maps", "create-plugin",
     "create-repo-docs", "create-repo-knowledge-base", "create-skill", "create-workspace-repo",
     "discover-repo-architecture", "maintain-agent-instructions", "maintain-repo-docs", "remote-session-dispatch",
     "standard-docs", "style-evaluator", "update-feature-maps", "update-journey-maps", "update-workspace-repo",
     "workspace-lifecycle",
 ]
+# Skills workspace-kit ships on their own: not lifecycle dependencies, so the dependency closure stays exact.
+WORKSPACE_KIT_STANDALONE_SKILLS = {"./skills/cleanup-merged-worktree"}
 # SKILL.md files that may sit below skills/<name>/ (bundled upstream sources of standard-docs).
 BUNDLED_SKILL_ROOT = "skills/standard-docs/upstream/"
 # Folders other `npx skills` locations would walk; none may exist, or a skill could be offered twice.
@@ -461,8 +463,11 @@ def main() -> None:
     workspace_kit = next((entry for entry in entries if entry.get("name") == "workspace-kit"), {})
     lifecycle_meta = (ROOT / "skills/workspace-lifecycle/SKILL.md").read_text(encoding="utf-8").split("\n---", 1)[0]
     lifecycle_deps = {f"./{dep}" for dep in re.findall(r"^\s+- (skills/[a-z0-9-]+)\s*$", lifecycle_meta, re.M)}
-    check("workspace-kit ships workspace-lifecycle and every skill it depends on",
-          set(workspace_kit.get("skills", [])) == lifecycle_deps | {"./skills/workspace-lifecycle"})
+    kit_skills = workspace_kit.get("skills", [])
+    check("workspace-kit ships workspace-lifecycle, every skill it depends on, and only the declared standalone skills",
+          set(kit_skills) == lifecycle_deps | {"./skills/workspace-lifecycle"} | WORKSPACE_KIT_STANDALONE_SKILLS
+          and len(kit_skills) == len(set(kit_skills))
+          and not (lifecycle_deps & WORKSPACE_KIT_STANDALONE_SKILLS))
 
     for name in ADAPTED_SKILLS:
         adapted = ROOT / "skills" / name

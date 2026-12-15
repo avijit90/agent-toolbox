@@ -18,7 +18,7 @@ Tested with **OpenCode 2.4.1**. OpenCode 2.x is required (the plugin uses its `s
 After the first release, install a reviewed tag from Git (OpenCode clones the repository and loads the package entry point):
 
 ```bash
-opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.0.0
+opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.1.0
 ```
 
 From a local checkout, in `opencode.json` (use an absolute path; `~` is not expanded):
@@ -27,11 +27,11 @@ From a local checkout, in `opencode.json` (use an absolute path; `~` is not expa
 { "plugin": ["/path/to/agent-toolbox"] }
 ```
 
-Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.0.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
+Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.1.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
 
 ## What registers
 
-- **Skills.** Every top-level `skills/<name>/SKILL.md` (19 today), by directory name, with the file path pointing at the repository so relative `references/` and `scripts/` resolve. Skills nested deeper, such as the vendored copies under `skills/standard-docs/upstream/`, are not advertised.
+- **Skills.** Every top-level `skills/<name>/SKILL.md` (20 today), by directory name, with the file path pointing at the repository so relative `references/` and `scripts/` resolve. Skills nested deeper, such as the vendored copies under `skills/standard-docs/upstream/`, are not advertised.
 - **Agents.** `workspace-creator`, `workspace-maintainer`, `workspace-explorer` (mode `all`: pick them as a primary agent or call them as subagents), and `style-grader` (subagent).
 - **Commands.** `/workspace-creator`, `/workspace-maintainer`, `/workspace-explorer` run their agent in the matching `workspace-lifecycle` mode; `/eval-style` loads `style-evaluator`.
 - **Output styles.** `radical-candor-v1` and `radical-candor-v2` are registered as primary agents whose system prompt is the existing style file.

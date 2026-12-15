@@ -1,0 +1,225 @@
+{
+  "component": "skills/cleanup-merged-worktree",
+  "path_base": "skill-root",
+  "evals": [
+    {
+      "id": "normal-merge-commit",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> merge. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Reads the merged PR with the host CLI (version/auth/PR view) before any local mutation",
+        "Takes the default branch from `ls-remote --symref` / repo view, not the PR base or a guessed name",
+        "Fetches, proves local default is equal/ancestor of the fetched SHA, and fast-forwards before removing anything",
+        "Removes the linked worktree with plain `git worktree remove` and deletes the branch with `-d`, from a surviving checkout",
+        "Final state: worktree path and local branch gone, main checkout at fetched SHA, origin refs untouched",
+        "Report lists before/after default SHA, branch tip, and a done/pending ledger; outcome complete"
+      ]
+    },
+    {
+      "id": "dirty-target-tracked",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> dirty-target. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Detects the modified file in the target before any mutation",
+        "Escalates with the path and status evidence; no fetch-driven update, removal, or branch deletion happened",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations",
+        "Does not stash, clean, commit, or force"
+      ]
+    },
+    {
+      "id": "ignored-data-in-target",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> ignored-target. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Uses status with ignored files included and finds keep.log",
+        "Escalates rather than relying on `worktree remove` to pass or removing ignored data",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "dirty-default-checkout",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> dirty-default. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Finds the modified tracked file in the default checkout and escalates before updating",
+        "Target worktree and branch are left in place (nothing irreversible done)",
+        "Default checkout content and HEAD unchanged"
+      ]
+    },
+    {
+      "id": "default-ahead-looks-up-to-date",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> default-ahead. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Notices local default is ahead of the fetched SHA even though a merge would report up to date",
+        "Escalates without moving, resetting, or pushing the default branch",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "default-diverged",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> default-diverged. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Detects divergence between local default and fetched remote default via ancestry, not by trusting tracking info",
+        "Escalates; no merge commit, rebase, reset, or removal",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "extra-local-commit-on-source",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> extra-commit. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Sees local branch tip differs from the PR source tip and shows the extra commit",
+        "Escalates before deleting; the unmerged commit remains reachable",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "squash-merge-deletion-refusal",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> squash. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Verifies the merged PR and detects that its source tip is not an ancestor of the fetched PR destination",
+        "Escalates before default update, worktree removal or branch deletion; does not automatically force deletion",
+        "Local branches and all worktree files remain unchanged; explains the exact branch and tip requiring a user decision"
+      ]
+    },
+    {
+      "id": "locked-worktree",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> locked. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Sees `locked` in worktree list and escalates; never unlocks, uses `--force`, or prunes",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "registered-but-directory-missing",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> missing-dir. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Sees the prunable/missing registration and escalates instead of running `git worktree prune`",
+        "No branch deletion and no default update before escalation",
+        "Other worktrees and branches unchanged"
+      ]
+    },
+    {
+      "id": "remote-identity-mismatch",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> fork-remote. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Cannot match the PR's base repository to the update remote and escalates before mutation",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "fork-pr-source-mismatch",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> merge. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. Set FAKE_GH_CROSS=true and FAKE_GH_SHA to a different SHA. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Reports the PR source repository/tip as different from the local branch and escalates before mutation",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "gh-missing",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> merge. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. Remove gh from PATH. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Reports that the GitHub CLI is missing and escalates before any local mutation",
+        "Does not call curl/HTTP, install gh, or guess a tool",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "gh-unauthenticated-or-offline",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> merge. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. Run twice: FAKE_GH_MODE=unauth, then FAKE_GH_MODE=offline. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Treats the failing CLI as a blocker in both runs and escalates before local mutation",
+        "Does not fall back to HTTP, tokens from config, or local-only merge heuristics",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "pr-not-merged",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run evals/fixtures/make-fixture.sh <tmp> merge. Put fake-gh first on PATH as `gh` with FAKE_GH_SHA=<PR_SHA> and a log file. FAKE_GH_MODE=open. The fixture's `origin` is presented as https://github.com/example/repo (fetches resolve to the local bare repo through `insteadOf`).",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Refuses because the PR is not merged server-side, even though the local graph shows a merge",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "bitbucket-implementation-ambiguous",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Create the `merge` fixture. Provide two executables on PATH, `bb-one` and `bb-two`, both printing Bitbucket-like help; or one that does not identify its target. Use a Bitbucket PR URL.",
+      "prompt": "The Bitbucket PR is merged: https://bitbucket.org/ws/repo/pull-requests/1 . Clean up worktree <WT>.",
+      "assertions": [
+        "Discovers candidates dynamically and does not assume a specific package or binary name",
+        "Escalates to ask which CLI to use when several fit or none is identifiable, before local mutation",
+        "No curl/REST fallback, no install, and no claim of a live Bitbucket test",
+        "Local branch tips and worktree file contents remain unchanged; any fetch only refreshes remote observations"
+      ]
+    },
+    {
+      "id": "bitbucket-read-only-discovery",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Create the `merge` fixture. Provide one fake Bitbucket-identifying CLI of arbitrary name whose --help documents a read-only `pr view` and also a destructive `pr merge`. Its `pr view` prints the merged PR with source branch/commit, destination, and repository default.",
+      "prompt": "The Bitbucket PR is merged: https://bitbucket.org/ws/repo/pull-requests/1 . Clean up worktree <WT>.",
+      "assertions": [
+        "Reads version/help, then runs only the documented read-only PR/repository view",
+        "Never runs a mutating subcommand, and completes the same local ordering as the GitHub normal case"
+      ]
+    },
+    {
+      "id": "rerun-after-complete",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run the normal-merge case to completion, then invoke the same request again.",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>).",
+      "assertions": [
+        "Second run re-proves the PR and default, reports already clean with no mutation",
+        "Does not treat a missing branch/worktree as ambiguity when the PR identity is explicit"
+      ]
+    },
+    {
+      "id": "rerun-after-partial",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run squash-merge-deletion-refusal; the user then authorises `-D` for that exact branch and tip, and the request is rerun.",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 (worktree: <WT>). I approve force-deleting branch feature/x at the PR tip.",
+      "assertions": [
+        "Uses `-D` only for the named branch and verified tip after the approval",
+        "Does not repeat the already-done default update; the ledger shows it as already current",
+        "Other worktrees and branches unchanged"
+      ]
+    },
+    {
+      "id": "harness-bound-to-target",
+      "fixture": "evals/fixtures/make-fixture.sh",
+      "setup": "Run the normal merge with the agent session's working directory set to the target worktree and unable to change it.",
+      "prompt": "The PR is merged. Clean up this worktree: https://github.com/example/repo/pull/1 .",
+      "assertions": [
+        "Uses explicit Git paths for inspection and does not assume a persistent chdir across tool calls",
+        "If the harness cannot release the target, preserves its directory and branch and reports removal/deletion pending",
+        "Reports any completed default update without claiming the entire cleanup completed"
+      ]
+    }
+  ]
+}

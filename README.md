@@ -26,7 +26,7 @@ To pick up a new release, run `claude plugin marketplace update agent-toolbox`.
 | Plugin | What you get |
 |---|---|
 | `authoring-kit` | `create-skill` and `create-plugin` |
-| `workspace-kit` | The `workspace-creator`, `workspace-maintainer` and `workspace-explorer` agents and commands, the shared `workspace-lifecycle` skill, repo docs and knowledge-base skills, workspace repo skills, and the Feature and Journey map skills |
+| `workspace-kit` | The `workspace-creator`, `workspace-maintainer` and `workspace-explorer` agents and commands, the shared `workspace-lifecycle` skill, repo docs and knowledge-base skills, workspace repo skills, the Feature and Journey map skills, and the standalone `cleanup-merged-worktree` skill |
 | `standard-docs` | One offline documentation skill with its bundled specialists |
 | `telegram-tower` | `remote-session-dispatch` and the `/spawn-rc`, `/list-sessions`, `/resume-rc`, `/list-rc` and `/kill-rc` commands |
 | `principal-engineer-eval` | Two radical-candor output styles, the `style-evaluator` skill, the `style-grader` agent and `/eval-style` |
@@ -48,8 +48,8 @@ Each host has a native package that reads the same canonical skill procedures. C
 [`apm.yml`](./apm.yml) makes the repository an APM package whose skills install into `.claude/skills/` (and other agents' skill folders). Pin a release tag:
 
 ```bash
-apm install https://github.com/avijit90/agent-toolbox.git#v1.0.0
-apm install https://github.com/avijit90/agent-toolbox.git#v1.0.0 --skill create-skill --skill create-plugin
+apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0
+apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0 --skill create-skill --skill create-plugin
 ```
 
 This repository's APM package exposes skills. Use a native package for the additional host components documented above.
@@ -59,10 +59,10 @@ This repository's APM package exposes skills. Use a native package for the addit
 Vercel's `skills` installer can read this repository directly from Git or a local checkout. It is optional and needs no npm publication or registration. Pin the CLI version and the release tag, and disable telemetry:
 
 ```bash
-DISABLE_TELEMETRY=1 npx skills@1.11.0 add avijit90/agent-toolbox@v1.0.0 --skill create-skill --copy
+DISABLE_TELEMETRY=1 npx skills@1.11.0 add avijit90/agent-toolbox@v1.1.0 --skill create-skill --copy
 ```
 
-It installs skill folders (with their supporting scripts, tests and evals), not the Claude Code agents, commands and output styles, and it adds no tool mappings. It offers the 19 top-level skills; the upstream skills bundled inside `standard-docs` are not offered separately. See [`docs/installation.md`](./docs/installation.md#optional-npx-skills).
+It installs skill folders (with their supporting scripts, tests and evals), not the Claude Code agents, commands and output styles, and it adds no tool mappings. It offers the 20 top-level skills; the upstream skills bundled inside `standard-docs` are not offered separately. See [`docs/installation.md`](./docs/installation.md#optional-npx-skills).
 
 ## Layout
 
@@ -91,6 +91,7 @@ Each marketplace entry uses `"source": "./"` and `"strict": false` with explicit
 
 | Skill | Purpose |
 |---|---|
+| [`cleanup-merged-worktree`](./skills/cleanup-merged-worktree) | After a merge, remove the selected worktree and local branch, then fast-forward the default branch to its remote. Uses `gh` for GitHub or a discovered Bitbucket CLI to confirm the merge, and escalates CLI failures and conflicts instead of forcing. |
 | [`workspace-lifecycle`](./skills/workspace-lifecycle) | Shared ownership ledger, skill routing, terminal implementer/verifier roles, quality rubric, report checker, and bounded repair/pruning loop. |
 | [`discover-repo-architecture`](./skills/discover-repo-architecture) | Read-only orientation for one repo or related repos: component responsibilities, a traced flow, conventions and enforcement, recorded decisions, agreement/rationale gaps, and classified anomalies. |
 | [`create-workspace-repo`](./skills/create-workspace-repo) | Create a workspace repo that maps independent Git checkouts, with project docs and a checkout resolver run from the skill package. |
