@@ -1,4 +1,4 @@
-"""Harness-neutral backend contract for create-skill's model calls.
+"""JSON backend contract for create-skill's model calls.
 
 Description optimization needs two things from a live agent: a text completion
 (to propose a better description) and a trigger probe (does the agent choose a

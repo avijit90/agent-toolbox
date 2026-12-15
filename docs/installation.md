@@ -1,6 +1,6 @@
 # Installation
 
-Every skill body lives once in [`skills/`](../skills). Each route selects from that catalog; the Claude plugins select their own subsets, while the other native packages expose all 20 skills. Nothing is generated; Codex lists thin wrappers that point at those canonical files. Pick the native route for your host, or use APM or the optional `npx skills` installer for skills alone.
+Every skill body lives once in [`skills/`](../skills). Each route selects from that catalog; the Claude plugins select their own subsets, while the other native packages expose all 20 skills. Codex lists thin wrappers that point at those canonical files. Pick the native route for your host, or use APM or the optional `npx skills` installer for skills alone.
 
 | Host | Native route | Guide |
 |---|---|---|
@@ -28,8 +28,8 @@ The components under `plugins/` target Claude Code. OpenCode has separately auth
 ## APM
 
 ```bash
-apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0
-apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0 --skill create-skill --skill create-plugin
+apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0
+apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0 --skill create-skill --skill create-plugin
 ```
 
 ## Optional: `npx skills`
@@ -42,8 +42,8 @@ Running `npx skills` downloads and executes a package from the npm registry. Pin
 
 ```bash
 export DISABLE_TELEMETRY=1   # also DO_NOT_TRACK=1; turns off usage telemetry and the skills.sh audit lookup
-npx skills@1.11.0 add avijit90/agent-toolbox@v1.1.0 --list
-npx skills@1.11.0 add avijit90/agent-toolbox@v1.1.0 --skill create-skill --skill create-plugin -a codex -a opencode -a pi --copy
+npx skills@1.11.0 add avijit90/agent-toolbox@v1.2.0 --list
+npx skills@1.11.0 add avijit90/agent-toolbox@v1.2.0 --skill create-skill --skill create-plugin -a codex -a opencode -a pi --copy
 ```
 
 Never run `npx skills` without a version or with `@latest`, and read the version you pin before you run it. This repository documents `skills@1.11.0`, the version exercised offline; `scripts/check_repo.py` fails when a doc names another version or none.
@@ -51,7 +51,7 @@ Never run `npx skills` without a version or with `@latest`, and read the version
 To review a checkout before passing it to the installer, clone the tag yourself and install from the local folder:
 
 ```bash
-git clone --branch v1.1.0 --depth 1 https://github.com/avijit90/agent-toolbox.git
+git clone --branch v1.2.0 --depth 1 https://github.com/avijit90/agent-toolbox.git
 npx skills@1.11.0 add ./agent-toolbox --list
 ```
 
@@ -83,4 +83,4 @@ npx skills@1.11.0 remove create-skill
 
 ### Evidence
 
-The pinned `skills@1.11.0` installer was downloaded into an empty scratch folder with `npm install --ignore-scripts`. Local installation tests then ran with a throwaway `HOME`, telemetry disabled and no credentials or live models. The implementation run discovered exactly 19 skills and installed selected skills with their supporting files. An independent verifier repeated discovery and installed all 19 skills targeting Codex, OpenCode and Pi; all 461 installed files matched the canonical source byte for byte, and `skills-lock.json` was written. Installing from a `v1.0.0` tag on GitHub was not run because that release tag did not exist at the time. This evidence is historical and covers the 19-skill 1.0.0 catalog. The catalog is now 20 skills at 1.1.0 (adding `cleanup-merged-worktree`); the `v1.1.0` tag is not yet published, and the release checklist should repeat discovery and installation against it once it is.
+The pinned `skills@1.11.0` installer was downloaded into an empty scratch folder with `npm install --ignore-scripts`. Local installation tests then ran with a throwaway `HOME`, telemetry disabled and no credentials or live models. The implementation run discovered exactly 19 skills and installed selected skills with their supporting files. An independent verifier repeated discovery and installed all 19 skills targeting Codex, OpenCode and Pi; all 461 installed files matched the canonical source byte for byte, and `skills-lock.json` was written. Installing from a `v1.0.0` tag on GitHub was not run because that release tag did not exist at the time. This evidence is historical and covers the 19-skill 1.0.0 catalog. The catalog is now 20 skills (1.1.0 added `cleanup-merged-worktree`); the release checklist should repeat discovery and installation against each published release tag.

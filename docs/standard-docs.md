@@ -12,7 +12,7 @@ On a disconnected machine, copy a checkout of Agent Toolbox at a release tag and
 ## Install with APM
 
 ```sh
-apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0 --skill standard-docs
+apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0 --skill standard-docs
 ```
 
 APM copies the skill into `.claude/skills/standard-docs/` (and other agents' skill folders). Run `python3 .claude/skills/standard-docs/prepare.py` to verify and list all ten bundled entries.

@@ -35,7 +35,7 @@ Three levels load at different times: the description (always), the `SKILL.md` b
 - **Explain why** when a step matters. A reason generalizes to cases the rule didn't anticipate; an all-caps MUST does not.
 - **Completion criteria on every step.** "Every modified file accounted for" drives thorough work; "produce a list" invites stopping early.
 - **One home per fact.** Don't restate a rule in three places; point to it.
-- **Harness-neutral.** Say "ask the user" rather than naming a proprietary question tool; say "search the files" rather than naming one harness's search tool.
+- **Works on every host.** The skill runs on Claude Code, Codex, OpenCode and Pi, so name capabilities ("ask the user", "search the files", "start a fresh-context helper") rather than one host's tool names. Host bindings belong in each host's agent or command entry point (see `hosts.md`).
 
 ## Common mistakes
 

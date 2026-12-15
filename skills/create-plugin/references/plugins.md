@@ -15,7 +15,7 @@ One plugin per repository. The manifest sits at `.claude-plugin/plugin.json`; co
 }
 ```
 
-To make it installable with `/plugin marketplace add you/release-kit`, add `.claude-plugin/marketplace.json` with one entry whose `source` is `"./"`.
+`host_packaging.py sync` writes this file and a `.claude-plugin/marketplace.json` with one entry whose `source` is `"./"`, so the repository installs with `/plugin marketplace add you/release-kit`.
 
 ## Marketplace with a shared skills folder
 
@@ -52,6 +52,8 @@ Several plugins in one repository that share one `skills/` folder (the Agent Too
 - **Check overlap.** A skill may belong to several plugins by path. Prefer that over a second copy with small edits.
 - **Keep it small.** Each extra component is something a user must understand and something that costs context. Leave out what the job doesn't need.
 
-## Other installers
+## The other hosts
 
-APM (`apm.yml` at the repository root) installs the same `skills/` folder into Claude Code and other agents by git tag. It deploys skills, not agents or commands, which is another reason to keep the behavior in skills.
+`scripts/host_packaging.py sync` writes the Codex, OpenCode and Pi packaging next to these Claude Code manifests, from the same `skills/` folder. In a standalone plugin it also writes `plugin.json` and `marketplace.json`. In a shared-skills marketplace you maintain the entries and it sets their versions. See `hosts.md`.
+
+APM (`apm.yml` at the repository root) and `npx skills` install the same `skills/` folder by git tag. They deploy skills, not agents or commands, which is another reason to keep the behavior in skills.

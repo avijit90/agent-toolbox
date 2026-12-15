@@ -91,6 +91,7 @@ def load_suites() -> list[Suite]:
     """The complete offline suite registry."""
     style = ROOT / "skills" / "style-evaluator"
     creator = ROOT / "skills" / "create-skill"
+    create_plugin = ROOT / "skills" / "create-plugin"
     init_docs = ROOT / "skills" / "create-repo-docs"
     reevaluate = ROOT / "skills" / "maintain-repo-docs"
     knowledge = ROOT / "skills" / "create-repo-knowledge-base"
@@ -156,6 +157,13 @@ def load_suites() -> list[Suite]:
             "Create-skill backend contract, failure modes, trigger scoring, optimization loop on a fake",
             (PYTHON, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
             creator,
+        ),
+        Suite(
+            "create-plugin-host-packaging",
+            "integration",
+            "host_packaging.py sync/check on fixture repos (idempotence, conflicts, versions, Codex wrappers, shared marketplaces, usage errors); OpenCode plugin contract on Node; native Claude Code, Codex, OpenCode and Pi discovery when installed",
+            (PYTHON, "-B", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"),
+            create_plugin,
         ),
         Suite(
             "init-repo-docs-contract",

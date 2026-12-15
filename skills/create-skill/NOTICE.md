@@ -9,12 +9,12 @@ This component is a modified copy of Anthropic's `skill-creator` skill.
 
 ## What was changed (2026-12-07)
 
-The upstream skill targets one harness. This copy follows the Agent Toolbox portability rule: behavior is authored once and harness-specific mechanics move behind an explicit contract.
+The upstream skill drives one CLI directly. This copy runs description optimization through a backend contract, so an adapter for any host's CLI (Claude Code, Codex, OpenCode or Pi) can drive it.
 
 - **Backend contract (new):** `scripts/agent_backend.py` and `references/backend-contract.md`. Description optimization reaches a live agent through an adapter command (`--backend-command` or `SKILL_EVAL_COMMAND`) that speaks JSON over stdin/stdout, instead of launching a specific vendor CLI.
 - **`scripts/run_eval.py` (rewritten):** trigger probes go through the contract. The upstream version wrote a temporary command file into a harness config directory and parsed that harness's stream output; that logic belongs in an adapter. Backend failures are now counted separately and never scored as a trigger miss (upstream counted a failed probe as "did not trigger", which silently passes negative queries).
 - **`scripts/improve_description.py`, `scripts/run_loop.py` (modified):** completions go through the contract; the loop stops if any query has no successful probe.
-- **`SKILL.md` (modified):** vendor and product names replaced with neutral wording; the host-specific sections were generalized into `references/host-capabilities.md` (new); the description-optimization steps now require a configured backend.
+- **`SKILL.md` (modified):** product-specific wording generalized so the instructions apply on Claude Code, Codex, OpenCode and Pi; the host-specific sections were generalized into `references/host-capabilities.md` (new); the description-optimization steps now require a configured backend.
 - **Wording only:** `scripts/generate_report.py`, `eval-viewer/viewer.html`, `references/schemas.md` (a model-ID example and a timing-capture note).
 - **Tests (new):** `tests/fake_backend.py`, `tests/test_backend.py`.
 

@@ -1,4 +1,4 @@
-"""Offline tests for create-skill's harness-neutral backend contract.
+"""Offline tests for create-skill's backend contract.
 
 They cover the request shapes, every adapter failure mode, the rule that a
 backend failure is never counted as a trigger miss, and one full optimization

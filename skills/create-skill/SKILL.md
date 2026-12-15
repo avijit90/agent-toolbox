@@ -408,9 +408,20 @@ Take `best_description` from the JSON output and update the skill's SKILL.md fro
 
 ---
 
-### Release the change (skills in a plugin repo only)
+### Ship it to Claude Code, Codex, OpenCode and Pi
 
-When the skill ships in a Claude Code plugin repo such as Agent Toolbox, the skill folder is what installs, so there is nothing to rebuild. Add or keep its path in the plugin's `skills` list in `.claude-plugin/marketplace.json`, then bump the repo version and tag a release as the `create-plugin` skill's release phase describes, so installed users see the change. Skip this for a standalone skill.
+A skill lives in `skills/<name>/SKILL.md`, and that same file is what every host loads. Write its instructions in terms of capabilities ("ask the user", "start a fresh-context helper"), not one host's tool names, so it runs on all four.
+
+To make it installable, register it with each host's packaging. The `create-plugin` skill ships the script that does this (`../create-plugin/scripts/host_packaging.py` next to this skill when the authoring kit is installed):
+
+```bash
+python3 <create-plugin>/scripts/host_packaging.py sync --root <repo>      # first time: add --name and --description
+python3 <create-plugin>/scripts/host_packaging.py check --root <repo>
+```
+
+`sync` adds the skill to the Claude Code, Codex, OpenCode and Pi manifests. `check` must print `ok`. In a shared-skills marketplace, also list the skill's path in a plugin entry's `skills` list in `.claude-plugin/marketplace.json`; `check` reports a skill that no entry lists. If the repository's packaging was written by hand (`sync` reports conflicts and writes nothing, as in Agent Toolbox), follow that repository's `AGENTS.md` instead.
+
+Then bump the version with `sync --version` and tag a release as the `create-plugin` skill's release phase describes, so installed users get the change. For anything beyond the skill itself (agents, commands, per-host entry points, local installs on each host), continue in `create-plugin`.
 
 ### Package and Present (only if the host installs packaged skills)
 

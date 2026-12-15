@@ -48,8 +48,8 @@ Each host has a native package that reads the same canonical skill procedures. C
 [`apm.yml`](./apm.yml) makes the repository an APM package whose skills install into `.claude/skills/` (and other agents' skill folders). Pin a release tag:
 
 ```bash
-apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0
-apm install https://github.com/avijit90/agent-toolbox.git#v1.1.0 --skill create-skill --skill create-plugin
+apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0
+apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0 --skill create-skill --skill create-plugin
 ```
 
 This repository's APM package exposes skills. Use a native package for the additional host components documented above.
@@ -59,7 +59,7 @@ This repository's APM package exposes skills. Use a native package for the addit
 Vercel's `skills` installer can read this repository directly from Git or a local checkout. It is optional and needs no npm publication or registration. Pin the CLI version and the release tag, and disable telemetry:
 
 ```bash
-DISABLE_TELEMETRY=1 npx skills@1.11.0 add avijit90/agent-toolbox@v1.1.0 --skill create-skill --copy
+DISABLE_TELEMETRY=1 npx skills@1.11.0 add avijit90/agent-toolbox@v1.2.0 --skill create-skill --copy
 ```
 
 It installs skill folders (with their supporting scripts, tests and evals), not the Claude Code agents, commands and output styles, and it adds no tool mappings. It offers the 20 top-level skills; the upstream skills bundled inside `standard-docs` are not offered separately. See [`docs/installation.md`](./docs/installation.md#optional-npx-skills).
@@ -85,7 +85,7 @@ Each marketplace entry uses `"source": "./"` and `"strict": false` with explicit
 | Skill | Purpose |
 |---|---|
 | [`create-skill`](./skills/create-skill) | Create, evaluate, and improve skills: draft → test with and without the skill → human review in a viewer → improve, plus benchmarking, blind comparison, and description optimization through a small backend contract with an offline fake. Adapted from Anthropic's skill-creator (Apache-2.0; see its `NOTICE.md`). |
-| [`create-plugin`](./skills/create-plugin) | Plan, scaffold, validate, exercise and release Claude Code plugins and their skills, agents, commands, hooks, MCP servers and output styles, as a standalone plugin or a shared-skills marketplace entry like this repo. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
+| [`create-plugin`](./skills/create-plugin) | Plan, scaffold, validate, exercise and release plugins that install on Claude Code, Codex, OpenCode and Pi, with their skills, agents, commands, hooks, MCP servers and output styles, as a standalone plugin or a shared-skills marketplace entry like this repo. A bundled script writes and checks every host's packaging from one `skills/` tree; agents and commands get per-host entry points. Adapted from Anthropic's plugin-dev (Apache-2.0; see its `NOTICE.md`). |
 
 **workspace-kit**
 

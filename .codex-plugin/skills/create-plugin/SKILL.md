@@ -1,6 +1,6 @@
 ---
 name: create-plugin
-description: Plan, build, validate and release a Claude Code plugin or one of its parts (skill, agent, command, hook, MCP server, output style), either as a standalone plugin repo or as an entry in a marketplace repo like Agent Toolbox. Use for creating, scaffolding, packaging, reviewing or releasing plugins, adding a skill or agent to an existing plugin, or setting up a plugin marketplace.
+description: Plan, build, validate and release a plugin that installs on Claude Code, Codex, OpenCode and Pi, or one of its parts (skill, agent, command, hook, MCP server, output style), as a standalone plugin repo or as an entry in a shared-skills marketplace repo like Agent Toolbox. Use for creating, scaffolding, packaging, reviewing or releasing plugins, adding a skill or agent to an existing plugin, setting up a plugin marketplace, or making existing skills installable on those hosts.
 ---
 
 # create-plugin (Codex entry point)
