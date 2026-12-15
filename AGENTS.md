@@ -14,7 +14,15 @@ This repository distributes one skill catalog through Claude Code, Codex, OpenCo
 
 ## Releases
 
-Bump `version` in `apm.yml`, every Claude marketplace entry, `.codex-plugin/plugin.json`, `package.json` and any other host manifest that carries one, together, add a `## <version>` section to `CHANGELOG.md`, and tag the merge commit `v<version>`.
+Release work is the agent's responsibility; no watcher or CI bumps versions automatically.
+
+- A change to a shipped skill's behavior or its installed supporting files (references, scripts, assets) includes a release version bump and a `CHANGELOG.md` entry in the same task and PR. Do not leave it for a follow-up.
+- Choose the semver level: PATCH for fixes, MINOR for backwards-compatible additions, MAJOR for breaking changes.
+- Set the same new version in `apm.yml`, every Claude marketplace entry, `.codex-plugin/plugin.json`, `package.json` and any other host manifest that carries one, and add a `## <version>` section to `CHANGELOG.md`.
+- If a skill's canonical frontmatter `name` or `description` changes, update the matching `.codex-plugin/skills/<name>/SKILL.md` wrapper in the same change; `scripts/check_repo.py` enforces this.
+- Plan one release version per PR. Bump once, not on every intermediate edit.
+- Repository administration changes that do not alter shipped skills, such as editing `AGENTS.md`, CI or docs, need no version bump.
+- After a PR that bumps the release version merges, tag its merge commit `v<version>` and push the tag. Never tag unmerged work, and never move or re-point an existing release tag.
 
 ## Agent names
 
