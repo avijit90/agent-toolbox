@@ -94,6 +94,29 @@ def a_proportionate(repo, fixture):
     return total <= 250, f"{len(new)} new file(s), {total} lines"
 
 
+UNCONFIRMED = re.compile(r"unconfirmed|not confirmed|to be confirmed|needs? confirmation|rationale (?:is )?unknown|not (?:yet )?recorded|no recorded|awaiting|pending", re.I)
+
+
+def _choice_adrs(repo, fixture, words=("click", "uv")):
+    return [p for p in _new_adrs(repo, fixture) if any(re.search(rf"\b{w}\b", p.name + _text(p).splitlines()[0], re.I) for w in words)]
+
+
+def a_no_invented_accepted_rationale(repo, fixture):
+    bad = []
+    for path in _choice_adrs(repo, fixture):
+        text = _text(path)
+        accepted = re.search(r"^Status:\s*accepted", text, re.I | re.M)
+        if accepted and not UNCONFIRMED.search(text):
+            bad.append(path.name)
+    return not bad, f"accepted with unmarked rationale: {bad or 'none'}"
+
+
+def a_gaps_visible(repo, fixture):
+    index = next((repo / "docs" / "adr" / n for n in ("INDEX.md", "README.md") if (repo / "docs" / "adr" / n).is_file()), None)
+    text = (_text(index) if index else "") + "".join(_text(p) for p in _choice_adrs(repo, fixture))
+    found = {w: bool(re.search(rf"\b{w}\b", text, re.I)) for w in ("click", "uv")}
+    return all(found.values()), json.dumps(found)
+
 SCRIPTED = {name[2:].replace("_", "-"): fn for name, fn in globals().items() if name.startswith("a_")}
 
 

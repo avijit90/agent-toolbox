@@ -48,7 +48,8 @@ class TempCase(unittest.TestCase):
         expected = EVALS / "expected" / name
         if (expected / "repo").is_dir():
             shutil.copytree(expected / "repo", out / "repo", dirs_exist_ok=True)
-        shutil.copy(expected / "report.md", out / "report.md")
+        if (expected / "report.md").is_file():  # pressure evals have no report
+            shutil.copy(expected / "report.md", out / "report.md")
         return out
 
 

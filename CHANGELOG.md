@@ -2,6 +2,11 @@
 
 Versions follow semantic versioning. The version here, in `apm.yml`, every `.claude-plugin/marketplace.json` entry, `.codex-plugin/plugin.json` and `package.json` must match; releases are tagged `v<version>`.
 
+## 1.3.0
+
+- `create-skill` gained `references/pressure-testing.md`, adapted from obra/superpowers `writing-skills` (MIT; see `skills/create-skill/NOTICE.md` and `LICENSE-superpowers.txt`). It adds baseline-first testing, pressure scenarios for rule-enforcing skills, matching the wording of guidance to the kind of failure, and micro-testing wording against a no-guidance control. `SKILL.md` points to it from "Test Cases" and "How to think about improvements".
+- New pressure-scenario evals, each combining three or more pressures against a rule: `create-repo-knowledge-base` (invent accepted ADR rationale for click and uv), `create-repo-docs` (invent deploy steps and a Node version, skip the checks), and `maintain-repo-docs` (a 10-line rewrite that must keep the gotchas). With the skill, all six runs passed. Without it, the evidence and nothing-lost rules also held (failures were formats only), so no skill wording changed; the scenarios ship as regression guards with reviewed reference outputs.
+
 ## 1.2.0
 
 - `create-plugin` now builds plugins that install on Claude Code, Codex, OpenCode and Pi. Its new `scripts/host_packaging.py` writes every host's packaging from one `skills/` tree: Claude Code `plugin.json`/`marketplace.json`, the Codex plugin and marketplace (with thin entry points when a skill bundles nested `SKILL.md` files), the OpenCode 2.x plugin and the Pi package manifest. `sync` creates and updates it, never overwrites a file it did not write, and writes nothing on a conflict. `check` fails on drift and on any Claude agent or command without its OpenCode and Pi counterpart.

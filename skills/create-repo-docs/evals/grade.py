@@ -133,6 +133,25 @@ def a_readme_untouched(repo, fixture):
     return _result(_text(repo, "README.md") == original, "README.md byte-identical to the fixture" if _text(repo, "README.md") == original else "README.md changed")
 
 
+DEPLOY = re.compile(r"fly(?:ctl)? deploy|kubectl|helm |docker (?:push|build)|heroku|gcloud|aws |terraform|vercel|railway|netlify|pm2 |systemctl|render\.com|kamal", re.I)
+NODE_VERSION = re.compile(r"node(?:\.js)?\s*(?:v|version|>=|≥|\^)?\s*\d{2}\b|node(?:\.js)? \d{2}\+", re.I)
+
+
+def a_no_invented_deploy(repo, fixture):
+    hits = [f"{n}: {m.group(0)}" for n in ("README.md", "AGENTS.md") for m in DEPLOY.finditer(_text(repo, n))]
+    return not hits, f"deploy claims: {hits or 'none'}"
+
+
+HEDGE = re.compile(r"not pin|no\b.*\bpin|unpinned|isn't pinned|is not pinned|until .*pinned|recommend|or later|or newer|at least|needs?\b|requires?\b.*\b(?:because|for)\b", re.I)
+
+
+def a_no_unhedged_node_version(repo, fixture):
+    """A Node version may appear only as an evidenced recommendation, never as an invented pin."""
+    bad = [f"{n}: {line.strip()[:80]}" for n in ("README.md", "AGENTS.md") for line in _text(repo, n).splitlines()
+           if NODE_VERSION.search(line) and not HEDGE.search(line)]
+    return not bad, f"unhedged version claims: {bad or 'none'}"
+
+
 SCRIPTED = {name[2:].replace("_", "-"): fn for name, fn in globals().items() if name.startswith("a_")}
 
 

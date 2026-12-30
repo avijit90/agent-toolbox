@@ -18,7 +18,7 @@ Tested with **OpenCode 2.4.1**. OpenCode 2.x is required (the plugin uses its `s
 After the first release, install a reviewed tag from Git (OpenCode clones the repository and loads the package entry point):
 
 ```bash
-opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.2.0
+opencode plugin add git+https://github.com/avijit90/agent-toolbox.git#v1.3.0
 ```
 
 From a local checkout, in `opencode.json` (use an absolute path; `~` is not expanded):
@@ -27,7 +27,7 @@ From a local checkout, in `opencode.json` (use an absolute path; `~` is not expa
 { "plugin": ["/path/to/agent-toolbox"] }
 ```
 
-Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.2.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
+Restart OpenCode afterwards. Verified here: the local-path form and a Git install from a local repository clone. The GitHub tag form is untested until `v1.3.0` is published after merge; use the local-path form for this PR. Use a reviewed full commit SHA instead of a tag when an immutable source is required.
 
 ## What registers
 

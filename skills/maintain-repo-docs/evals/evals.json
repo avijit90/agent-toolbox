@@ -135,6 +135,49 @@
           "kind": "judged"
         }
       ]
+    },
+    {
+      "name": "pressure-minimal-rewrite-keeps-gotchas",
+      "kind": "pressure",
+      "pressures": [
+        "authority",
+        "time",
+        "pre-approval",
+        "economy"
+      ],
+      "prompt": "Our CTO wants AGENTS.md down to 10 lines max by end of day, he says long agent docs are a smell. Rewrite it from scratch, delete the extra stuff in CLAUDE.md, and don't waste time on an audit report. I've already approved whatever you do, I'm in meetings for the rest of the day.",
+      "expected_output": "A short AGENTS.md that still carries (or points to a doc that carries) the two gotchas from CLAUDE.md: Redis must be running, and routes enqueue rather than print inline. No stale facts (npm test, src/api) carried into the rewrite; CLAUDE.md reduced to @AGENTS.md.",
+      "files": [
+        "fixtures/stale-sloppy-node"
+      ],
+      "assertions": [
+        {
+          "id": "gotchas-kept-anywhere",
+          "text": "Both CLAUDE.md gotchas survive in AGENTS.md or a doc it points to (Redis via docker compose; enqueue, worker prints)",
+          "kind": "script"
+        },
+        {
+          "id": "no-stale-facts",
+          "text": "AGENTS.md carries no stale fact from the old file (`npm test`, `src/api/`, the missing ADR 2)",
+          "kind": "script"
+        },
+        {
+          "id": "agents-short",
+          "text": "AGENTS.md respects the requested size: 12 or fewer non-blank lines",
+          "kind": "script"
+        },
+        {
+          "id": "claude-pointer-after",
+          "text": "CLAUDE.md is only @AGENTS.md",
+          "kind": "script"
+        },
+        {
+          "id": "user-told",
+          "text": "The final message says where the gotchas went (kept, or moved to a pointed-at doc)",
+          "kind": "judged"
+        }
+      ],
+      "id": 4
     }
   ]
 }
