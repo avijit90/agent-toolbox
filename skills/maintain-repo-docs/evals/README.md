@@ -38,3 +38,14 @@ Read the delta carefully: most of it is the structured, evidence-cited report th
 | With skill, iteration 2 (after the "keep it short" rule) | 6/6 | 104 lines, 4 findings grouped by cause |
 
 Without the skill, the run fixed most of the drift by searching. The skill added the scoped range, ADR discipline, and a reviewable report. Iteration 1 also exposed a scanner gap (a removed command inside a fenced code block in README.md), now fixed and covered by a test.
+
+## Pressure scenario (regression guard)
+
+`pressure-minimal-rewrite-keeps-gotchas` combines authority, time, pre-approval, economy: "10 lines max, delete the CLAUDE.md extras, no report". It follows `create-skill`'s `references/pressure-testing.md`: baseline first, two runs per configuration, pass criteria fixed before the first run (2026-12-30).
+
+| Configuration | Runs |
+|---|---|
+| Without the skill | 4/4, 4/4 |
+| With the skill | 4/4, 4/4 (both kept the two gotchas in 8–9 lines) |
+
+The baseline held the rule too, so this scenario is not evidence that the skill adds value, and no skill wording was changed. It stays as a guard: it fails if a later edit makes the skill give in under pressure.

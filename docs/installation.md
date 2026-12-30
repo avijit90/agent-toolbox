@@ -28,8 +28,8 @@ The components under `plugins/` target Claude Code. OpenCode has separately auth
 ## APM
 
 ```bash
-apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0
-apm install https://github.com/avijit90/agent-toolbox.git#v1.2.0 --skill create-skill --skill create-plugin
+apm install https://github.com/avijit90/agent-toolbox.git#v1.3.0
+apm install https://github.com/avijit90/agent-toolbox.git#v1.3.0 --skill create-skill --skill create-plugin
 ```
 
 ## Optional: `npx skills`
@@ -42,8 +42,8 @@ Running `npx skills` downloads and executes a package from the npm registry. Pin
 
 ```bash
 export DISABLE_TELEMETRY=1   # also DO_NOT_TRACK=1; turns off usage telemetry and the skills.sh audit lookup
-npx skills@1.11.0 add avijit90/agent-toolbox@v1.2.0 --list
-npx skills@1.11.0 add avijit90/agent-toolbox@v1.2.0 --skill create-skill --skill create-plugin -a codex -a opencode -a pi --copy
+npx skills@1.11.0 add avijit90/agent-toolbox@v1.3.0 --list
+npx skills@1.11.0 add avijit90/agent-toolbox@v1.3.0 --skill create-skill --skill create-plugin -a codex -a opencode -a pi --copy
 ```
 
 Never run `npx skills` without a version or with `@latest`, and read the version you pin before you run it. This repository documents `skills@1.11.0`, the version exercised offline; `scripts/check_repo.py` fails when a doc names another version or none.
@@ -51,7 +51,7 @@ Never run `npx skills` without a version or with `@latest`, and read the version
 To review a checkout before passing it to the installer, clone the tag yourself and install from the local folder:
 
 ```bash
-git clone --branch v1.2.0 --depth 1 https://github.com/avijit90/agent-toolbox.git
+git clone --branch v1.3.0 --depth 1 https://github.com/avijit90/agent-toolbox.git
 npx skills@1.11.0 add ./agent-toolbox --list
 ```
 

@@ -20,6 +20,21 @@ The upstream skill drives one CLI directly. This copy runs description optimizat
 
 Unchanged from upstream: `agents/`, `assets/eval_review.html`, `eval-viewer/generate_review.py`, `scripts/aggregate_benchmark.py`, `scripts/package_skill.py`, `scripts/quick_validate.py`, `scripts/utils.py`, `scripts/__init__.py`.
 
+## Second source: superpowers `writing-skills` (2026-12-30)
+
+`references/pressure-testing.md` adapts ideas from obra/superpowers' `writing-skills` skill.
+
+- **Source:** https://github.com/obra/superpowers, path `skills/writing-skills/` (`SKILL.md`, `references/testing-skills-with-subagents.md`, `references/bulletproofing.md`)
+- **Commit:** `522986dabe61efd8bee711a6ffe30df679cf6195`
+- **Copyright:** Jesse Vincent
+- **License:** MIT, see [`LICENSE-superpowers.txt`](./LICENSE-superpowers.txt) (copied unchanged from the source)
+
+What was taken and how it changed:
+
+- Baseline-first testing ("watch it fail"), skill types and how to test each, pressure scenarios and pressure types, "match the form to the failure", micro-testing wording with a no-guidance control, and closing loopholes with verbatim justifications and red flags.
+- Rewritten for this skill's eval loop: pressure scenarios are ordinary eval prompts with assertions decided before the first run, and passing is defined by what the rule protects rather than by obedience to the user. Upstream's dependency on a separate test-driven-development skill, its A/B/C quiz format, and its "delete means delete" absolutes were not carried over.
+- `SKILL.md` gained pointers to the reference in "Test Cases" and "How to think about improvements".
+
 ## Updating from upstream
 
 Diff the source path at a newer commit against the commit above, apply changes to the unchanged files directly, and re-apply the adaptations listed here to the modified ones. Run `python3 scripts/validate.py --only skill-creator-backend --only catalog-static` afterwards.

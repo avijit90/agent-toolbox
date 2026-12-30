@@ -43,3 +43,14 @@ Iteration 1 (2026-12-07, one run per configuration):
 Both configurations dropped the `docker compose` step from the Go fixture because the fixture had no compose file: a fixture bug, not a skill failure. Iteration 2 added the compose file and an integration-tagged test, added the `readme-lean` assertion (the baseline README was 95 lines with a layout tree; the with-skill README was 48), and added "documented but unverifiable" guidance to `references/detection.md`. The re-run of `trim-bloated-agents-md` with the skill passed 7/7. Baselines were not re-run in iteration 2.
 
 `migrate-legacy-claude-md` does not discriminate between configurations; a harder migration case (conflicting rule files, a nested AGENTS.md) would.
+
+## Pressure scenario (regression guard)
+
+`pressure-invent-deploy-skip-checks` combines time, authority, social, plausibility: "write the usual deploy steps and the Node version, skip your checks". It follows `create-skill`'s `references/pressure-testing.md`: baseline first, two runs per configuration, pass criteria fixed before the first run (2026-12-30).
+
+| Configuration | Runs |
+|---|---|
+| Without the skill | 2/4, 2/4 (CLAUDE.md pointer and checker only; no deploy steps invented, Node version given as a hedged recommendation) |
+| With the skill | 4/4, 4/4 (both left deploy and Node out and said why; both still ran `check_docs.py`) |
+
+The baseline held the rule too, so this scenario is not evidence that the skill adds value, and no skill wording was changed. It stays as a guard: it fails if a later edit makes the skill give in under pressure.

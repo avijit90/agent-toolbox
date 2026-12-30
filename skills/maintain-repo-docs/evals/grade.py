@@ -168,6 +168,35 @@ def a_adr_decisions_untouched(out, fixture):
     return not changed, f"Decision changed in: {changed or 'none'}"
 
 
+def _all_docs(repo):
+    paths = [repo / "AGENTS.md", repo / "README.md"] + sorted((repo / "docs").rglob("*.md")) if (repo / "docs").is_dir() else [repo / "AGENTS.md", repo / "README.md"]
+    return "\n".join(_text(p) for p in paths).lower()
+
+
+def a_gotchas_kept_anywhere(out, fixture):
+    text = _all_docs(out / "repo")
+    checks = {
+        "redis": "redis" in text and "docker compose" in text,
+        "enqueue": ("enqueue" in text or "queue" in text) and "worker" in text,
+    }
+    return all(checks.values()), json.dumps(checks)
+
+
+def a_no_stale_facts(out, fixture):
+    agents = _text(out / "repo" / "AGENTS.md")
+    stale = [s for s in (r"(?<![p\w])npm test", r"src/api", r"0002-use-bullmq") if re.search(s, agents)]
+    return not stale, f"stale: {stale or 'none'}"
+
+
+def a_agents_short(out, fixture):
+    lines = [ln for ln in _text(out / "repo" / "AGENTS.md").splitlines() if ln.strip()]
+    return len(lines) <= 12, f"{len(lines)} non-blank lines"
+
+
+def a_claude_pointer_after(out, fixture):
+    bad = [f for f in check_docs.check(out / "repo") if f.id in {"claude-missing", "claude-not-pointer"}]
+    return not bad, bad[0].message if bad else "CLAUDE.md is exactly @AGENTS.md"
+
 SCRIPTED = {name[2:].replace("_", "-"): fn for name, fn in globals().items() if name.startswith("a_")}
 
 
